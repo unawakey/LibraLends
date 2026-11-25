@@ -1,59 +1,37 @@
 # LibraLends
 
-A desktop-based Library Management System developed using Java Swing and MySQL as part of our TESDA Java Programming NC III training.
+LibraLends is a desktop app in development for school librarians. The goal is to give them one place to manage student records, keep track of books and authors, and see which books are out on loan.
 
-## Project Overview
+The project is built by seven trainees as part of TESDA Java Programming NC III.
 
-LibraLends aims to simplify basic library operations by providing a centralized system for managing student records, books, borrowing transactions, and library reports.
+## What we're building
 
+- A dashboard for library activity at a glance
+- Student records and clearance status
+- A catalog of books and authors
+- A borrower's card for loans, due dates, and returns
+- Summary reports for availability, overdue books, and clearance holds
 
-## Planned Features
+The Java project and a shared database connection helper are in place. The app currently prints a greeting when you run it. The library screens and MySQL integration are planned.
 
-- **Dashboard** — Overview of library statistics and recent borrowing activity.
-- **Student Management** — Add, view, update, and manage student records.
-- **Books and Authors Management** — Manage book and author information.
-- **Borrowing and Returns** — Record book borrowing and returning transactions.
-- **Summary Reports** — View summaries of library transactions and records.
+## How the project is organized
 
-*Features are planned and may change as the project develops.*
+LibraLends uses Java and Maven, with Swing planned for the desktop screens and MySQL for storing library records. The code lives under `src/main/java/com/libralends` and is organized around four roles:
 
-## Technology Stack
+| Package | What goes there |
+| --- | --- |
+| `ui` | The screens librarians interact with |
+| `model` | Java objects for records such as books and students |
+| `dao` | Code that looks up and saves library records |
+| `database` | The shared helper for opening database connections |
 
-| Technology | Purpose |
-|---|---|
-| Java | Primary programming language |
-| Java Swing | Desktop user interface |
-| MySQL | Database management |
-| JDBC | Java-to-database connectivity |
-| Apache Maven | Project and dependency management |
-| Apache NetBeans / IntelliJ IDEA | Development environments |
-| Git and GitHub | Version control and collaboration |
+## Getting started
 
-## Project Structure
+Open the repository as a Maven project in NetBeans or IntelliJ IDEA. Use JDK 27 for the project and Maven, then run the `LibraLends` class from your IDE. You can also run `mvn verify` from the project folder to check the build. The current project runs without a MySQL server.
 
-```text
-LibraLends/
-├── database/       # Database scripts
-├── docs/           # Project documentation
-├── src/
-│   ├── main/
-│   │   ├── java/   # Application source code
-│   │   └── resources/
-│   └── test/
-│       └── java/   # Test source code
-├── .gitignore
-├── pom.xml
-└── README.md
-```
+## Project docs
 
-## Getting Started
-
-Development setup instructions will be added once the team finalizes the required Java version, database configuration, and project dependencies.
-
-## Team
-
-Developed collaboratively by a team of seven TESDA Java Programming NC III trainees.
-
-## Project Status
-
-Under development.
+- [Project requirements](docs/PRD.md)
+- [Screen mockups](docs/mockups)
+- [Database design](docs/design/erd.png)
+- [Architecture](docs/ARCHITECTURE.md) and [developer guide](docs/DEVELOPER_GUIDE.md)
