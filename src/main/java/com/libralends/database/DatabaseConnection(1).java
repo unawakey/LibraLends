@@ -7,7 +7,7 @@ public class DatabaseConnection {
     
     private static final String HOST = "localhost";
     private static final int PORT = 3306;
-    private static final String DATABASE = "library_db"; // ← YOUR DB NAME
+    private static final String DATABASE = "library_db"; // ← YOUR DB NAME HEREEE
     private static final String USER = "root";
     private static final String PASSWORD = "";
     
