@@ -58,7 +58,7 @@ public class DatabaseConnection {
         return success;
     }
 
-    // Quick test — run this once to verify everything works!
+    // Test Run VVV
     public static void main(String[] args) {
         System.out.println("Testing database connection...");
         System.out.println("Host: " + HOST + ":" + PORT);
