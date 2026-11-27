@@ -11,7 +11,7 @@
     <AuxValue name="FormSettings_listenerGenerationStyle" type="java.lang.Integer" value="3"/>
     <AuxValue name="FormSettings_variablesLocal" type="java.lang.Boolean" value="false"/>
     <AuxValue name="FormSettings_variablesModifier" type="java.lang.Integer" value="2"/>
-    <AuxValue name="designerSize" type="java.awt.Dimension" value="-84,-19,0,5,115,114,0,18,106,97,118,97,46,97,119,116,46,68,105,109,101,110,115,105,111,110,65,-114,-39,-41,-84,95,68,20,2,0,2,73,0,6,104,101,105,103,104,116,73,0,5,119,105,100,116,104,120,112,0,0,1,-112,0,0,2,-62"/>
+    <AuxValue name="designerSize" type="java.awt.Dimension" value="-84,-19,0,5,115,114,0,18,106,97,118,97,46,97,119,116,46,68,105,109,101,110,115,105,111,110,65,-114,-39,-41,-84,95,68,20,2,0,2,73,0,6,104,101,105,103,104,116,73,0,5,119,105,100,116,104,120,112,0,0,2,-88,0,0,3,-4"/>
   </AuxValues>
 
   <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
@@ -19,11 +19,11 @@
     <Container class="javax.swing.JPanel" name="dashboardContentPanel">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="1e" green="1e" red="1e" type="rgb"/>
+          <Color blue="e8" green="f2" red="f7" type="rgb"/>
         </Property>
         <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
           <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-            <EmptyBorder bottom="16" left="16" right="16" top="16"/>
+            <EmptyBorder bottom="16" left="18" right="18" top="16"/>
           </Border>
         </Property>
       </Properties>
@@ -60,21 +60,29 @@
         <Container class="javax.swing.JPanel" name="headerPanel">
           <Properties>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color blue="34" green="2c" red="28" type="rgb"/>
+              <Color blue="e8" green="f2" red="f7" type="rgb"/>
             </Property>
             <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
-              <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-                <EmptyBorder bottom="8" left="12" right="12" top="8"/>
+              <Border info="org.netbeans.modules.form.compat2.border.CompoundBorderInfo">
+                <CompoundBorder>
+                  <Border PropertyName="outside" info="org.netbeans.modules.form.compat2.border.MatteColorBorderInfo">
+                    <MatteColorBorder bottom="1" left="0" right="0" top="0">
+                      <Color PropertyName="color" blue="cc" green="c5" red="ba" type="rgb"/>
+                    </MatteColorBorder>
+                  </Border>
+                  <Border PropertyName="inside" info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
+                    <EmptyBorder bottom="10" left="0" right="0" top="3"/>
+                  </Border>
+                </CompoundBorder>
               </Border>
             </Property>
           </Properties>
-
           <Layout>
             <DimensionLayout dim="0">
               <Group type="103" groupAlignment="0" attributes="0">
                   <Group type="102" attributes="0">
                       <Component id="greetingLabel" min="-2" max="-2" attributes="0"/>
-                      <EmptySpace min="12" max="32767" attributes="0"/>
+                      <EmptySpace min="12" pref="12" max="32767" attributes="0"/>
                       <Group type="103" groupAlignment="1" attributes="0">
                           <Component id="timeLabel" min="-2" max="-2" attributes="0"/>
                           <Component id="closingTimeLabel" min="-2" max="-2" attributes="0"/>
@@ -96,58 +104,71 @@
           <SubComponents>
             <Component class="javax.swing.JLabel" name="greetingLabel">
               <Properties>
+                <Property name="text" type="java.lang.String" value="Welcome, Librarian!  |  Circulation Desk"/>
                 <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                  <Font name="Segoe UI" size="18" style="1"/>
+                  <Font name="Serif" size="26" style="1"/>
                 </Property>
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                  <Color blue="4e" green="34" red="15" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="Welcome, Librarian! | Circulation Desk"/>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/com/libralends/ui/icons/person.png"/>
+                </Property>
+                <Property name="iconTextGap" type="int" value="9"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JLabel" name="timeLabel">
               <Properties>
+                <Property name="text" type="java.lang.String" value="08:00 AM"/>
                 <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                  <Font name="Segoe UI" size="18" style="1"/>
+                  <Font name="Serif" size="18" style="1"/>
                 </Property>
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                  <Color blue="4e" green="34" red="15" type="rgb"/>
                 </Property>
-                <Property name="text" type="java.lang.String" value="08:00 AM"/>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/com/libralends/ui/icons/clock.png"/>
+                </Property>
+                <Property name="iconTextGap" type="int" value="9"/>
               </Properties>
             </Component>
             <Component class="javax.swing.JLabel" name="closingTimeLabel">
               <Properties>
-                <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color blue="ff" green="ff" red="ff" type="rgb"/>
-                </Property>
                 <Property name="text" type="java.lang.String" value="Library Closes: 5:00 PM"/>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Serif" size="14" style="0"/>
+                </Property>
+                <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="4e" green="34" red="15" type="rgb"/>
+                </Property>
               </Properties>
             </Component>
           </SubComponents>
         </Container>
         <Container class="javax.swing.JPanel" name="statisticsPanel">
-
+          <Properties>
+            <Property name="opaque" type="boolean" value="false"/>
+          </Properties>
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
             <Property name="columns" type="int" value="4"/>
+            <Property name="horizontalGap" type="int" value="12"/>
             <Property name="rows" type="int" value="1"/>
           </Layout>
           <SubComponents>
             <Container class="javax.swing.JPanel" name="totalCopiesCard">
               <Properties>
-                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color blue="37" green="23" red="19" type="rgb"/>
-                </Property>
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="99" green="66" red="0" type="rgb"/>
                 </Property>
+                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="f3" green="e7" red="d7" type="rgb"/>
+                </Property>
                 <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
                   <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-                    <EmptyBorder bottom="10" left="12" right="12" top="10"/>
+                    <EmptyBorder bottom="13" left="14" right="14" top="13"/>
                   </Border>
                 </Property>
               </Properties>
-
               <Layout>
                 <DimensionLayout dim="0">
                   <Group type="103" groupAlignment="0" attributes="0">
@@ -168,24 +189,28 @@
               <SubComponents>
                 <Component class="javax.swing.JLabel" name="totalCopiesTitleLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="Total Book Copies"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="14" style="0"/>
+                      <Font name="Serif" size="16" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="Total Book Copies"/>
                   </Properties>
                 </Component>
                 <Component class="javax.swing.JLabel" name="totalCopiesValueLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="24"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="24" style="1"/>
+                      <Font name="Serif" size="38" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="24"/>
+                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                      <Image iconType="3" name="/com/libralends/ui/icons/books.png"/>
+                    </Property>
+                    <Property name="iconTextGap" type="int" value="9"/>
                   </Properties>
                 </Component>
               </SubComponents>
@@ -193,15 +218,14 @@
             <Container class="javax.swing.JPanel" name="availableCopiesCard">
               <Properties>
                 <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color blue="23" green="2d" red="19" type="rgb"/>
+                  <Color blue="de" green="ed" red="d1" type="rgb"/>
                 </Property>
                 <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
                   <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-                    <EmptyBorder bottom="10" left="12" right="12" top="10"/>
+                    <EmptyBorder bottom="13" left="14" right="14" top="13"/>
                   </Border>
                 </Property>
               </Properties>
-
               <Layout>
                 <DimensionLayout dim="0">
                   <Group type="103" groupAlignment="0" attributes="0">
@@ -222,43 +246,46 @@
               <SubComponents>
                 <Component class="javax.swing.JLabel" name="availableCopiesTitleLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="Available Copies"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="14" style="0"/>
+                      <Font name="Serif" size="16" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="Available Copies"/>
                   </Properties>
                 </Component>
                 <Component class="javax.swing.JLabel" name="availableCopiesValueLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="19"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="24" style="1"/>
+                      <Font name="Serif" size="38" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="19"/>
+                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                      <Image iconType="3" name="/com/libralends/ui/icons/check.png"/>
+                    </Property>
+                    <Property name="iconTextGap" type="int" value="9"/>
                   </Properties>
                 </Component>
               </SubComponents>
             </Container>
             <Container class="javax.swing.JPanel" name="borrowedCopiesCard">
               <Properties>
-                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color blue="37" green="1e" red="23" type="rgb"/>
-                </Property>
                 <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                   <Color blue="ff" green="ff" red="ff" type="rgb"/>
                 </Property>
+                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="f4" green="e1" red="e2" type="rgb"/>
+                </Property>
                 <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
                   <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-                    <EmptyBorder bottom="10" left="12" right="12" top="10"/>
+                    <EmptyBorder bottom="13" left="14" right="14" top="13"/>
                   </Border>
                 </Property>
               </Properties>
-
               <Layout>
                 <DimensionLayout dim="0">
                   <Group type="103" groupAlignment="0" attributes="0">
@@ -279,24 +306,28 @@
               <SubComponents>
                 <Component class="javax.swing.JLabel" name="borrowedCopiesTitleLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="Currently Borrowed"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="14" style="0"/>
+                      <Font name="Serif" size="16" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="Currently Borrowed"/>
                   </Properties>
                 </Component>
                 <Component class="javax.swing.JLabel" name="borrowedCopiesValueLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="4"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="24" style="1"/>
+                      <Font name="Serif" size="38" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="4"/>
+                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                      <Image iconType="3" name="/com/libralends/ui/icons/borrowed.png"/>
+                    </Property>
+                    <Property name="iconTextGap" type="int" value="9"/>
                   </Properties>
                 </Component>
               </SubComponents>
@@ -304,15 +335,14 @@
             <Container class="javax.swing.JPanel" name="overdueOnHoldCard">
               <Properties>
                 <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color blue="19" green="28" red="32" type="rgb"/>
+                  <Color blue="cd" green="e2" red="fa" type="rgb"/>
                 </Property>
                 <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
                   <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-                    <EmptyBorder bottom="10" left="12" right="12" top="10"/>
+                    <EmptyBorder bottom="13" left="14" right="14" top="13"/>
                   </Border>
                 </Property>
               </Properties>
-
               <Layout>
                 <DimensionLayout dim="0">
                   <Group type="103" groupAlignment="0" attributes="0">
@@ -333,24 +363,28 @@
               <SubComponents>
                 <Component class="javax.swing.JLabel" name="overdueOnHoldTitleLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="Overdue / On Hold"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="14" style="0"/>
+                      <Font name="Serif" size="16" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="Overdue / On Hold"/>
                   </Properties>
                 </Component>
                 <Component class="javax.swing.JLabel" name="overdueOnHoldValueLabel">
                   <Properties>
+                    <Property name="text" type="java.lang.String" value="1"/>
                     <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                      <Font name="Segoe UI" size="24" style="1"/>
+                      <Font name="Serif" size="38" style="1"/>
                     </Property>
                     <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
                     </Property>
-                    <Property name="text" type="java.lang.String" value="1"/>
+                    <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                      <Image iconType="3" name="/com/libralends/ui/icons/warning.png"/>
+                    </Property>
+                    <Property name="iconTextGap" type="int" value="9"/>
                   </Properties>
                 </Component>
               </SubComponents>
@@ -358,31 +392,94 @@
           </SubComponents>
         </Container>
         <Container class="javax.swing.JPanel" name="shortcutsPanel">
-
+          <Properties>
+            <Property name="opaque" type="boolean" value="false"/>
+          </Properties>
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignGridLayout">
             <Property name="columns" type="int" value="2"/>
             <Property name="rows" type="int" value="1"/>
+            <Property name="horizontalGap" type="int" value="10"/>
           </Layout>
           <SubComponents>
             <Component class="javax.swing.JButton" name="newBorrowButton">
               <Properties>
                 <Property name="text" type="java.lang.String" value="New Borrow Transaction"/>
+                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="87" green="76" red="00" type="rgb"/>
+                </Property>
+                <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                </Property>
+                <Property name="contentAreaFilled" type="boolean" value="false"/>
+                <Property name="opaque" type="boolean" value="true"/>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/com/libralends/ui/icons/add.png"/>
+                </Property>
+                <Property name="iconTextGap" type="int" value="7"/>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Serif" size="16" style="1"/>
+                </Property>
+                <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+                  <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
+                    <EmptyBorder bottom="12" left="14" right="14" top="12"/>
+                  </Border>
+                </Property>
               </Properties>
             </Component>
             <Component class="javax.swing.JButton" name="processReturnsButton">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Process Book Returns"/>
+                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                </Property>
+                <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="4e" green="34" red="15" type="rgb"/>
+                </Property>
+                <Property name="contentAreaFilled" type="boolean" value="false"/>
+                <Property name="opaque" type="boolean" value="true"/>
+                <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+                  <Border info="org.netbeans.modules.form.compat2.border.MatteColorBorderInfo">
+                    <MatteColorBorder bottom="1" left="1" right="1" top="1">
+                      <Color PropertyName="color" blue="87" green="76" red="00" type="rgb"/>
+                    </MatteColorBorder>
+                  </Border>
+                </Property>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/com/libralends/ui/icons/return-dark.png"/>
+                </Property>
+                <Property name="iconTextGap" type="int" value="7"/>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Serif" size="16" style="1"/>
+                </Property>
               </Properties>
             </Component>
           </SubComponents>
         </Container>
         <Container class="javax.swing.JPanel" name="borrowingRecordsPanel">
-
           <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
           <SubComponents>
             <Component class="javax.swing.JLabel" name="borrowingRecordsTitleLabel">
               <Properties>
                 <Property name="text" type="java.lang.String" value="Today&#x2019;s Active &amp; Due Borrow Records"/>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Serif" size="18" style="1"/>
+                </Property>
+                <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                </Property>
+                <Property name="icon" type="javax.swing.Icon" editor="org.netbeans.modules.form.editors2.IconEditor">
+                  <Image iconType="3" name="/com/libralends/ui/icons/list.png"/>
+                </Property>
+                <Property name="iconTextGap" type="int" value="9"/>
+                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                  <Color blue="4f" green="34" red="0e" type="rgb"/>
+                </Property>
+                <Property name="opaque" type="boolean" value="true"/>
+                <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+                  <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
+                    <EmptyBorder bottom="9" left="12" right="12" top="9"/>
+                  </Border>
+                </Property>
               </Properties>
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
@@ -391,6 +488,15 @@
               </Constraints>
             </Component>
             <Container class="javax.swing.JScrollPane" name="borrowingRecordsScrollPane">
+              <Properties>
+                <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+                  <Border info="org.netbeans.modules.form.compat2.border.MatteColorBorderInfo">
+                    <MatteColorBorder bottom="1" left="1" right="1" top="1">
+                      <Color PropertyName="color" blue="cc" green="c5" red="ba" type="rgb"/>
+                    </MatteColorBorder>
+                  </Border>
+                </Property>
+              </Properties>
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
                   <BorderConstraints direction="Center"/>
@@ -403,27 +509,27 @@
                   <Properties>
                     <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
                       <Table columnCount="6" rowCount="3">
-                        <Column editable="false" title="BorrowID" type="java.lang.Object">
+                        <Column editable="false" title="Borrow ID" type="java.lang.Object">
                           <Data value="BRW-001"/>
                           <Data value="BRW-002"/>
                           <Data value="BRW-003"/>
                         </Column>
-                        <Column editable="false" title="StudentName" type="java.lang.Object">
+                        <Column editable="false" title="Student Name" type="java.lang.Object">
                           <Data value="Gwen Padua"/>
                           <Data value="Angelica Reyes"/>
                           <Data value="Maria Santos"/>
                         </Column>
-                        <Column editable="false" title="BookID" type="java.lang.Object">
+                        <Column editable="false" title="Book ID" type="java.lang.Object">
                           <Data value="BK-001"/>
                           <Data value="BK-014"/>
                           <Data value="BK-007"/>
                         </Column>
-                        <Column editable="false" title="BookTitle" type="java.lang.Object">
+                        <Column editable="false" title="Book Title" type="java.lang.Object">
                           <Data value="Atomic Habits"/>
                           <Data value="The 7 Habits..."/>
                           <Data value="Percy Jackson"/>
                         </Column>
-                        <Column editable="false" title="DueTime" type="java.lang.Object">
+                        <Column editable="false" title="Due Time" type="java.lang.Object">
                           <Data value="10:00 AM"/>
                           <Data value="11:30 AM"/>
                           <Data value="01:00 PM"/>
@@ -435,6 +541,28 @@
                         </Column>
                       </Table>
                     </Property>
+                    <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                      <Font name="SansSerif" size="13" style="0"/>
+                    </Property>
+                    <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+                    </Property>
+                    <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
+                    </Property>
+                    <Property name="gridColor" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                      <Color blue="e5" green="e0" red="d8" type="rgb"/>
+                    </Property>
+                    <Property name="selectionBackground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                      <Color blue="ee" green="e9" red="d5" type="rgb"/>
+                    </Property>
+                    <Property name="selectionForeground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+                      <Color blue="4e" green="34" red="15" type="rgb"/>
+                    </Property>
+                    <Property name="rowHeight" type="int" value="36"/>
+                    <Property name="fillsViewportHeight" type="boolean" value="true"/>
+                    <Property name="showHorizontalLines" type="boolean" value="true"/>
+                    <Property name="showVerticalLines" type="boolean" value="true"/>
                   </Properties>
                 </Component>
               </SubComponents>
