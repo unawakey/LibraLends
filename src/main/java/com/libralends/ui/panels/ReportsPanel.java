@@ -26,19 +26,186 @@ public class ReportsPanel extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
-        this.setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
-        );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
-        );
+        summaryPanel = new javax.swing.JPanel();
+        headerPanel = new javax.swing.JPanel();
+        reportsTitleLabel = new javax.swing.JLabel();
+        statisticsPanel = new javax.swing.JPanel();
+        totalBooksCard = new javax.swing.JPanel();
+        totalBooksTitleLabel = new javax.swing.JLabel();
+        totalBooksValueLabel = new javax.swing.JLabel();
+        currentlyBorrowedCard = new javax.swing.JPanel();
+        currentlyBorrowedTitleLabel = new javax.swing.JLabel();
+        currentlyBorrowedValueLabel = new javax.swing.JLabel();
+        overdueOnHoldCard = new javax.swing.JPanel();
+        overdueOnHoldTitleLabel = new javax.swing.JLabel();
+        overdueOnHoldValueLabel = new javax.swing.JLabel();
+        reportsTabbedPane = new javax.swing.JTabbedPane();
+        activeBorrowersScrollPane = new javax.swing.JScrollPane();
+        activeBorrowersTable = new javax.swing.JTable();
+        bookAvailabilityScrollPane = new javax.swing.JScrollPane();
+        bookAvailabilityTable = new javax.swing.JTable();
+        overdueClearanceHoldScrollPane = new javax.swing.JScrollPane();
+        overdueClearanceHoldTable = new javax.swing.JTable();
+
+        setBackground(new java.awt.Color(244, 239, 226));
+        setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setLayout(new java.awt.BorderLayout(0, 12));
+
+        summaryPanel.setOpaque(false);
+        summaryPanel.setLayout(new java.awt.BorderLayout(0, 12));
+
+        headerPanel.setBackground(new java.awt.Color(245, 241, 232));
+        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        headerPanel.setLayout(new java.awt.BorderLayout());
+
+        reportsTitleLabel.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        reportsTitleLabel.setForeground(new java.awt.Color(22, 42, 69));
+        reportsTitleLabel.setText("Summary Reports");
+        headerPanel.add(reportsTitleLabel, java.awt.BorderLayout.CENTER);
+
+        summaryPanel.add(headerPanel, java.awt.BorderLayout.NORTH);
+
+        statisticsPanel.setOpaque(false);
+        statisticsPanel.setLayout(new java.awt.GridLayout(1, 3, 12, 0));
+
+        totalBooksCard.setBackground(new java.awt.Color(245, 241, 232));
+        totalBooksCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        totalBooksCard.setLayout(new java.awt.BorderLayout(0, 4));
+
+        totalBooksTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        totalBooksTitleLabel.setForeground(new java.awt.Color(20, 35, 55));
+        totalBooksTitleLabel.setText("Total Books:");
+        totalBooksCard.add(totalBooksTitleLabel, java.awt.BorderLayout.NORTH);
+
+        totalBooksValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        totalBooksValueLabel.setForeground(new java.awt.Color(20, 35, 55));
+        totalBooksValueLabel.setText("24");
+        totalBooksCard.add(totalBooksValueLabel, java.awt.BorderLayout.CENTER);
+
+        statisticsPanel.add(totalBooksCard);
+
+        currentlyBorrowedCard.setBackground(new java.awt.Color(245, 241, 232));
+        currentlyBorrowedCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        currentlyBorrowedCard.setLayout(new java.awt.BorderLayout(0, 4));
+
+        currentlyBorrowedTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        currentlyBorrowedTitleLabel.setForeground(new java.awt.Color(20, 35, 55));
+        currentlyBorrowedTitleLabel.setText("Currently Borrowed:");
+        currentlyBorrowedCard.add(currentlyBorrowedTitleLabel, java.awt.BorderLayout.NORTH);
+
+        currentlyBorrowedValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        currentlyBorrowedValueLabel.setForeground(new java.awt.Color(20, 35, 55));
+        currentlyBorrowedValueLabel.setText("5");
+        currentlyBorrowedCard.add(currentlyBorrowedValueLabel, java.awt.BorderLayout.CENTER);
+
+        statisticsPanel.add(currentlyBorrowedCard);
+
+        overdueOnHoldCard.setBackground(new java.awt.Color(232, 245, 240));
+        overdueOnHoldCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        overdueOnHoldCard.setLayout(new java.awt.BorderLayout(0, 4));
+
+        overdueOnHoldTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        overdueOnHoldTitleLabel.setForeground(new java.awt.Color(20, 45, 70));
+        overdueOnHoldTitleLabel.setText("Overdue/On Hold:");
+        overdueOnHoldCard.add(overdueOnHoldTitleLabel, java.awt.BorderLayout.NORTH);
+
+        overdueOnHoldValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        overdueOnHoldValueLabel.setForeground(new java.awt.Color(20, 45, 70));
+        overdueOnHoldValueLabel.setText("1");
+        overdueOnHoldCard.add(overdueOnHoldValueLabel, java.awt.BorderLayout.CENTER);
+
+        statisticsPanel.add(overdueOnHoldCard);
+
+        summaryPanel.add(statisticsPanel, java.awt.BorderLayout.CENTER);
+
+        add(summaryPanel, java.awt.BorderLayout.NORTH);
+
+        activeBorrowersTable.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Borrow ID", "Student Name", "Course", "Book ID", "Book Title", "Borrow Date", "Due Date", "Status"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        activeBorrowersTable.setFillsViewportHeight(true);
+        activeBorrowersScrollPane.setViewportView(activeBorrowersTable);
+
+        reportsTabbedPane.addTab("tab1", activeBorrowersScrollPane);
+
+        bookAvailabilityTable.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Book ID", "Book Title", "Total Copies", "Available Copies", "Unavailable Copies"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        bookAvailabilityTable.setFillsViewportHeight(true);
+        bookAvailabilityScrollPane.setViewportView(bookAvailabilityTable);
+
+        reportsTabbedPane.addTab("tab2", bookAvailabilityScrollPane);
+
+        overdueClearanceHoldTable.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Borrow ID", "Student ID", "Student Name", "Course", "Book ID", "Book Title", "Due Date", "Borrow Status", "Clearance Status"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        overdueClearanceHoldTable.setFillsViewportHeight(true);
+        overdueClearanceHoldScrollPane.setViewportView(overdueClearanceHoldTable);
+
+        reportsTabbedPane.addTab("tab3", overdueClearanceHoldScrollPane);
+
+        add(reportsTabbedPane, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
 
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JScrollPane activeBorrowersScrollPane;
+    private javax.swing.JTable activeBorrowersTable;
+    private javax.swing.JScrollPane bookAvailabilityScrollPane;
+    private javax.swing.JTable bookAvailabilityTable;
+    private javax.swing.JPanel currentlyBorrowedCard;
+    private javax.swing.JLabel currentlyBorrowedTitleLabel;
+    private javax.swing.JLabel currentlyBorrowedValueLabel;
+    private javax.swing.JPanel headerPanel;
+    private javax.swing.JScrollPane overdueClearanceHoldScrollPane;
+    private javax.swing.JTable overdueClearanceHoldTable;
+    private javax.swing.JPanel overdueOnHoldCard;
+    private javax.swing.JLabel overdueOnHoldTitleLabel;
+    private javax.swing.JLabel overdueOnHoldValueLabel;
+    private javax.swing.JTabbedPane reportsTabbedPane;
+    private javax.swing.JLabel reportsTitleLabel;
+    private javax.swing.JPanel statisticsPanel;
+    private javax.swing.JPanel summaryPanel;
+    private javax.swing.JPanel totalBooksCard;
+    private javax.swing.JLabel totalBooksTitleLabel;
+    private javax.swing.JLabel totalBooksValueLabel;
     // End of variables declaration//GEN-END:variables
 }
