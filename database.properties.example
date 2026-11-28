@@ -1,0 +1,3 @@
+db.url=jdbc:mysql://localhost:3306/libralends
+db.username=libralends_app
+db.password=
