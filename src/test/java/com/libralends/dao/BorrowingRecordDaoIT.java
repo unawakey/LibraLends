@@ -126,6 +126,7 @@ class BorrowingRecordDaoIT {
         BorrowingRecord record = borrowFixture();
         String studentId = record.getStudent().getStudentId();
         assertTrue(dao.hasPendingObligations(connection, studentId));
+        assertTrue(dao.findStudentIdsWithPendingObligations(connection).contains(studentId));
 
         LocalDateTime returned = PAST.plusDays(2).plusMinutes(5);
         record.processReturn(returned, ReturnCondition.DAMAGED);
@@ -138,6 +139,7 @@ class BorrowingRecordDaoIT {
         assertEquals(ObligationStatus.PENDING, retrieved.getObligationStatus());
         assertEquals("Cover needs repair", retrieved.getLibrarianNotes());
         assertTrue(dao.hasPendingObligations(connection, studentId));
+        assertTrue(dao.findStudentIdsWithPendingObligations(connection).contains(studentId));
 
         retrieved.resolveObligation();
         retrieved.setLibrarianNotes(null);
@@ -149,6 +151,7 @@ class BorrowingRecordDaoIT {
         assertEquals(ReturnCondition.DAMAGED, resolved.getReturnCondition());
         assertNull(resolved.getLibrarianNotes());
         assertFalse(dao.hasPendingObligations(connection, studentId));
+        assertFalse(dao.findStudentIdsWithPendingObligations(connection).contains(studentId));
     }
 
     @Test
