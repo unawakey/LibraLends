@@ -28,4 +28,5 @@ desktop.ini
 *.swp
 *~
 
-database.properties
+/database.properties
+/database-test.properties
