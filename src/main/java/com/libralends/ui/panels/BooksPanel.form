@@ -3,7 +3,7 @@
 <Form version="1.3" maxVersion="1.9" type="org.netbeans.modules.form.forminfo.JPanelFormInfo">
   <Properties>
     <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-      <Color blue="ff" green="ff" red="ff" type="rgb"/>
+      <Color red="ff" green="ff" blue="ff" type="rgb"/>
     </Property>
   </Properties>
   <AuxValues>
@@ -17,22 +17,367 @@
     <AuxValue name="FormSettings_variablesLocal" type="java.lang.Boolean" value="false"/>
     <AuxValue name="FormSettings_variablesModifier" type="java.lang.Integer" value="2"/>
   </AuxValues>
-
-  <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
+  <Layout>
+    <DimensionLayout dim="0">
+      <Group type="103" attributes="0" groupAlignment="0">
+        <Group type="102" attributes="0">
+          <EmptySpace max="-2" attributes="0"/>
+          <Component id="bookFormPanel" attributes="0" min="-2" pref="-2" max="-2"/>
+          <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+          <Component id="bookListPanel" attributes="0" min="-1" pref="-1" max="32767"/>
+          <EmptySpace max="-2" attributes="0"/>
+        </Group>
+      </Group>
+    </DimensionLayout>
+    <DimensionLayout dim="1">
+      <Group type="103" attributes="0" groupAlignment="0">
+        <Group type="102" attributes="0">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Component id="bookFormPanel" attributes="0" min="-2" pref="-2" max="-2"/>
+            <Component id="bookListPanel" attributes="0" min="-1" pref="-1" max="32767"/>
+          </Group>
+          <EmptySpace max="-2" attributes="0"/>
+        </Group>
+      </Group>
+    </DimensionLayout>
+  </Layout>
   <SubComponents>
-    <Component class="javax.swing.JLabel" name="placeholderLabel">
+    <Container class="javax.swing.JPanel" name="bookFormPanel">
       <Properties>
-        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Serif" size="17" style="0"/>
+        <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
+          <Border info="org.netbeans.modules.form.compat2.border.BevelBorderInfo">
+            <BevelBorder/>
+          </Border>
         </Property>
-        <Property name="horizontalAlignment" type="int" value="0"/>
-        <Property name="text" type="java.lang.String" value="Book management is coming later."/>
       </Properties>
-      <Constraints>
-        <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">
-          <BorderConstraints direction="Center"/>
-        </Constraint>
-      </Constraints>
-    </Component>
+      <Layout>
+        <DimensionLayout dim="0">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" attributes="0" groupAlignment="0">
+                <Component id="bookInformationLabel" attributes="0"/>
+                <Component id="bookIdLabel" attributes="0"/>
+                <Component id="bookIdField" attributes="0" min="0" pref="300" max="32767"/>
+                <Component id="bookTitleLabel" attributes="0"/>
+                <Component id="bookTitleField" attributes="0" min="0" pref="300" max="32767"/>
+                <Component id="isbnLabel" attributes="0"/>
+                <Component id="isbnField" attributes="0" min="0" pref="300" max="32767"/>
+                <Component id="genreLabel" attributes="0"/>
+                <Component id="genreComboBox" attributes="0" min="0" pref="300" max="32767"/>
+                <Component id="authorsLabel" attributes="0"/>
+                <Group type="102" attributes="0">
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Component id="authorComboBox" attributes="0" min="0" pref="195" max="32767"/>
+                    <Component id="selectedAuthorsScrollPane" attributes="0" min="0" pref="195" max="32767"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Group type="103" attributes="0" groupAlignment="0">
+                    <Component id="addAuthorButton" attributes="0"/>
+                    <Component id="removeAuthorButton" attributes="0"/>
+                  </Group>
+                </Group>
+                <Group type="102" attributes="0">
+                  <Component id="saveButton" attributes="0" min="-2" pref="-2" max="-2"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="updateButton" attributes="0" min="-2" pref="-2" max="-2"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="deleteButton" attributes="0" min="-2" pref="-2" max="-2"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="clearButton" attributes="0" min="-2" pref="-2" max="-2"/>
+                </Group>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+            </Group>
+          </Group>
+        </DimensionLayout>
+        <DimensionLayout dim="1">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
+              <Component id="bookInformationLabel" attributes="0"/>
+              <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+              <Component id="bookIdLabel" attributes="0"/>
+              <Component id="bookIdField" attributes="0" min="-2" pref="27" max="-2"/>
+              <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+              <Component id="bookTitleLabel" attributes="0"/>
+              <Component id="bookTitleField" attributes="0" min="-2" pref="27" max="-2"/>
+              <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+              <Component id="isbnLabel" attributes="0"/>
+              <Component id="isbnField" attributes="0" min="-2" pref="27" max="-2"/>
+              <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+              <Component id="genreLabel" attributes="0"/>
+              <Component id="genreComboBox" attributes="0" min="-2" pref="27" max="-2"/>
+              <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+              <Component id="authorsLabel" attributes="0"/>
+              <Group type="103" attributes="0" groupAlignment="3">
+                <Component id="authorComboBox" attributes="0" alignment="3" min="-2" pref="32" max="-2"/>
+                <Component id="addAuthorButton" attributes="0" alignment="3" min="-2" pref="32" max="-2"/>
+              </Group>
+              <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+              <Group type="103" attributes="0" groupAlignment="0">
+                <Component id="selectedAuthorsScrollPane" attributes="0" min="-2" pref="64" max="-2"/>
+                <Component id="removeAuthorButton" attributes="0" min="-2" pref="32" max="-2"/>
+              </Group>
+              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              <Group type="103" attributes="0" groupAlignment="3">
+                <Component id="saveButton" attributes="0" alignment="3" min="-2" pref="32" max="-2"/>
+                <Component id="updateButton" attributes="0" alignment="3" min="-2" pref="32" max="-2"/>
+                <Component id="deleteButton" attributes="0" alignment="3" min="-2" pref="32" max="-2"/>
+                <Component id="clearButton" attributes="0" alignment="3" min="-2" pref="32" max="-2"/>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+            </Group>
+          </Group>
+        </DimensionLayout>
+      </Layout>
+      <SubComponents>
+        <Component class="javax.swing.JLabel" name="bookInformationLabel">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="18" style="1"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="e" green="34" blue="53" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Book Information"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JLabel" name="bookIdLabel">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="17" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Book ID"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JTextField" name="bookIdField"/>
+        <Component class="javax.swing.JLabel" name="bookTitleLabel">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="17" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Title"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JTextField" name="bookTitleField"/>
+        <Component class="javax.swing.JLabel" name="isbnLabel">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="17" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="ISBN (Optional)"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JTextField" name="isbnField"/>
+        <Component class="javax.swing.JLabel" name="genreLabel">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="17" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Genre"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JComboBox" name="genreComboBox">
+          <Properties>
+            <Property name="editable" type="boolean" value="true"/>
+          </Properties>
+          <AuxValues>
+            <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;String&gt;"/>
+          </AuxValues>
+        </Component>
+        <Component class="javax.swing.JLabel" name="authorsLabel">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="17" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Authors"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JComboBox" name="authorComboBox">
+          <Properties>
+            <Property name="toolTipText" type="java.lang.String" value="Select an author to add"/>
+          </Properties>
+          <AuxValues>
+            <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;Author&gt;"/>
+          </AuxValues>
+        </Component>
+        <Component class="javax.swing.JButton" name="addAuthorButton">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="e" green="34" blue="53" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="ff" green="ff" blue="ff" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Add Author"/>
+          </Properties>
+        </Component>
+        <Container class="javax.swing.JScrollPane" name="selectedAuthorsScrollPane">
+          <AuxValues>
+            <AuxValue name="autoScrollPane" type="java.lang.Boolean" value="true"/>
+          </AuxValues>
+          <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
+          <SubComponents>
+            <Component class="javax.swing.JList" name="selectedAuthorsList">
+              <AuxValues>
+                <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;Author&gt;"/>
+              </AuxValues>
+            </Component>
+          </SubComponents>
+        </Container>
+        <Component class="javax.swing.JButton" name="removeAuthorButton">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Remove Author"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="saveButton">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="e" green="34" blue="53" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="ff" green="ff" blue="ff" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Save"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="updateButton">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="e" green="34" blue="53" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="ff" green="ff" blue="ff" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Update"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="deleteButton">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="e" green="34" blue="53" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="ff" green="ff" blue="ff" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Delete"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="clearButton">
+          <Properties>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="e" green="34" blue="53" type="rgb"/>
+            </Property>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color red="ff" green="ff" blue="ff" type="rgb"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Clear"/>
+          </Properties>
+        </Component>
+      </SubComponents>
+    </Container>
+    <Container class="javax.swing.JPanel" name="bookListPanel">
+      <Layout>
+        <DimensionLayout dim="0">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace max="-2" attributes="0"/>
+              <Group type="103" attributes="0" groupAlignment="0">
+                <Component id="booksScrollPane" attributes="0" min="0" pref="470" max="32767"/>
+                <Group type="102" attributes="0">
+                  <Component id="searchField" attributes="0" min="0" pref="180" max="32767"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="searchButton" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="refreshButton" attributes="0"/>
+                </Group>
+              </Group>
+              <EmptySpace max="-2" attributes="0"/>
+            </Group>
+          </Group>
+        </DimensionLayout>
+        <DimensionLayout dim="1">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
+              <Group type="103" attributes="0" groupAlignment="3">
+                <Component id="searchField" attributes="0" alignment="3" min="-2" pref="40" max="-2"/>
+                <Component id="searchButton" attributes="0" alignment="3" min="-2" pref="40" max="-2"/>
+                <Component id="refreshButton" attributes="0" alignment="3" min="-2" pref="40" max="-2"/>
+              </Group>
+              <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+              <Component id="booksScrollPane" attributes="0" min="0" pref="338" max="32767"/>
+              <EmptySpace max="-2" attributes="0"/>
+            </Group>
+          </Group>
+        </DimensionLayout>
+      </Layout>
+      <SubComponents>
+        <Component class="javax.swing.JTextField" name="searchField">
+          <Properties>
+            <Property name="toolTipText" type="java.lang.String" value="Search by book ID, title, ISBN, or author name"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="searchButton">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Search"/>
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="refreshButton">
+          <Properties>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="12" style="0"/>
+            </Property>
+            <Property name="text" type="java.lang.String" value="Refresh"/>
+          </Properties>
+        </Component>
+        <Container class="javax.swing.JScrollPane" name="booksScrollPane">
+          <AuxValues>
+            <AuxValue name="autoScrollPane" type="java.lang.Boolean" value="true"/>
+          </AuxValues>
+          <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
+          <SubComponents>
+            <Component class="javax.swing.JTable" name="booksTable">
+              <Properties>
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Serif" size="12" style="0"/>
+                </Property>
+                <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
+                  <Table columnCount="5" rowCount="0">
+                    <Column editable="false" title="Book ID" type="java.lang.Object"/>
+                    <Column editable="false" title="Title" type="java.lang.Object"/>
+                    <Column editable="false" title="Authors" type="java.lang.Object"/>
+                    <Column editable="false" title="ISBN" type="java.lang.Object"/>
+                    <Column editable="false" title="Genre" type="java.lang.Object"/>
+                  </Table>
+                </Property>
+              </Properties>
+            </Component>
+          </SubComponents>
+        </Container>
+      </SubComponents>
+    </Container>
   </SubComponents>
 </Form>
