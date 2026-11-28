@@ -20,10 +20,12 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class BorrowingRecordDao {
 
@@ -214,6 +216,21 @@ public final class BorrowingRecordDao {
         String sql = "SELECT EXISTS(SELECT 1 FROM borrowing_record "
                 + "WHERE student_id = ? AND obligation_status = 'PENDING') AS has_pending";
         return queryBoolean(connection, sql, studentId, "has_pending");
+    }
+
+    /** Returns the IDs from the student table so they match the IDs loaded by StudentDao. */
+    public Set<String> findStudentIdsWithPendingObligations(Connection connection) throws SQLException {
+        String sql = "SELECT DISTINCT s.student_id FROM student s "
+                + "JOIN borrowing_record br ON br.student_id = s.student_id "
+                + "WHERE br.obligation_status = 'PENDING'";
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            Set<String> studentIds = new HashSet<>();
+            while (results.next()) {
+                studentIds.add(results.getString("student_id"));
+            }
+            return studentIds;
+        }
     }
 
     public boolean update(BorrowingRecord record) throws SQLException {
