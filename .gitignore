@@ -27,3 +27,5 @@ desktop.ini
 *.tmp
 *.swp
 *~
+
+database.properties
