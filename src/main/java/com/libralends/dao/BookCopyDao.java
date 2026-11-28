@@ -1,0 +1,184 @@
+package com.libralends.dao;
+
+import com.libralends.database.DatabaseConnection;
+import com.libralends.model.Author;
+import com.libralends.model.Book;
+import com.libralends.model.BookCopy;
+import com.libralends.model.enums.CirculationPolicy;
+import com.libralends.model.enums.PhysicalCondition;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+public final class BookCopyDao {
+
+    static final String COPY_WITH_BOOK_COLUMNS = "bc.copy_id, bc.circulation_policy, "
+            + "bc.physical_condition, " + BookDao.BOOK_WITH_AUTHORS_COLUMNS;
+    static final String COPY_WITH_BOOK_JOINS = " FROM book_copy bc "
+            + "JOIN book b ON b.book_id = bc.book_id "
+            + "JOIN book_author ba ON ba.book_id = b.book_id "
+            + "JOIN author a ON a.author_id = ba.author_id ";
+
+    public boolean create(BookCopy copy) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return create(connection, copy);
+        }
+    }
+
+    public boolean create(Connection connection, BookCopy copy) throws SQLException {
+        String sql = "INSERT INTO book_copy "
+                + "(copy_id, book_id, circulation_policy, physical_condition) VALUES (?, ?, ?, ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copy.getCopyId());
+            statement.setString(2, copy.getBook().getBookId());
+            statement.setString(3, copy.getCirculationPolicy().name());
+            statement.setString(4, copy.getPhysicalCondition().name());
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    public Optional<BookCopy> findById(String copyId) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return findById(connection, copyId);
+        }
+    }
+
+    public Optional<BookCopy> findById(Connection connection, String copyId) throws SQLException {
+        String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + COPY_WITH_BOOK_JOINS
+                + "WHERE bc.copy_id = ? ORDER BY a.author_id";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copyId);
+            try (ResultSet results = statement.executeQuery()) {
+                List<BookCopy> copies = mapCopies(results);
+                return copies.isEmpty() ? Optional.empty() : Optional.of(copies.getFirst());
+            }
+        }
+    }
+
+    public List<BookCopy> findAll() throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return findAll(connection);
+        }
+    }
+
+    public List<BookCopy> findAll(Connection connection) throws SQLException {
+        String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + COPY_WITH_BOOK_JOINS
+                + "ORDER BY bc.copy_id, a.author_id";
+        return queryCopies(connection, sql, null);
+    }
+
+    public List<BookCopy> findByBookId(String bookId) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return findByBookId(connection, bookId);
+        }
+    }
+
+    public List<BookCopy> findByBookId(Connection connection, String bookId) throws SQLException {
+        String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + COPY_WITH_BOOK_JOINS
+                + "WHERE bc.book_id = ? ORDER BY bc.copy_id, a.author_id";
+        return queryCopies(connection, sql, bookId);
+    }
+
+    public boolean update(BookCopy copy) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return update(connection, copy);
+        }
+    }
+
+    public boolean update(Connection connection, BookCopy copy) throws SQLException {
+        String sql = "UPDATE book_copy SET circulation_policy = ?, physical_condition = ? "
+                + "WHERE copy_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copy.getCirculationPolicy().name());
+            statement.setString(2, copy.getPhysicalCondition().name());
+            statement.setString(3, copy.getCopyId());
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    public boolean delete(String copyId) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return delete(connection, copyId);
+        }
+    }
+
+    public boolean delete(Connection connection, String copyId) throws SQLException {
+        String sql = "DELETE FROM book_copy WHERE copy_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copyId);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    public List<BookCopy> findAvailable() throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return findAvailable(connection);
+        }
+    }
+
+    public List<BookCopy> findAvailable(Connection connection) throws SQLException {
+        String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + COPY_WITH_BOOK_JOINS
+                + "WHERE bc.circulation_policy = 'BORROWABLE' "
+                + "AND bc.physical_condition = 'GOOD' "
+                + "AND NOT EXISTS (SELECT 1 FROM borrowing_record br "
+                + "WHERE br.copy_id = bc.copy_id AND br.borrowing_status = 'ACTIVE') "
+                + "ORDER BY bc.copy_id, a.author_id";
+        return queryCopies(connection, sql, null);
+    }
+
+    private static List<BookCopy> queryCopies(Connection connection, String sql, String parameter)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            if (parameter != null) {
+                statement.setString(1, parameter);
+            }
+            try (ResultSet results = statement.executeQuery()) {
+                return mapCopies(results);
+            }
+        }
+    }
+
+    static List<BookCopy> mapCopies(ResultSet results) throws SQLException {
+        Map<String, CopyRow> rows = new LinkedHashMap<>();
+        while (results.next()) {
+            String copyId = results.getString("copy_id");
+            CopyRow row = rows.get(copyId);
+            if (row == null) {
+                row = new CopyRow(
+                        copyId,
+                        CirculationPolicy.valueOf(results.getString("circulation_policy")),
+                        PhysicalCondition.valueOf(results.getString("physical_condition")),
+                        results.getString("book_id"),
+                        results.getString("title"),
+                        results.getString("isbn"),
+                        results.getString("genre")
+                );
+                rows.put(copyId, row);
+            }
+            row.authors().add(AuthorDao.mapAuthor(results));
+        }
+
+        List<BookCopy> copies = new ArrayList<>(rows.size());
+        for (CopyRow row : rows.values()) {
+            Book book = new Book(row.bookId(), row.title(), row.isbn(), row.genre(), row.authors());
+            copies.add(new BookCopy(row.copyId(), book, row.policy(), row.condition()));
+        }
+        return copies;
+    }
+
+    private record CopyRow(String copyId, CirculationPolicy policy, PhysicalCondition condition,
+                           String bookId, String title, String isbn, String genre,
+                           List<Author> authors) {
+        private CopyRow(String copyId, CirculationPolicy policy, PhysicalCondition condition,
+                        String bookId, String title, String isbn, String genre) {
+            this(copyId, policy, condition, bookId, title, isbn, genre, new ArrayList<>());
+        }
+    }
+}
