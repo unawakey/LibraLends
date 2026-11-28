@@ -84,6 +84,17 @@ public final class BorrowingRecordDao {
         return records.isEmpty() ? Optional.empty() : Optional.of(records.getFirst());
     }
 
+    /** Locks the borrowing record in the caller's transaction and returns its immutable copy ID. */
+    public Optional<String> lockByIdAndGetCopyId(Connection connection, int borrowId) throws SQLException {
+        String sql = "SELECT copy_id FROM borrowing_record WHERE borrow_id = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, borrowId);
+            try (ResultSet results = statement.executeQuery()) {
+                return results.next() ? Optional.of(results.getString("copy_id")) : Optional.empty();
+            }
+        }
+    }
+
     public List<BorrowingRecord> findAll() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return findAll(connection);
