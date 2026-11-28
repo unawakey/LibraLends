@@ -38,7 +38,17 @@ public final class StudentDao {
     }
 
     public Optional<Student> findById(Connection connection, String studentId) throws SQLException {
-        String sql = "SELECT " + COLUMNS + " FROM student WHERE student_id = ?";
+        return findById(connection, studentId, "");
+    }
+
+    /** Locks the student row for the duration of the caller's transaction. */
+    public Optional<Student> findByIdForUpdate(Connection connection, String studentId) throws SQLException {
+        return findById(connection, studentId, " FOR UPDATE");
+    }
+
+    private Optional<Student> findById(Connection connection, String studentId, String lockClause)
+            throws SQLException {
+        String sql = "SELECT " + COLUMNS + " FROM student WHERE student_id = ?" + lockClause;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, studentId);
             try (ResultSet results = statement.executeQuery()) {

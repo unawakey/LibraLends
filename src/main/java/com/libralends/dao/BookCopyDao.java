@@ -62,6 +62,17 @@ public final class BookCopyDao {
         }
     }
 
+    /** Locks the physical copy row in the caller's transaction and reports whether it exists. */
+    public boolean lockById(Connection connection, String copyId) throws SQLException {
+        String sql = "SELECT copy_id FROM book_copy WHERE copy_id = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copyId);
+            try (ResultSet results = statement.executeQuery()) {
+                return results.next();
+            }
+        }
+    }
+
     public List<BookCopy> findAll() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return findAll(connection);

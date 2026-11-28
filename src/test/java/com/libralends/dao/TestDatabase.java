@@ -15,22 +15,22 @@ import java.util.UUID;
 import org.junit.jupiter.api.function.Executable;
 import static org.junit.jupiter.api.Assertions.*;
 
-final class TestDatabase {
+public final class TestDatabase {
 
     private TestDatabase() {
     }
 
-    static String fixtureId() {
+    public static String fixtureId() {
         return "IT" + UUID.randomUUID().toString().replace("-", "").substring(0, 14);
     }
 
-    static Student createStudent(Connection connection, String id) throws SQLException {
+    public static Student createStudent(Connection connection, String id) throws SQLException {
         Student student = new Student(id, "Juan", "Dela Cruz", "BSIT", "09123456789");
         assertTrue(new StudentDao().create(connection, student));
         return student;
     }
 
-    static Book createBook(Connection connection, String id) throws SQLException {
+    public static Book createBook(Connection connection, String id) throws SQLException {
         Author author = new Author(id + "A", "Ada", "Lovelace");
         Author coauthor = new Author(id + "B", "Grace", "Hopper");
         AuthorDao authors = new AuthorDao();
@@ -56,16 +56,23 @@ final class TestDatabase {
                 () -> "Expected an integrity constraint violation, SQLState was " + sqlState);
     }
 
-    static Connection getConnection() throws SQLException, IOException {
+    public static Connection getConnection() throws SQLException {
         Properties properties = new Properties();
 
         try (var input = Files.newInputStream(
                 Path.of("database-test.properties"))) {
             properties.load(input);
+        } catch (IOException exception) {
+            throw new SQLException("Unable to read test database configuration.", exception);
+        }
+
+        String url = properties.getProperty("db.url");
+        if (url == null || !url.matches("jdbc:mysql://[^/?#]+/libralends_test(?:\\?.*)?")) {
+            throw new SQLException("The test JDBC URL must specify libralends_test.");
         }
 
         Connection connection = DriverManager.getConnection(
-                properties.getProperty("db.url"),
+                url,
                 properties.getProperty("db.username"),
                 properties.getProperty("db.password")
         );
