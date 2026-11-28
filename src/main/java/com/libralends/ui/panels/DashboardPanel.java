@@ -6,7 +6,7 @@ package com.libralends.ui.panels;
 
 /**
  *
- * @author k
+ * @author Aila Operio Moscoso
  */
 public class DashboardPanel extends javax.swing.JPanel {
 
@@ -26,19 +26,271 @@ public class DashboardPanel extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
-        this.setLayout(layout);
-        layout.setHorizontalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 400, Short.MAX_VALUE)
+        dashboardContentPanel = new javax.swing.JPanel();
+        headerPanel = new javax.swing.JPanel();
+        greetingLabel = new javax.swing.JLabel();
+        timeLabel = new javax.swing.JLabel();
+        closingTimeLabel = new javax.swing.JLabel();
+        statisticsPanel = new javax.swing.JPanel();
+        totalCopiesCard = new javax.swing.JPanel();
+        totalCopiesTitleLabel = new javax.swing.JLabel();
+        totalCopiesValueLabel = new javax.swing.JLabel();
+        availableCopiesCard = new javax.swing.JPanel();
+        availableCopiesTitleLabel = new javax.swing.JLabel();
+        availableCopiesValueLabel = new javax.swing.JLabel();
+        borrowedCopiesCard = new javax.swing.JPanel();
+        borrowedCopiesTitleLabel = new javax.swing.JLabel();
+        borrowedCopiesValueLabel = new javax.swing.JLabel();
+        overdueOnHoldCard = new javax.swing.JPanel();
+        overdueOnHoldTitleLabel = new javax.swing.JLabel();
+        overdueOnHoldValueLabel = new javax.swing.JLabel();
+        shortcutsPanel = new javax.swing.JPanel();
+        newBorrowButton = new javax.swing.JButton();
+        processReturnsButton = new javax.swing.JButton();
+        borrowingRecordsPanel = new javax.swing.JPanel();
+        borrowingRecordsTitleLabel = new javax.swing.JLabel();
+        borrowingRecordsScrollPane = new javax.swing.JScrollPane();
+        borrowingRecordsTable = new javax.swing.JTable();
+
+        setLayout(new java.awt.BorderLayout());
+
+        dashboardContentPanel.setBackground(new java.awt.Color(30, 30, 30));
+        dashboardContentPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
+
+        headerPanel.setBackground(new java.awt.Color(40, 44, 52));
+        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
+
+        greetingLabel.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        greetingLabel.setForeground(new java.awt.Color(255, 255, 255));
+        greetingLabel.setText("Welcome, Librarian! | Circulation Desk");
+
+        timeLabel.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        timeLabel.setForeground(new java.awt.Color(255, 255, 255));
+        timeLabel.setText("08:00 AM");
+
+        closingTimeLabel.setForeground(new java.awt.Color(255, 255, 255));
+        closingTimeLabel.setText("Library Closes: 5:00 PM");
+
+        javax.swing.GroupLayout headerPanelLayout = new javax.swing.GroupLayout(headerPanel);
+        headerPanel.setLayout(headerPanelLayout);
+        headerPanelLayout.setHorizontalGroup(
+            headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(headerPanelLayout.createSequentialGroup()
+                .addComponent(greetingLabel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGroup(headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
+                    .addComponent(timeLabel)
+                    .addComponent(closingTimeLabel)))
         );
-        layout.setVerticalGroup(
-            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGap(0, 300, Short.MAX_VALUE)
+        headerPanelLayout.setVerticalGroup(
+            headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
+            .addComponent(greetingLabel)
+            .addGroup(headerPanelLayout.createSequentialGroup()
+                .addComponent(timeLabel)
+                .addGap(3, 3, 3)
+                .addComponent(closingTimeLabel))
         );
+
+        statisticsPanel.setLayout(new java.awt.GridLayout(1, 4));
+
+        totalCopiesCard.setBackground(new java.awt.Color(25, 35, 55));
+        totalCopiesCard.setForeground(new java.awt.Color(0, 102, 153));
+        totalCopiesCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+
+        totalCopiesTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        totalCopiesTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        totalCopiesTitleLabel.setText("Total Book Copies");
+
+        totalCopiesValueLabel.setText("24");
+        totalCopiesValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        totalCopiesValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+
+        javax.swing.GroupLayout totalCopiesCardLayout = new javax.swing.GroupLayout(totalCopiesCard);
+        totalCopiesCard.setLayout(totalCopiesCardLayout);
+        totalCopiesCardLayout.setHorizontalGroup(
+            totalCopiesCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(totalCopiesTitleLabel)
+            .addComponent(totalCopiesValueLabel)
+        );
+        totalCopiesCardLayout.setVerticalGroup(
+            totalCopiesCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(totalCopiesCardLayout.createSequentialGroup()
+                .addComponent(totalCopiesTitleLabel)
+                .addGap(4, 4, 4)
+                .addComponent(totalCopiesValueLabel))
+        );
+
+        statisticsPanel.add(totalCopiesCard);
+
+        availableCopiesCard.setBackground(new java.awt.Color(25, 45, 35));
+        availableCopiesCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+
+        availableCopiesTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        availableCopiesTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        availableCopiesTitleLabel.setText("Available Copies");
+
+        availableCopiesValueLabel.setText("19");
+        availableCopiesValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        availableCopiesValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+
+        javax.swing.GroupLayout availableCopiesCardLayout = new javax.swing.GroupLayout(availableCopiesCard);
+        availableCopiesCard.setLayout(availableCopiesCardLayout);
+        availableCopiesCardLayout.setHorizontalGroup(
+            availableCopiesCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(availableCopiesTitleLabel)
+            .addComponent(availableCopiesValueLabel)
+        );
+        availableCopiesCardLayout.setVerticalGroup(
+            availableCopiesCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(availableCopiesCardLayout.createSequentialGroup()
+                .addComponent(availableCopiesTitleLabel)
+                .addGap(4, 4, 4)
+                .addComponent(availableCopiesValueLabel))
+        );
+
+        statisticsPanel.add(availableCopiesCard);
+
+        borrowedCopiesCard.setBackground(new java.awt.Color(35, 30, 55));
+        borrowedCopiesCard.setForeground(new java.awt.Color(255, 255, 255));
+        borrowedCopiesCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+
+        borrowedCopiesTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        borrowedCopiesTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        borrowedCopiesTitleLabel.setText("Currently Borrowed");
+
+        borrowedCopiesValueLabel.setText("4");
+        borrowedCopiesValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        borrowedCopiesValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+
+        javax.swing.GroupLayout borrowedCopiesCardLayout = new javax.swing.GroupLayout(borrowedCopiesCard);
+        borrowedCopiesCard.setLayout(borrowedCopiesCardLayout);
+        borrowedCopiesCardLayout.setHorizontalGroup(
+            borrowedCopiesCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(borrowedCopiesTitleLabel)
+            .addComponent(borrowedCopiesValueLabel)
+        );
+        borrowedCopiesCardLayout.setVerticalGroup(
+            borrowedCopiesCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(borrowedCopiesCardLayout.createSequentialGroup()
+                .addComponent(borrowedCopiesTitleLabel)
+                .addGap(4, 4, 4)
+                .addComponent(borrowedCopiesValueLabel))
+        );
+
+        statisticsPanel.add(borrowedCopiesCard);
+
+        overdueOnHoldCard.setBackground(new java.awt.Color(50, 40, 25));
+        overdueOnHoldCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+
+        overdueOnHoldTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        overdueOnHoldTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        overdueOnHoldTitleLabel.setText("Overdue / On Hold");
+
+        overdueOnHoldValueLabel.setText("1");
+        overdueOnHoldValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        overdueOnHoldValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+
+        javax.swing.GroupLayout overdueOnHoldCardLayout = new javax.swing.GroupLayout(overdueOnHoldCard);
+        overdueOnHoldCard.setLayout(overdueOnHoldCardLayout);
+        overdueOnHoldCardLayout.setHorizontalGroup(
+            overdueOnHoldCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(overdueOnHoldTitleLabel)
+            .addComponent(overdueOnHoldValueLabel)
+        );
+        overdueOnHoldCardLayout.setVerticalGroup(
+            overdueOnHoldCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(overdueOnHoldCardLayout.createSequentialGroup()
+                .addComponent(overdueOnHoldTitleLabel)
+                .addGap(4, 4, 4)
+                .addComponent(overdueOnHoldValueLabel))
+        );
+
+        statisticsPanel.add(overdueOnHoldCard);
+
+        shortcutsPanel.setLayout(new java.awt.GridLayout(1, 2));
+
+        newBorrowButton.setText("New Borrow Transaction");
+        shortcutsPanel.add(newBorrowButton);
+
+        processReturnsButton.setText("Process Book Returns");
+        shortcutsPanel.add(processReturnsButton);
+
+        borrowingRecordsPanel.setLayout(new java.awt.BorderLayout());
+
+        borrowingRecordsTitleLabel.setText("Today’s Active & Due Borrow Records");
+        borrowingRecordsPanel.add(borrowingRecordsTitleLabel, java.awt.BorderLayout.NORTH);
+
+        borrowingRecordsTable.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+                {"BRW-001", "Gwen Padua", "BK-001", "Atomic Habits", "10:00 AM", "Borrowed"},
+                {"BRW-002", "Angelica Reyes", "BK-014", "The 7 Habits...", "11:30 AM", "Borrowed"},
+                {"BRW-003", "Maria Santos", "BK-007", "Percy Jackson", "01:00 PM", "Overdue"}
+            },
+            new String [] {
+                "BorrowID", "StudentName", "BookID", "BookTitle", "DueTime", "Status"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        borrowingRecordsScrollPane.setViewportView(borrowingRecordsTable);
+
+        borrowingRecordsPanel.add(borrowingRecordsScrollPane, java.awt.BorderLayout.CENTER);
+
+        javax.swing.GroupLayout dashboardContentPanelLayout = new javax.swing.GroupLayout(dashboardContentPanel);
+        dashboardContentPanel.setLayout(dashboardContentPanelLayout);
+        dashboardContentPanelLayout.setHorizontalGroup(
+            dashboardContentPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(headerPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(statisticsPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 674, Short.MAX_VALUE)
+            .addComponent(shortcutsPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(borrowingRecordsPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+        );
+        dashboardContentPanelLayout.setVerticalGroup(
+            dashboardContentPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(dashboardContentPanelLayout.createSequentialGroup()
+                .addComponent(headerPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
+                .addComponent(statisticsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
+                .addComponent(shortcutsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(12, 12, 12)
+                .addComponent(borrowingRecordsPanel, javax.swing.GroupLayout.DEFAULT_SIZE, 180, Short.MAX_VALUE))
+        );
+
+        add(dashboardContentPanel, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
 
-
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel availableCopiesCard;
+    private javax.swing.JLabel availableCopiesTitleLabel;
+    private javax.swing.JLabel availableCopiesValueLabel;
+    private javax.swing.JPanel borrowedCopiesCard;
+    private javax.swing.JLabel borrowedCopiesTitleLabel;
+    private javax.swing.JLabel borrowedCopiesValueLabel;
+    private javax.swing.JPanel borrowingRecordsPanel;
+    private javax.swing.JScrollPane borrowingRecordsScrollPane;
+    private javax.swing.JTable borrowingRecordsTable;
+    private javax.swing.JLabel borrowingRecordsTitleLabel;
+    private javax.swing.JLabel closingTimeLabel;
+    private javax.swing.JPanel dashboardContentPanel;
+    private javax.swing.JLabel greetingLabel;
+    private javax.swing.JPanel headerPanel;
+    private javax.swing.JButton newBorrowButton;
+    private javax.swing.JPanel overdueOnHoldCard;
+    private javax.swing.JLabel overdueOnHoldTitleLabel;
+    private javax.swing.JLabel overdueOnHoldValueLabel;
+    private javax.swing.JButton processReturnsButton;
+    private javax.swing.JPanel shortcutsPanel;
+    private javax.swing.JPanel statisticsPanel;
+    private javax.swing.JLabel timeLabel;
+    private javax.swing.JPanel totalCopiesCard;
+    private javax.swing.JLabel totalCopiesTitleLabel;
+    private javax.swing.JLabel totalCopiesValueLabel;
     // End of variables declaration//GEN-END:variables
 }
