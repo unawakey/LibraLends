@@ -1,8 +1,8 @@
 -- LibraLends - Schema v2 (MySQL 8.4)
 -- Run on a fresh database. This script does not drop existing tables.
-CREATE DATABASE IF NOT EXISTS library_db
+CREATE DATABASE IF NOT EXISTS libralends
     CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-USE library_db;
+USE libralends;
 
 CREATE TABLE student (
     student_id VARCHAR(20) PRIMARY KEY,
