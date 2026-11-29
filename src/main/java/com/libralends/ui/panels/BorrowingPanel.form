@@ -24,29 +24,31 @@
   </AuxValues>
   <Layout>
     <DimensionLayout dim="0">
-      <Group type="103" attributes="0" groupAlignment="0">
-        <Component id="actionsPanel" attributes="0" min="0" pref="-1" max="32767" />
-        <Component id="searchPanel" attributes="0" min="0" pref="-1" max="32767" />
-        <Component id="recordsScrollPane" attributes="0" min="0" pref="-1" max="32767" />
-        <Group type="102" attributes="0">
-          <Component id="borrowingInformationPanel" attributes="0" min="-2" pref="-1" max="32767" />
-          <EmptySpace min="8" pref="8" max="8" attributes="0" />
-          <Component id="completionInformationPanel" attributes="0" min="-2" pref="-1" max="32767" />
-        </Group>
+      <Group type="103" groupAlignment="0" attributes="0">
+          <Group type="102" attributes="0">
+              <Component id="borrowingInformationPanel" min="-1" pref="-1" max="32767" attributes="0"/>
+              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              <Component id="completionInformationPanel" min="-1" pref="-1" max="32767" attributes="0"/>
+          </Group>
+          <Component id="actionsPanel" min="0" pref="-1" max="32767" attributes="0"/>
+          <Component id="searchPanel" min="0" pref="-1" max="32767" attributes="0"/>
+          <Component id="recordsScrollPane" min="0" pref="-1" max="32767" attributes="0"/>
       </Group>
     </DimensionLayout>
     <DimensionLayout dim="1">
-      <Group type="102" attributes="0">
-        <Group type="103" attributes="0" groupAlignment="0" max="-2">
-          <Component id="borrowingInformationPanel" attributes="0" min="-2" pref="-1" max="32767" />
-          <Component id="completionInformationPanel" attributes="0" min="-2" pref="-1" max="32767" />
-        </Group>
-        <EmptySpace min="8" pref="8" max="8" attributes="0" />
-        <Component id="actionsPanel" attributes="0" min="-2" pref="-2" max="-2" />
-        <EmptySpace min="7" pref="7" max="7" attributes="0" />
-        <Component id="searchPanel" attributes="0" min="-2" pref="-2" max="-2" />
-        <EmptySpace min="7" pref="7" max="7" attributes="0" />
-        <Component id="recordsScrollPane" attributes="0" min="65" pref="165" max="32767" />
+      <Group type="103" groupAlignment="0" attributes="0">
+          <Group type="102" attributes="0">
+              <Group type="103" groupAlignment="0" resizable="false" attributes="0">
+                  <Component id="borrowingInformationPanel" min="-2" pref="-1" max="32767" attributes="0"/>
+                  <Component id="completionInformationPanel" min="-2" pref="-1" max="32767" attributes="0"/>
+              </Group>
+              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              <Component id="actionsPanel" min="-2" pref="-1" max="-2" attributes="0"/>
+              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              <Component id="searchPanel" min="-2" pref="-1" max="-2" attributes="0"/>
+              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              <Component id="recordsScrollPane" min="65" pref="165" max="32767" attributes="0"/>
+          </Group>
       </Group>
     </DimensionLayout>
   </Layout>
@@ -54,88 +56,106 @@
     <Container class="javax.swing.JPanel" name="borrowingInformationPanel">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color red="f5" green="f1" blue="e8" type="rgb" />
+          <Color blue="e8" green="f1" red="f5" type="rgb"/>
         </Property>
         <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
-          <Border info="org.netbeans.modules.form.compat2.border.TitledBorderInfo">
-            <TitledBorder title="Borrowing Information">
-              <Font PropertyName="font" name="Serif" size="16" style="1" />
-              <Color PropertyName="color" red="e" green="34" blue="53" type="rgb" />
-            </TitledBorder>
+          <Border info="org.netbeans.modules.form.compat2.border.LineBorderInfo">
+            <LineBorder>
+              <Color PropertyName="color" blue="df" green="e5" red="e7" type="rgb"/>
+            </LineBorder>
           </Border>
         </Property>
       </Properties>
       <Layout>
         <DimensionLayout dim="0">
-          <Group type="103" attributes="0" groupAlignment="0">
-            <Group type="102" attributes="0">
-              <EmptySpace min="8" pref="8" max="8" attributes="0" />
-              <Group type="103" attributes="0" groupAlignment="0">
-                <Component id="borrowIdLabel" attributes="0" />
-                <Component id="studentIdLabel" attributes="0" />
-                <Component id="studentNameLabel" attributes="0" />
-                <Component id="copyIdLabel" attributes="0" />
-                <Component id="bookTitleLabel" attributes="0" />
-                <Component id="borrowDateLabel" attributes="0" />
-                <Component id="dueDateLabel" attributes="0" />
+          <Group type="103" groupAlignment="0" attributes="0">
+              <Group type="102" attributes="0">
+                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
+                      <Component id="borrowingInformationLabel" attributes="0"/>
+                      <Group type="102" attributes="0">
+                          <Group type="103" groupAlignment="0" attributes="0">
+                              <Component id="borrowIdLabel" attributes="0"/>
+                              <Component id="studentIdLabel" attributes="0"/>
+                              <Component id="studentNameLabel" attributes="0"/>
+                              <Component id="copyIdLabel" attributes="0"/>
+                              <Component id="bookTitleLabel" attributes="0"/>
+                              <Component id="borrowDateLabel" attributes="0"/>
+                              <Component id="dueDateLabel" attributes="0"/>
+                          </Group>
+                          <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
+                          <Group type="103" groupAlignment="0" attributes="0">
+                              <Component id="borrowIdField" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="studentIdComboBox" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="studentNameField" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="copyIdComboBox" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="bookTitleField" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="borrowDateField" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="dueDateField" min="105" pref="160" max="32767" attributes="0"/>
+                          </Group>
+                      </Group>
+                  </Group>
+                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
               </Group>
-              <EmptySpace min="10" pref="10" max="10" attributes="0" />
-              <Group type="103" attributes="0" groupAlignment="0">
-                <Component id="borrowIdField" min="100" pref="175" max="32767" attributes="0" />
-                <Component id="studentIdComboBox" min="100" pref="175" max="32767" attributes="0" />
-                <Component id="studentNameField" min="100" pref="175" max="32767" attributes="0" />
-                <Component id="copyIdComboBox" min="100" pref="175" max="32767" attributes="0" />
-                <Component id="bookTitleField" min="100" pref="175" max="32767" attributes="0" />
-                <Component id="borrowDateField" min="100" pref="175" max="32767" attributes="0" />
-                <Component id="dueDateField" min="100" pref="175" max="32767" attributes="0" />
-              </Group>
-              <EmptySpace min="8" pref="8" max="8" attributes="0" />
-            </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
-          <Group type="102" attributes="0">
-            <EmptySpace min="3" pref="3" max="3" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="borrowIdLabel" attributes="0" />
-              <Component id="borrowIdField" min="-2" pref="26" max="-2" attributes="0" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="studentIdLabel" attributes="0" />
-              <Component id="studentIdComboBox" min="-2" pref="26" max="-2" attributes="0" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="studentNameLabel" attributes="0" />
-              <Component id="studentNameField" min="-2" pref="26" max="-2" attributes="0" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="copyIdLabel" attributes="0" />
-              <Component id="copyIdComboBox" min="-2" pref="26" max="-2" attributes="0" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="bookTitleLabel" attributes="0" />
-              <Component id="bookTitleField" min="-2" pref="26" max="-2" attributes="0" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="borrowDateLabel" attributes="0" />
-              <Component id="borrowDateField" min="-2" pref="26" max="-2" attributes="0" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="dueDateLabel" attributes="0" />
-              <Component id="dueDateField" min="-2" pref="26" max="-2" attributes="0" />
-            </Group>
-            <EmptySpace min="6" pref="6" max="6" attributes="0" />
-            <EmptySpace min="0" pref="0" max="32767" attributes="0" />
+          <Group type="103" groupAlignment="0" attributes="0">
+              <Group type="102" attributes="0">
+                  <EmptySpace min="-2" pref="7" max="-2" attributes="0"/>
+                  <Component id="borrowingInformationLabel" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="borrowIdLabel" attributes="0"/>
+                      <Component id="borrowIdField" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="studentIdLabel" attributes="0"/>
+                      <Component id="studentIdComboBox" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="studentNameLabel" attributes="0"/>
+                      <Component id="studentNameField" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="copyIdLabel" attributes="0"/>
+                      <Component id="copyIdComboBox" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="bookTitleLabel" attributes="0"/>
+                      <Component id="bookTitleField" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="borrowDateLabel" attributes="0"/>
+                      <Component id="borrowDateField" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="dueDateLabel" attributes="0"/>
+                      <Component id="dueDateField" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              </Group>
           </Group>
         </DimensionLayout>
       </Layout>
       <SubComponents>
+        <Component class="javax.swing.JLabel" name="borrowingInformationLabel">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="Borrowing Information"/>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="16" style="1"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="53" green="34" red="e" type="rgb"/>
+            </Property>
+          </Properties>
+        </Component>
         <Component class="javax.swing.JLabel" name="borrowIdLabel">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
@@ -332,81 +352,95 @@
     <Container class="javax.swing.JPanel" name="completionInformationPanel">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color red="f5" green="f1" blue="e8" type="rgb" />
+          <Color blue="e8" green="f1" red="f5" type="rgb"/>
         </Property>
         <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
-          <Border info="org.netbeans.modules.form.compat2.border.TitledBorderInfo">
-            <TitledBorder title="Completion Information">
-              <Font PropertyName="font" name="Serif" size="16" style="1" />
-              <Color PropertyName="color" red="e" green="34" blue="53" type="rgb" />
-            </TitledBorder>
+          <Border info="org.netbeans.modules.form.compat2.border.LineBorderInfo">
+            <LineBorder>
+              <Color PropertyName="color" blue="df" green="e5" red="e7" type="rgb"/>
+            </LineBorder>
           </Border>
         </Property>
       </Properties>
       <Layout>
         <DimensionLayout dim="0">
-          <Group type="103" attributes="0" groupAlignment="0">
-            <Group type="102" attributes="0">
-              <EmptySpace min="8" pref="8" max="8" attributes="0" />
-              <Group type="103" attributes="0" groupAlignment="0">
-                <Group type="102" attributes="0">
-                  <Group type="103" attributes="0" groupAlignment="0">
-                    <Component id="returnDateLabel" attributes="0" />
-                    <Component id="outcomeLabel" attributes="0" />
-                    <Component id="borrowingStatusLabel" attributes="0" />
-                    <Component id="savedNotesLabel" attributes="0" />
-                    <Component id="notesLabel" attributes="0" />
+          <Group type="103" groupAlignment="0" attributes="0">
+              <Group type="102" attributes="0">
+                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
+                      <Component id="completionInformationLabel" attributes="0"/>
+                      <Group type="102" attributes="0">
+                          <Group type="103" groupAlignment="0" attributes="0">
+                              <Component id="returnDateLabel" attributes="0"/>
+                              <Component id="outcomeLabel" attributes="0"/>
+                              <Component id="borrowingStatusLabel" attributes="0"/>
+                              <Component id="savedNotesLabel" attributes="0"/>
+                              <Component id="notesLabel" attributes="0"/>
+                          </Group>
+                          <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
+                          <Group type="103" groupAlignment="0" attributes="0">
+                              <Component id="returnDateField" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="outcomeComboBox" min="105" pref="190" max="32767" attributes="0"/>
+                              <Component id="borrowingStatusField" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="savedNotesScrollPane" min="105" pref="160" max="32767" attributes="0"/>
+                              <Component id="notesScrollPane" min="105" pref="160" max="32767" attributes="0"/>
+                          </Group>
+                      </Group>
+                      <Component id="outcomeMessageLabel" min="0" pref="-1" max="32767" attributes="0"/>
                   </Group>
-                  <EmptySpace min="10" pref="10" max="10" attributes="0" />
-                  <Group type="103" attributes="0" groupAlignment="0">
-                    <Component id="returnDateField" attributes="0" min="105" pref="175" max="32767" />
-                    <Component id="outcomeComboBox" attributes="0" min="105" pref="225" max="32767" />
-                    <Component id="borrowingStatusField" attributes="0" min="105" pref="175" max="32767" />
-                    <Component id="savedNotesScrollPane" attributes="0" min="105" pref="175" max="32767" />
-                    <Component id="notesScrollPane" attributes="0" min="105" pref="175" max="32767" />
-                  </Group>
-                </Group>
-                <Component id="outcomeMessageLabel" attributes="0" min="0" pref="-1" max="32767" />
+                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
               </Group>
-              <EmptySpace min="8" pref="8" max="8" attributes="0" />
-            </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
-          <Group type="102" attributes="0">
-            <EmptySpace min="3" pref="3" max="3" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="returnDateLabel" attributes="0" />
-              <Component id="returnDateField" attributes="0" min="-2" pref="26" max="-2" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="outcomeLabel" attributes="0" />
-              <Component id="outcomeComboBox" attributes="0" min="-2" pref="26" max="-2" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="3">
-              <Component id="borrowingStatusLabel" attributes="0" />
-              <Component id="borrowingStatusField" attributes="0" min="-2" pref="26" max="-2" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="0">
-              <Component id="savedNotesLabel" attributes="0" />
-              <Component id="savedNotesScrollPane" attributes="0" min="-2" pref="40" max="-2" />
-            </Group>
-            <EmptySpace min="4" pref="4" max="4" attributes="0" />
-            <Group type="103" attributes="0" groupAlignment="0">
-              <Component id="notesLabel" attributes="0" />
-              <Component id="notesScrollPane" attributes="0" min="-2" pref="40" max="-2" />
-            </Group>
-            <EmptySpace min="6" pref="6" max="6" attributes="0" />
-            <Component id="outcomeMessageLabel" attributes="0" min="-2" pref="40" max="-2" />
-            <EmptySpace min="6" pref="6" max="6" attributes="0" />
-            <EmptySpace min="0" pref="0" max="32767" attributes="0" />
+          <Group type="103" groupAlignment="0" attributes="0">
+              <Group type="102" attributes="0">
+                  <EmptySpace min="-2" pref="7" max="-2" attributes="0"/>
+                  <Component id="completionInformationLabel" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="returnDateLabel" attributes="0"/>
+                      <Component id="returnDateField" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="outcomeLabel" attributes="0"/>
+                      <Component id="outcomeComboBox" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="3" attributes="0">
+                      <Component id="borrowingStatusLabel" attributes="0"/>
+                      <Component id="borrowingStatusField" min="-2" pref="28" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
+                      <Component id="savedNotesLabel" attributes="0"/>
+                      <Component id="savedNotesScrollPane" min="-2" pref="36" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Group type="103" groupAlignment="0" attributes="0">
+                      <Component id="notesLabel" attributes="0"/>
+                      <Component id="notesScrollPane" min="-2" pref="36" max="-2" attributes="0"/>
+                  </Group>
+                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  <Component id="outcomeMessageLabel" min="-2" pref="38" max="-2" attributes="0"/>
+                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+              </Group>
           </Group>
         </DimensionLayout>
       </Layout>
       <SubComponents>
+        <Component class="javax.swing.JLabel" name="completionInformationLabel">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="Completion Information"/>
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="16" style="1"/>
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color blue="53" green="34" red="e" type="rgb"/>
+            </Property>
+          </Properties>
+        </Component>
         <Component class="javax.swing.JLabel" name="returnDateLabel">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
@@ -581,21 +615,21 @@
       </Properties>
       <Layout>
         <DimensionLayout dim="0">
-          <Group type="103" attributes="0" groupAlignment="0">
-            <Group type="102" attributes="0">
-              <Component id="saveBorrowButton" attributes="0" min="-2" pref="-1" max="32767" />
-              <EmptySpace min="6" pref="6" max="6" attributes="0" />
-              <Component id="completeBorrowingButton" attributes="0" min="-2" pref="-1" max="32767" />
-              <EmptySpace min="6" pref="6" max="6" attributes="0" />
-              <Component id="clearButton" attributes="0" min="-2" pref="-1" max="32767" />
-            </Group>
+          <Group type="103" groupAlignment="0" attributes="0">
+              <Group type="102" attributes="0">
+                  <Component id="saveBorrowButton" min="-2" pref="-1" max="32767" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="completeBorrowingButton" min="-2" pref="-1" max="32767" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="clearButton" min="-2" pref="-1" max="32767" attributes="0"/>
+              </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
-          <Group type="103" attributes="0" groupAlignment="3">
-            <Component id="saveBorrowButton" attributes="0" min="-2" pref="34" max="-2" />
-            <Component id="completeBorrowingButton" attributes="0" min="-2" pref="34" max="-2" />
-            <Component id="clearButton" attributes="0" min="-2" pref="34" max="-2" />
+          <Group type="103" groupAlignment="3" attributes="0">
+              <Component id="saveBorrowButton" min="-2" pref="32" max="-2" attributes="0"/>
+              <Component id="completeBorrowingButton" min="-2" pref="32" max="-2" attributes="0"/>
+              <Component id="clearButton" min="-2" pref="32" max="-2" attributes="0"/>
           </Group>
         </DimensionLayout>
       </Layout>
@@ -646,38 +680,31 @@
     </Container>
     <Container class="javax.swing.JPanel" name="searchPanel">
       <Properties>
-        <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color red="e" green="34" blue="53" type="rgb" />
-        </Property>
-        <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
-          <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-            <EmptyBorder top="4" left="8" bottom="4" right="8" />
-          </Border>
-        </Property>
+        <Property name="opaque" type="boolean" value="false"/>
       </Properties>
       <Layout>
         <DimensionLayout dim="0">
-          <Group type="103" attributes="0" groupAlignment="0">
-            <Group type="102" attributes="0">
-              <Component id="searchLabel" attributes="0" />
-              <EmptySpace min="8" pref="8" max="8" attributes="0" />
-              <Component id="searchField" min="60" pref="170" max="32767" attributes="0" />
-              <EmptySpace min="6" pref="6" max="6" attributes="0" />
-              <Component id="filterComboBox" min="-2" pref="-1" max="-2" attributes="0" />
-              <EmptySpace min="6" pref="6" max="6" attributes="0" />
-              <Component id="searchButton" attributes="0" />
-              <EmptySpace min="6" pref="6" max="6" attributes="0" />
-              <Component id="refreshButton" attributes="0" />
-            </Group>
+          <Group type="103" groupAlignment="0" attributes="0">
+              <Group type="102" attributes="0">
+                  <Component id="searchLabel" attributes="0"/>
+                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+                  <Component id="searchField" min="60" pref="170" max="32767" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="filterComboBox" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="searchButton" attributes="0"/>
+                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
+                  <Component id="refreshButton" attributes="0"/>
+              </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
-          <Group type="103" attributes="0" groupAlignment="3">
-            <Component id="searchLabel" attributes="0" />
-            <Component id="searchField" min="-2" pref="28" max="-2" attributes="0" />
-            <Component id="filterComboBox" min="-2" pref="28" max="-2" attributes="0" />
-            <Component id="searchButton" min="-2" pref="28" max="-2" attributes="0" />
-            <Component id="refreshButton" min="-2" pref="28" max="-2" attributes="0" />
+          <Group type="103" groupAlignment="3" attributes="0">
+              <Component id="searchLabel" attributes="0"/>
+              <Component id="searchField" min="-2" pref="28" max="-2" attributes="0"/>
+              <Component id="filterComboBox" min="-2" pref="28" max="-2" attributes="0"/>
+              <Component id="searchButton" min="-2" pref="32" max="-2" attributes="0"/>
+              <Component id="refreshButton" min="-2" pref="32" max="-2" attributes="0"/>
           </Group>
         </DimensionLayout>
       </Layout>
@@ -688,7 +715,7 @@
               <Font name="Serif" style="0" size="15" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="ff" green="ff" blue="ff" type="rgb" />
+              <Color blue="37" green="23" red="14" type="rgb"/>
             </Property>
             <Property name="text" type="java.lang.String" value="Search Records" />
             <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">

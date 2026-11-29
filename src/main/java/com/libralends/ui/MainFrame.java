@@ -4,8 +4,15 @@
  */
 package com.libralends.ui;
 
+import com.libralends.ui.panels.BooksAndAuthorsPanel;
+import com.libralends.ui.panels.BorrowersCardPanel;
+import com.libralends.ui.panels.DashboardPanel;
+import com.libralends.ui.panels.ReportsPanel;
+import com.libralends.ui.panels.StudentsPanel;
 import java.awt.CardLayout;
-import com.libralends.ui.panels.*;
+import java.awt.Color;
+import java.util.Map;
+import javax.swing.JButton;
 
 /**
  *
@@ -15,12 +22,18 @@ public class MainFrame extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(MainFrame.class.getName());
 
+    private final Map<String, JButton> navigation;
+
     /**
      * Creates new form MainFrame
      */
     public MainFrame() {
         initComponents();
+        navigation = Map.of("dashboard", dashboardButton, "students", studentsButton,
+                "books", booksAndAuthorsButton, "borrowing", borrowersCardButton, "reports", reportsButton);
+        UiStyle.navigationButtons(navigation.values());
         initializePanels();
+        showPanel("dashboard");
     }
 
     private void initializePanels() {
@@ -36,6 +49,12 @@ public class MainFrame extends javax.swing.JFrame {
     private void showPanel(String panelName) {
         CardLayout layout = (CardLayout) contentPanel.getLayout();
         layout.show(contentPanel, panelName);
+        navigation.forEach((name, button) -> {
+            boolean selected = name.equals(panelName);
+            button.setSelected(selected);
+            button.setBackground(selected ? UiStyle.CREAM : UiStyle.NAVY);
+            button.setForeground(selected ? UiStyle.NAVY : Color.WHITE);
+        });
     }
 
     /**
@@ -61,6 +80,7 @@ public class MainFrame extends javax.swing.JFrame {
         setMinimumSize(new java.awt.Dimension(1024, 600));
 
         sidebarPanel.setBackground(new java.awt.Color(14, 52, 83));
+        sidebarPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(24, 12, 12, 12));
         sidebarPanel.setPreferredSize(new java.awt.Dimension(220, 600));
 
         appNameLabel.setFont(new java.awt.Font("Serif", 0, 28)); // NOI18N
@@ -68,52 +88,52 @@ public class MainFrame extends javax.swing.JFrame {
         appNameLabel.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         appNameLabel.setText("LibraLends");
 
-        dashboardButton.setBackground(new java.awt.Color(14, 51, 78));
-        dashboardButton.setFont(new java.awt.Font("Serif", 0, 18)); // NOI18N
+        dashboardButton.setBackground(new java.awt.Color(14, 52, 83));
+        dashboardButton.setFont(new java.awt.Font("Serif", 0, 16));
         dashboardButton.setForeground(java.awt.Color.white);
         dashboardButton.setText("Dashboard");
         dashboardButton.setBorderPainted(false);
-        dashboardButton.setContentAreaFilled(false);
+        dashboardButton.setContentAreaFilled(true);
         dashboardButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         dashboardButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         dashboardButton.addActionListener(this::dashboardButtonActionPerformed);
 
-        studentsButton.setBackground(new java.awt.Color(14, 51, 78));
-        studentsButton.setFont(new java.awt.Font("Serif", 0, 18)); // NOI18N
+        studentsButton.setBackground(new java.awt.Color(14, 52, 83));
+        studentsButton.setFont(new java.awt.Font("Serif", 0, 16));
         studentsButton.setForeground(java.awt.Color.white);
         studentsButton.setText("Students");
         studentsButton.setBorderPainted(false);
-        studentsButton.setContentAreaFilled(false);
+        studentsButton.setContentAreaFilled(true);
         studentsButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         studentsButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         studentsButton.addActionListener(this::studentsButtonActionPerformed);
 
-        booksAndAuthorsButton.setBackground(new java.awt.Color(14, 51, 78));
-        booksAndAuthorsButton.setFont(new java.awt.Font("Serif", 0, 18)); // NOI18N
+        booksAndAuthorsButton.setBackground(new java.awt.Color(14, 52, 83));
+        booksAndAuthorsButton.setFont(new java.awt.Font("Serif", 0, 16));
         booksAndAuthorsButton.setForeground(java.awt.Color.white);
         booksAndAuthorsButton.setText("Books & Authors");
         booksAndAuthorsButton.setBorderPainted(false);
-        booksAndAuthorsButton.setContentAreaFilled(false);
+        booksAndAuthorsButton.setContentAreaFilled(true);
         booksAndAuthorsButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         booksAndAuthorsButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         booksAndAuthorsButton.addActionListener(this::booksAndAuthorsButtonActionPerformed);
 
-        borrowersCardButton.setBackground(new java.awt.Color(14, 51, 78));
-        borrowersCardButton.setFont(new java.awt.Font("Serif", 0, 18)); // NOI18N
+        borrowersCardButton.setBackground(new java.awt.Color(14, 52, 83));
+        borrowersCardButton.setFont(new java.awt.Font("Serif", 0, 16));
         borrowersCardButton.setForeground(java.awt.Color.white);
         borrowersCardButton.setText("Borrowers Card");
         borrowersCardButton.setBorderPainted(false);
-        borrowersCardButton.setContentAreaFilled(false);
+        borrowersCardButton.setContentAreaFilled(true);
         borrowersCardButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         borrowersCardButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         borrowersCardButton.addActionListener(this::borrowersCardButtonActionPerformed);
 
-        reportsButton.setBackground(new java.awt.Color(14, 51, 78));
-        reportsButton.setFont(new java.awt.Font("Serif", 0, 18)); // NOI18N
+        reportsButton.setBackground(new java.awt.Color(14, 52, 83));
+        reportsButton.setFont(new java.awt.Font("Serif", 0, 16));
         reportsButton.setForeground(java.awt.Color.white);
         reportsButton.setText("Summary Reports");
         reportsButton.setBorderPainted(false);
-        reportsButton.setContentAreaFilled(false);
+        reportsButton.setContentAreaFilled(true);
         reportsButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         reportsButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         reportsButton.addActionListener(this::reportsButtonActionPerformed);
@@ -122,42 +142,33 @@ public class MainFrame extends javax.swing.JFrame {
         sidebarPanel.setLayout(sidebarPanelLayout);
         sidebarPanelLayout.setHorizontalGroup(
             sidebarPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(sidebarPanelLayout.createSequentialGroup()
-                .addGroup(sidebarPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(sidebarPanelLayout.createSequentialGroup()
-                        .addGap(44, 44, 44)
-                        .addComponent(appNameLabel))
-                    .addGroup(sidebarPanelLayout.createSequentialGroup()
-                        .addGap(21, 21, 21)
-                        .addGroup(sidebarPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(dashboardButton)
-                            .addComponent(studentsButton)
-                            .addComponent(booksAndAuthorsButton)
-                            .addComponent(borrowersCardButton)
-                            .addComponent(reportsButton))))
-                .addContainerGap(38, Short.MAX_VALUE))
+            .addComponent(appNameLabel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(dashboardButton, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(studentsButton, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(booksAndAuthorsButton, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(borrowersCardButton, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(reportsButton, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         sidebarPanelLayout.setVerticalGroup(
             sidebarPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(sidebarPanelLayout.createSequentialGroup()
-                .addGap(81, 81, 81)
                 .addComponent(appNameLabel)
-                .addGap(45, 45, 45)
-                .addComponent(dashboardButton)
-                .addGap(18, 18, 18)
-                .addComponent(studentsButton)
-                .addGap(18, 18, 18)
-                .addComponent(booksAndAuthorsButton)
-                .addGap(18, 18, 18)
-                .addComponent(borrowersCardButton)
-                .addGap(18, 18, 18)
-                .addComponent(reportsButton)
-                .addContainerGap(234, Short.MAX_VALUE))
+                .addGap(24, 24, 24)
+                .addComponent(dashboardButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(studentsButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(booksAndAuthorsButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(borrowersCardButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(reportsButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
 
         getContentPane().add(sidebarPanel, java.awt.BorderLayout.LINE_START);
 
         contentPanel.setLayout(new java.awt.CardLayout());
+        contentPanel.setBackground(new java.awt.Color(244, 239, 226));
         getContentPane().add(contentPanel, java.awt.BorderLayout.CENTER);
 
         pack();

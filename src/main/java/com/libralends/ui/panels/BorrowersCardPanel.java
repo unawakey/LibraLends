@@ -8,10 +8,11 @@ import com.libralends.model.BookCopy;
 import com.libralends.model.BorrowingRecord;
 import com.libralends.model.Student;
 import com.libralends.service.BorrowingException;
+import com.libralends.ui.UiStyle;
 
-import java.awt.Color;
 import java.awt.Component;
-import java.awt.Font;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -22,14 +23,11 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
-import javax.swing.BorderFactory;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
-import javax.swing.UIManager;
-import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
@@ -47,6 +45,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
 
     public BorrowersCardPanel() {
         initComponents();
+        UiStyle.tabs(borrowingTabs);
         borrowingPanel.setCard(this);
         obligationsPanel.setCard(this);
         addHierarchyListener(event -> {
@@ -188,54 +187,17 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         }
     }
 
-    static void styleActionButtons(Component[] buttons) {
-        for (Component button : buttons) {
-            button.setForeground(button.isEnabled() ? Color.WHITE : new Color(71, 78, 86));
-        }
-    }
-
     static void configureTable(JTable table, JScrollPane scrollPane, TableRowSorter<DefaultTableModel> sorter,
                                int... preferredWidths) {
         table.setRowSorter(sorter);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
-        Font headerFont = table.getFont().deriveFont(Font.BOLD);
-        DefaultTableCellRenderer headerRenderer = new DefaultTableCellRenderer() {
-            @Override
-            public Component getTableCellRendererComponent(JTable table, Object value,
-                    boolean selected, boolean focused, int row, int column) {
-                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
-                setBackground(new Color(14, 52, 83));
-                setForeground(Color.WHITE);
-                setFont(headerFont);
-                setBorder(BorderFactory.createEmptyBorder(4, 5, 4, 5));
-                setIcon(null);
-                var keys = sorter.getSortKeys();
-                if (!keys.isEmpty() && keys.getFirst().getColumn() == table.convertColumnIndexToModel(column)) {
-                    String iconKey = switch (keys.getFirst().getSortOrder()) {
-                        case ASCENDING -> "Table.ascendingSortIcon";
-                        case DESCENDING -> "Table.descendingSortIcon";
-                        case UNSORTED -> null;
-                    };
-                    var icon = iconKey == null ? null : UIManager.getIcon(iconKey);
-                    int width = table.getColumnModel().getColumn(column).getWidth();
-                    int textWidth = getFontMetrics(headerFont).stringWidth(getText());
-                    if (icon != null && textWidth + 10 + getIconTextGap() + icon.getIconWidth() <= width) {
-                        setIcon(icon);
-                    }
-                }
-                return this;
-            }
-        };
+        UiStyle.table(table, scrollPane);
         var columns = table.getColumnModel();
-        var metrics = table.getFontMetrics(headerFont);
         int baseWidth = 0;
         for (int index = 0; index < preferredWidths.length; index++) {
             var column = columns.getColumn(index);
-            int headerWidth = metrics.stringWidth(column.getHeaderValue().toString()) + 12;
-            int width = Math.max(preferredWidths[index], headerWidth);
-            column.setHeaderRenderer(headerRenderer);
-            column.setMinWidth(headerWidth);
+            int width = Math.max(preferredWidths[index], column.getMinWidth());
             column.setPreferredWidth(width);
             baseWidth += width;
         }
@@ -244,11 +206,16 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         var titleColumn = table.getColumn("Book Title");
         int studentWidth = studentColumn.getPreferredWidth();
         int titleWidth = titleColumn.getPreferredWidth();
-        int minimumWidth = baseWidth;
-        scrollPane.getViewport().addChangeListener(event -> {
-            int extraWidth = Math.max(0, scrollPane.getViewport().getWidth() - minimumWidth);
-            studentColumn.setPreferredWidth(studentWidth + extraWidth / 2);
-            titleColumn.setPreferredWidth(titleWidth + extraWidth - extraWidth / 2);
+        int preferredWidth = baseWidth;
+        scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                int difference = scrollPane.getViewport().getWidth() - preferredWidth;
+                int studentChange = Math.max(studentColumn.getMinWidth() - studentWidth, difference / 2);
+                int titleChange = Math.max(titleColumn.getMinWidth() - titleWidth, difference - studentChange);
+                studentColumn.setPreferredWidth(studentWidth + studentChange);
+                titleColumn.setPreferredWidth(titleWidth + titleChange);
+            }
         });
     }
 
@@ -261,13 +228,16 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         borrowingPanel = new com.libralends.ui.panels.BorrowingPanel();
         obligationsPanel = new com.libralends.ui.panels.ObligationsPanel();
 
+        borrowingTabs.setFont(new java.awt.Font("Serif", 1, 14));
+        borrowingTabs.setBackground(new java.awt.Color(245, 241, 232));
+        borrowingTabs.setForeground(new java.awt.Color(14, 52, 83));
         setBackground(new java.awt.Color(244, 239, 226));
-        setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         headerPanel.setBackground(new java.awt.Color(14, 52, 83));
-        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(6, 14, 7, 14));
+        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 21, 14, 21));
 
-        titleLabel.setFont(new java.awt.Font("Serif", 0, 30));
+        titleLabel.setFont(new java.awt.Font("Serif", 0, 36));
         titleLabel.setForeground(new java.awt.Color(255, 255, 255));
         titleLabel.setText("Borrower's Card");
 
@@ -281,7 +251,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
             .addComponent(titleLabel)
         );
         headerPanelLayout.setVerticalGroup(
-            headerPanelLayout.createSequentialGroup()
+            headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(titleLabel)
         );
 
@@ -290,13 +260,14 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addComponent(headerPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addComponent(borrowingTabs)
+            .addComponent(borrowingTabs, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         layout.setVerticalGroup(
-            layout.createSequentialGroup()
-            .addComponent(headerPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(7, 7, 7)
-            .addComponent(borrowingTabs, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(headerPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(8, 8, 8)
+                .addComponent(borrowingTabs, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
