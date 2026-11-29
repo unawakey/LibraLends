@@ -83,6 +83,39 @@ class BorrowingRecordDaoIT {
     }
 
     @Test
+    void dashboardCountsAndListsOnlyActiveLoansWithDerivedOverdueStatus() throws Exception {
+        var before = dao.countActiveLoans(connection);
+        Student student = TestDatabase.createStudent(connection, prefix + "S");
+        Book book = TestDatabase.createBook(connection, prefix + "B");
+        BorrowingRecord upcoming = borrow(student, createCopy(book, "C1"), FUTURE);
+        BorrowingRecord overdue = borrow(student, createCopy(book, "C2"), PAST);
+        BorrowingRecord returned = borrow(student, createCopy(book, "C3"), PAST);
+        returned.processReturn(PAST.plusDays(1), ReturnCondition.GOOD);
+        assertTrue(dao.update(connection, returned));
+        BorrowingRecord lost = borrow(student, createCopy(book, "C4"), PAST);
+        lost.markAsLost();
+        assertTrue(dao.update(connection, lost));
+
+        var counts = dao.countActiveLoans(connection);
+        assertEquals(before.active() + 2, counts.active());
+        assertEquals(before.overdue() + 1, counts.overdue());
+
+        var rows = dao.findActiveLoanRows(connection, counts.asOf()).stream()
+                .filter(row -> row.copyId().startsWith(prefix)).toList();
+        assertEquals(List.of(
+                new BorrowingRecordDao.ActiveLoanRow(overdue.getBorrowId(), student.getFullName(),
+                        overdue.getBookCopy().getCopyId(), book.getTitle(), overdue.getDueDate(), true),
+                new BorrowingRecordDao.ActiveLoanRow(upcoming.getBorrowId(), student.getFullName(),
+                        upcoming.getBookCopy().getCopyId(), book.getTitle(), upcoming.getDueDate(), false)),
+                rows);
+
+        var equalDueTime = dao.findActiveLoanRows(connection, overdue.getDueDate()).stream()
+                .filter(row -> row.borrowId() == overdue.getBorrowId()).findFirst().orElseThrow();
+        assertFalse(equalDueTime.overdue());
+        assertEquals(BorrowingStatus.ACTIVE, retrieve(overdue).getBorrowingStatus());
+    }
+
+    @Test
     void findsStudentHistoryAndOnlyCountsActiveLoans() throws Exception {
         Student student = TestDatabase.createStudent(connection, prefix + "S1");
         Student other = TestDatabase.createStudent(connection, prefix + "S2");

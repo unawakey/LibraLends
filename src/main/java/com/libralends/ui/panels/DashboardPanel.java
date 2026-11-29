@@ -4,17 +4,134 @@
  */
 package com.libralends.ui.panels;
 
+import com.libralends.dao.BookCopyDao;
+import com.libralends.dao.BookCopyDao.CopyCounts;
+import com.libralends.dao.BorrowingRecordDao;
+import com.libralends.dao.BorrowingRecordDao.ActiveLoanCounts;
+import com.libralends.dao.BorrowingRecordDao.ActiveLoanRow;
+import com.libralends.database.DatabaseConnection;
+import java.awt.event.HierarchyEvent;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.swing.SwingWorker;
+import javax.swing.table.DefaultTableModel;
+
 /**
  *
  * @author Aila Operio Moscoso
  */
 public class DashboardPanel extends javax.swing.JPanel {
 
+    private static final Logger LOGGER = Logger.getLogger(DashboardPanel.class.getName());
+    private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
+    private static final DateTimeFormatter DUE_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    private boolean loading;
+    private boolean refreshPending;
+
     /**
      * Creates new form DashboardPanel
      */
     public DashboardPanel() {
         initComponents();
+        refreshButton.addActionListener(event -> refreshDashboard());
+        addHierarchyListener(event -> {
+            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
+                refreshDashboard();
+            }
+        });
+    }
+
+    public void setCirculationShortcut(Runnable showCirculation) {
+        newBorrowButton.addActionListener(event -> showCirculation.run());
+        processReturnsButton.addActionListener(event -> showCirculation.run());
+    }
+
+    private void refreshDashboard() {
+        if (loading) {
+            refreshPending = true;
+            return;
+        }
+        loading = true;
+        refreshButton.setEnabled(false);
+        timeLabel.setText(LocalTime.now().format(CLOCK_FORMAT));
+        loadingStatusLabel.setText("Loading dashboard…");
+
+        new SwingWorker<DashboardData, Void>() {
+            @Override
+            protected DashboardData doInBackground() throws SQLException {
+                return loadDashboard();
+            }
+
+            @Override
+            protected void done() {
+                loading = false;
+                if (refreshPending) {
+                    refreshPending = false;
+                    refreshDashboard();
+                    return;
+                }
+                refreshButton.setEnabled(true);
+                try {
+                    displayDashboard(get());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    showLoadFailure(exception);
+                } catch (ExecutionException exception) {
+                    showLoadFailure(exception.getCause());
+                }
+            }
+        }.execute();
+    }
+
+    private static DashboardData loadDashboard() throws SQLException {
+        BookCopyDao copies = new BookCopyDao();
+        BorrowingRecordDao borrowing = new BorrowingRecordDao();
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setReadOnly(true);
+            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
+            connection.setAutoCommit(false);
+            CopyCounts copyCounts = copies.countInventory(connection);
+            ActiveLoanCounts loanCounts = borrowing.countActiveLoans(connection);
+            List<ActiveLoanRow> rows = borrowing.findActiveLoanRows(connection, loanCounts.asOf());
+            connection.commit();
+            return new DashboardData(copyCounts, loanCounts, rows);
+        }
+    }
+
+    private void displayDashboard(DashboardData data) {
+        totalCopiesValueLabel.setText(Long.toString(data.copies().total()));
+        availableCopiesValueLabel.setText(Long.toString(data.copies().available()));
+        borrowedCopiesValueLabel.setText(Long.toString(data.loans().active()));
+        overdueValueLabel.setText(Long.toString(data.loans().overdue()));
+
+        DefaultTableModel model = (DefaultTableModel) borrowingRecordsTable.getModel();
+        model.setRowCount(0);
+        for (ActiveLoanRow row : data.rows()) {
+            model.addRow(new Object[] {row.borrowId(), row.studentName(), row.copyId(), row.bookTitle(),
+                row.dueDate().format(DUE_DATE_FORMAT), row.overdue() ? "Overdue" : "Active"});
+        }
+        loadingStatusLabel.setText(data.rows().isEmpty() ? "No active borrowing records." : " ");
+    }
+
+    private void showLoadFailure(Throwable failure) {
+        LOGGER.log(Level.WARNING, "Could not load dashboard data", failure);
+        totalCopiesValueLabel.setText("—");
+        availableCopiesValueLabel.setText("—");
+        borrowedCopiesValueLabel.setText("—");
+        overdueValueLabel.setText("—");
+        ((DefaultTableModel) borrowingRecordsTable.getModel()).setRowCount(0);
+        loadingStatusLabel.setText("Could not load dashboard data. Try Refresh again.");
+    }
+
+    private record DashboardData(CopyCounts copies, ActiveLoanCounts loans, List<ActiveLoanRow> rows) {
     }
 
     /**
@@ -41,33 +158,37 @@ public class DashboardPanel extends javax.swing.JPanel {
         borrowedCopiesCard = new javax.swing.JPanel();
         borrowedCopiesTitleLabel = new javax.swing.JLabel();
         borrowedCopiesValueLabel = new javax.swing.JLabel();
-        overdueOnHoldCard = new javax.swing.JPanel();
-        overdueOnHoldTitleLabel = new javax.swing.JLabel();
-        overdueOnHoldValueLabel = new javax.swing.JLabel();
+        overdueCard = new javax.swing.JPanel();
+        overdueTitleLabel = new javax.swing.JLabel();
+        overdueValueLabel = new javax.swing.JLabel();
         shortcutsPanel = new javax.swing.JPanel();
         newBorrowButton = new javax.swing.JButton();
         processReturnsButton = new javax.swing.JButton();
         borrowingRecordsPanel = new javax.swing.JPanel();
+        recordsHeaderPanel = new javax.swing.JPanel();
         borrowingRecordsTitleLabel = new javax.swing.JLabel();
+        refreshButton = new javax.swing.JButton();
         borrowingRecordsScrollPane = new javax.swing.JScrollPane();
         borrowingRecordsTable = new javax.swing.JTable();
+        loadingStatusLabel = new javax.swing.JLabel();
 
         setLayout(new java.awt.BorderLayout());
 
-        dashboardContentPanel.setBackground(new java.awt.Color(30, 30, 30));
+        dashboardContentPanel.setBackground(new java.awt.Color(244, 239, 226));
         dashboardContentPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        headerPanel.setBackground(new java.awt.Color(40, 44, 52));
-        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        headerPanel.setBackground(new java.awt.Color(14, 52, 83));
+        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 21, 14, 21));
 
-        greetingLabel.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        greetingLabel.setFont(new java.awt.Font("Serif", 0, 32)); // NOI18N
         greetingLabel.setForeground(new java.awt.Color(255, 255, 255));
         greetingLabel.setText("Welcome, Librarian! | Circulation Desk");
 
-        timeLabel.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        timeLabel.setFont(new java.awt.Font("Serif", 1, 18)); // NOI18N
         timeLabel.setForeground(new java.awt.Color(255, 255, 255));
-        timeLabel.setText("08:00 AM");
+        timeLabel.setText("—");
 
+        closingTimeLabel.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         closingTimeLabel.setForeground(new java.awt.Color(255, 255, 255));
         closingTimeLabel.setText("Library Closes: 5:00 PM");
 
@@ -91,19 +212,20 @@ public class DashboardPanel extends javax.swing.JPanel {
                 .addComponent(closingTimeLabel))
         );
 
-        statisticsPanel.setLayout(new java.awt.GridLayout(1, 4));
+        statisticsPanel.setOpaque(false);
+        statisticsPanel.setLayout(new java.awt.GridLayout(1, 4, 8, 0));
 
         totalCopiesCard.setBackground(new java.awt.Color(25, 35, 55));
         totalCopiesCard.setForeground(new java.awt.Color(0, 102, 153));
         totalCopiesCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
-        totalCopiesTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        totalCopiesTitleLabel.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
         totalCopiesTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
         totalCopiesTitleLabel.setText("Total Book Copies");
 
-        totalCopiesValueLabel.setText("24");
+        totalCopiesValueLabel.setText("—");
         totalCopiesValueLabel.setForeground(new java.awt.Color(255, 255, 255));
-        totalCopiesValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        totalCopiesValueLabel.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
 
         javax.swing.GroupLayout totalCopiesCardLayout = new javax.swing.GroupLayout(totalCopiesCard);
         totalCopiesCard.setLayout(totalCopiesCardLayout);
@@ -125,13 +247,13 @@ public class DashboardPanel extends javax.swing.JPanel {
         availableCopiesCard.setBackground(new java.awt.Color(25, 45, 35));
         availableCopiesCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
-        availableCopiesTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        availableCopiesTitleLabel.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
         availableCopiesTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
         availableCopiesTitleLabel.setText("Available Copies");
 
-        availableCopiesValueLabel.setText("19");
+        availableCopiesValueLabel.setText("—");
         availableCopiesValueLabel.setForeground(new java.awt.Color(255, 255, 255));
-        availableCopiesValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        availableCopiesValueLabel.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
 
         javax.swing.GroupLayout availableCopiesCardLayout = new javax.swing.GroupLayout(availableCopiesCard);
         availableCopiesCard.setLayout(availableCopiesCardLayout);
@@ -154,13 +276,13 @@ public class DashboardPanel extends javax.swing.JPanel {
         borrowedCopiesCard.setForeground(new java.awt.Color(255, 255, 255));
         borrowedCopiesCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
-        borrowedCopiesTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        borrowedCopiesTitleLabel.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
         borrowedCopiesTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
         borrowedCopiesTitleLabel.setText("Currently Borrowed");
 
-        borrowedCopiesValueLabel.setText("4");
+        borrowedCopiesValueLabel.setText("—");
         borrowedCopiesValueLabel.setForeground(new java.awt.Color(255, 255, 255));
-        borrowedCopiesValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        borrowedCopiesValueLabel.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
 
         javax.swing.GroupLayout borrowedCopiesCardLayout = new javax.swing.GroupLayout(borrowedCopiesCard);
         borrowedCopiesCard.setLayout(borrowedCopiesCardLayout);
@@ -179,55 +301,73 @@ public class DashboardPanel extends javax.swing.JPanel {
 
         statisticsPanel.add(borrowedCopiesCard);
 
-        overdueOnHoldCard.setBackground(new java.awt.Color(50, 40, 25));
-        overdueOnHoldCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        overdueCard.setBackground(new java.awt.Color(50, 40, 25));
+        overdueCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
 
-        overdueOnHoldTitleLabel.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        overdueOnHoldTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
-        overdueOnHoldTitleLabel.setText("Overdue / On Hold");
+        overdueTitleLabel.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
+        overdueTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        overdueTitleLabel.setText("Overdue");
 
-        overdueOnHoldValueLabel.setText("1");
-        overdueOnHoldValueLabel.setForeground(new java.awt.Color(255, 255, 255));
-        overdueOnHoldValueLabel.setFont(new java.awt.Font("Segoe UI", 1, 24)); // NOI18N
+        overdueValueLabel.setText("—");
+        overdueValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        overdueValueLabel.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
 
-        javax.swing.GroupLayout overdueOnHoldCardLayout = new javax.swing.GroupLayout(overdueOnHoldCard);
-        overdueOnHoldCard.setLayout(overdueOnHoldCardLayout);
-        overdueOnHoldCardLayout.setHorizontalGroup(
-            overdueOnHoldCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(overdueOnHoldTitleLabel)
-            .addComponent(overdueOnHoldValueLabel)
+        javax.swing.GroupLayout overdueCardLayout = new javax.swing.GroupLayout(overdueCard);
+        overdueCard.setLayout(overdueCardLayout);
+        overdueCardLayout.setHorizontalGroup(
+            overdueCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(overdueTitleLabel)
+            .addComponent(overdueValueLabel)
         );
-        overdueOnHoldCardLayout.setVerticalGroup(
-            overdueOnHoldCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(overdueOnHoldCardLayout.createSequentialGroup()
-                .addComponent(overdueOnHoldTitleLabel)
+        overdueCardLayout.setVerticalGroup(
+            overdueCardLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(overdueCardLayout.createSequentialGroup()
+                .addComponent(overdueTitleLabel)
                 .addGap(4, 4, 4)
-                .addComponent(overdueOnHoldValueLabel))
+                .addComponent(overdueValueLabel))
         );
 
-        statisticsPanel.add(overdueOnHoldCard);
+        statisticsPanel.add(overdueCard);
 
-        shortcutsPanel.setLayout(new java.awt.GridLayout(1, 2));
+        shortcutsPanel.setOpaque(false);
+        shortcutsPanel.setLayout(new java.awt.GridLayout(1, 2, 8, 0));
 
+        newBorrowButton.setBackground(new java.awt.Color(14, 52, 83));
+        newBorrowButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        newBorrowButton.setForeground(new java.awt.Color(255, 255, 255));
         newBorrowButton.setText("New Borrow Transaction");
         shortcutsPanel.add(newBorrowButton);
 
+        processReturnsButton.setBackground(new java.awt.Color(14, 52, 83));
+        processReturnsButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        processReturnsButton.setForeground(new java.awt.Color(255, 255, 255));
         processReturnsButton.setText("Process Book Returns");
         shortcutsPanel.add(processReturnsButton);
 
-        borrowingRecordsPanel.setLayout(new java.awt.BorderLayout());
+        borrowingRecordsPanel.setOpaque(false);
+        borrowingRecordsPanel.setLayout(new java.awt.BorderLayout(0, 6));
 
-        borrowingRecordsTitleLabel.setText("Today’s Active & Due Borrow Records");
-        borrowingRecordsPanel.add(borrowingRecordsTitleLabel, java.awt.BorderLayout.NORTH);
+        recordsHeaderPanel.setOpaque(false);
+        recordsHeaderPanel.setLayout(new java.awt.BorderLayout());
 
+        borrowingRecordsTitleLabel.setFont(new java.awt.Font("Serif", 0, 17)); // NOI18N
+        borrowingRecordsTitleLabel.setForeground(new java.awt.Color(14, 52, 83));
+        borrowingRecordsTitleLabel.setText("Active Borrowing Records");
+        recordsHeaderPanel.add(borrowingRecordsTitleLabel, java.awt.BorderLayout.CENTER);
+
+        refreshButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        refreshButton.setText("Refresh");
+        recordsHeaderPanel.add(refreshButton, java.awt.BorderLayout.EAST);
+
+        borrowingRecordsPanel.add(recordsHeaderPanel, java.awt.BorderLayout.NORTH);
+
+        borrowingRecordsTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         borrowingRecordsTable.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {"BRW-001", "Gwen Padua", "BK-001", "Atomic Habits", "10:00 AM", "Borrowed"},
-                {"BRW-002", "Angelica Reyes", "BK-014", "The 7 Habits...", "11:30 AM", "Borrowed"},
-                {"BRW-003", "Maria Santos", "BK-007", "Percy Jackson", "01:00 PM", "Overdue"}
+
             },
             new String [] {
-                "BorrowID", "StudentName", "BookID", "BookTitle", "DueTime", "Status"
+                "Borrow ID", "Student Name", "Copy ID", "Book Title", "Due Date", "Status"
             }
         ) {
             boolean[] canEdit = new boolean [] {
@@ -241,6 +381,10 @@ public class DashboardPanel extends javax.swing.JPanel {
         borrowingRecordsScrollPane.setViewportView(borrowingRecordsTable);
 
         borrowingRecordsPanel.add(borrowingRecordsScrollPane, java.awt.BorderLayout.CENTER);
+
+        loadingStatusLabel.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        loadingStatusLabel.setText(" ");
+        borrowingRecordsPanel.add(loadingStatusLabel, java.awt.BorderLayout.SOUTH);
 
         javax.swing.GroupLayout dashboardContentPanelLayout = new javax.swing.GroupLayout(dashboardContentPanel);
         dashboardContentPanel.setLayout(dashboardContentPanelLayout);
@@ -281,11 +425,14 @@ public class DashboardPanel extends javax.swing.JPanel {
     private javax.swing.JPanel dashboardContentPanel;
     private javax.swing.JLabel greetingLabel;
     private javax.swing.JPanel headerPanel;
+    private javax.swing.JLabel loadingStatusLabel;
     private javax.swing.JButton newBorrowButton;
-    private javax.swing.JPanel overdueOnHoldCard;
-    private javax.swing.JLabel overdueOnHoldTitleLabel;
-    private javax.swing.JLabel overdueOnHoldValueLabel;
+    private javax.swing.JPanel overdueCard;
+    private javax.swing.JLabel overdueTitleLabel;
+    private javax.swing.JLabel overdueValueLabel;
     private javax.swing.JButton processReturnsButton;
+    private javax.swing.JPanel recordsHeaderPanel;
+    private javax.swing.JButton refreshButton;
     private javax.swing.JPanel shortcutsPanel;
     private javax.swing.JPanel statisticsPanel;
     private javax.swing.JLabel timeLabel;

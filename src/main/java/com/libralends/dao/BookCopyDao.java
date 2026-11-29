@@ -33,6 +33,9 @@ public final class BookCopyDao {
     public record InventoryEntry(BookCopy copy, boolean activelyBorrowed, boolean pendingObligation) {
     }
 
+    public record CopyCounts(long total, long available) {
+    }
+
     public enum InventoryUpdateResult {
         UPDATED, MISSING, BORROWED, CHANGED, LOSS_WORKFLOW_REQUIRED, PENDING_OBLIGATION
     }
@@ -233,6 +236,22 @@ public final class BookCopyDao {
                 + "WHERE br.copy_id = bc.copy_id AND br.borrowing_status = 'ACTIVE') "
                 + "ORDER BY bc.copy_id, a.author_id";
         return queryCopies(connection, sql, null);
+    }
+
+    public CopyCounts countInventory(Connection connection) throws SQLException {
+        String sql = """
+                SELECT COUNT(*) AS total_copies,
+                       COUNT(CASE WHEN bc.circulation_policy = 'BORROWABLE'
+                                   AND bc.physical_condition = 'GOOD'
+                                   AND br.active_copy_id IS NULL THEN 1 END) AS available_copies
+                FROM book_copy bc
+                LEFT JOIN borrowing_record br ON br.active_copy_id = bc.copy_id
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            results.next();
+            return new CopyCounts(results.getLong("total_copies"), results.getLong("available_copies"));
+        }
     }
 
     private static List<BookCopy> queryCopies(Connection connection, String sql, String parameter)
