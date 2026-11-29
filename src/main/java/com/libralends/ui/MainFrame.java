@@ -24,7 +24,9 @@ public class MainFrame extends javax.swing.JFrame {
     }
 
     private void initializePanels() {
-        contentPanel.add(new DashboardPanel(), "dashboard");
+        DashboardPanel dashboard = new DashboardPanel();
+        dashboard.setCirculationShortcut(() -> showPanel("borrowing"));
+        contentPanel.add(dashboard, "dashboard");
         contentPanel.add(new StudentsPanel(), "students");
         contentPanel.add(new BooksAndAuthorsPanel(), "books");
         contentPanel.add(new BorrowersCardPanel(), "borrowing");

@@ -19,6 +19,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -28,6 +29,13 @@ import java.util.Optional;
 import java.util.Set;
 
 public final class BorrowingRecordDao {
+
+    public record ActiveLoanCounts(long active, long overdue, LocalDateTime asOf) {
+    }
+
+    public record ActiveLoanRow(int borrowId, String studentName, String copyId, String bookTitle,
+                                LocalDateTime dueDate, boolean overdue) {
+    }
 
     private static final String RECORD_COLUMNS = "br.borrow_id, br.borrow_date, br.due_date, "
             + "br.return_date, br.return_condition, br.borrowing_status, br.obligation_status, "
@@ -131,6 +139,48 @@ public final class BorrowingRecordDao {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrowing_status = 'ACTIVE' ORDER BY br.due_date, br.borrow_id, a.author_id";
         return queryRecords(connection, sql, statement -> { });
+    }
+
+    public ActiveLoanCounts countActiveLoans(Connection connection) throws SQLException {
+        String sql = """
+                SELECT COUNT(*) AS active_count,
+                       COUNT(CASE WHEN due_date < CURRENT_TIMESTAMP THEN 1 END) AS overdue_count,
+                       CURRENT_TIMESTAMP AS as_of
+                FROM borrowing_record
+                WHERE borrowing_status = 'ACTIVE'
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            results.next();
+            return new ActiveLoanCounts(results.getLong("active_count"), results.getLong("overdue_count"),
+                    results.getObject("as_of", LocalDateTime.class));
+        }
+    }
+
+    public List<ActiveLoanRow> findActiveLoanRows(Connection connection, LocalDateTime asOf)
+            throws SQLException {
+        String sql = """
+                SELECT br.borrow_id, CONCAT(s.first_name, ' ', s.last_name) AS student_name,
+                       br.copy_id, b.title, br.due_date, br.due_date < ? AS overdue
+                FROM borrowing_record br
+                JOIN student s ON s.student_id = br.student_id
+                JOIN book_copy bc ON bc.copy_id = br.copy_id
+                JOIN book b ON b.book_id = bc.book_id
+                WHERE br.borrowing_status = 'ACTIVE'
+                ORDER BY br.due_date, br.borrow_id
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setObject(1, asOf);
+            try (ResultSet results = statement.executeQuery()) {
+                List<ActiveLoanRow> rows = new ArrayList<>();
+                while (results.next()) {
+                    rows.add(new ActiveLoanRow(results.getInt("borrow_id"), results.getString("student_name"),
+                            results.getString("copy_id"), results.getString("title"),
+                            results.getObject("due_date", LocalDateTime.class), results.getBoolean("overdue")));
+                }
+                return rows;
+            }
+        }
     }
 
     public List<BorrowingRecord> findActiveByStudentId(String studentId) throws SQLException {

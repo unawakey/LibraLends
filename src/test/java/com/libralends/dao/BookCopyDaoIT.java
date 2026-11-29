@@ -74,6 +74,7 @@ class BookCopyDaoIT {
 
     @Test
     void availableCopiesRequireBorrowableGoodAndNoActiveLoan() throws Exception {
+        var before = dao.countInventory(connection);
         Book book = TestDatabase.createBook(connection, prefix + "B");
         BookCopy available = createCopy("C1", book);
         BookCopy reference = createCopy("C2", book);
@@ -92,6 +93,8 @@ class BookCopyDaoIT {
 
         assertEquals(List.of(available, returned), dao.findAvailable(connection).stream()
                 .filter(copy -> copy.getCopyId().startsWith(prefix)).toList());
+        assertEquals(new BookCopyDao.CopyCounts(before.total() + 6, before.available() + 2),
+                dao.countInventory(connection));
     }
 
     @Test
