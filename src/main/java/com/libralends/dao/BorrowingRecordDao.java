@@ -256,6 +256,21 @@ public final class BorrowingRecordDao {
         }
     }
 
+    public boolean updateLibrarianNotes(int borrowId, String notes) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            return updateLibrarianNotes(connection, borrowId, notes);
+        }
+    }
+
+    public boolean updateLibrarianNotes(Connection connection, int borrowId, String notes) throws SQLException {
+        String sql = "UPDATE borrowing_record SET librarian_notes = ? WHERE borrow_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, notes);
+            statement.setInt(2, borrowId);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     private static List<BorrowingRecord> queryRecords(Connection connection, String sql,
                                                        StatementBinder binder) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
