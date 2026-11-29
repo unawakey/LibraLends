@@ -122,6 +122,32 @@ class BorrowingRecordDaoIT {
     }
 
     @Test
+    void updatesAndClearsOnlyLibrarianNotesOnASavedBorrowing() throws Exception {
+        BorrowingRecord original = borrowFixture();
+        original.processReturn(PAST.plusDays(2), ReturnCondition.DAMAGED);
+        assertTrue(dao.update(connection, original));
+
+        String notes = "Cover needs repair.\nStudent's replacement is pending.";
+        assertTrue(dao.updateLibrarianNotes(connection, original.getBorrowId(), notes));
+        BorrowingRecord updated = retrieve(original);
+        assertAll(
+                () -> assertEquals(original.getStudent().getStudentId(), updated.getStudent().getStudentId()),
+                () -> assertEquals(original.getBookCopy().getCopyId(), updated.getBookCopy().getCopyId()),
+                () -> assertEquals(original.getBorrowDate(), updated.getBorrowDate()),
+                () -> assertEquals(original.getDueDate(), updated.getDueDate()),
+                () -> assertEquals(original.getReturnDate(), updated.getReturnDate()),
+                () -> assertEquals(original.getReturnCondition(), updated.getReturnCondition()),
+                () -> assertEquals(original.getBorrowingStatus(), updated.getBorrowingStatus()),
+                () -> assertEquals(original.getObligationStatus(), updated.getObligationStatus()),
+                () -> assertEquals(notes, updated.getLibrarianNotes())
+        );
+
+        assertTrue(dao.updateLibrarianNotes(connection, original.getBorrowId(), null));
+        assertNull(retrieve(original).getLibrarianNotes());
+        assertFalse(dao.updateLibrarianNotes(connection, -1, "Missing record"));
+    }
+
+    @Test
     void persistsDamagedReturnAndResolvedObligation() throws Exception {
         BorrowingRecord record = borrowFixture();
         String studentId = record.getStudent().getStudentId();
