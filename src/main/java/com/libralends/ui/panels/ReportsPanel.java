@@ -6,6 +6,7 @@ package com.libralends.ui.panels;
 
 import com.libralends.dao.ReportDao;
 import com.libralends.dao.ReportDao.SummaryReports;
+import com.libralends.ui.UiStyle;
 import java.awt.event.HierarchyEvent;
 import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
@@ -34,9 +35,15 @@ public class ReportsPanel extends javax.swing.JPanel {
      */
     public ReportsPanel() {
         initComponents();
+        UiStyle.buttonContrast(refreshButton);
+        UiStyle.buttonHeight(refreshButton);
+        UiStyle.tabs(reportsTabbedPane);
         setColumnWidths(activeBorrowingsTable, 62, 74, 104, 55, 74, 124, 108, 108, 58);
         setColumnWidths(bookAvailabilityTable, 82, 196, 104, 126, 126, 132);
         setColumnWidths(clearanceTable, 81, 115, 62, 123, 136, 132, 117);
+        UiStyle.table(activeBorrowingsTable, activeBorrowingsScrollPane);
+        UiStyle.table(bookAvailabilityTable, bookAvailabilityScrollPane);
+        UiStyle.table(clearanceTable, clearanceScrollPane);
         refreshButton.addActionListener(event -> refreshReports());
         reportsTabbedPane.addChangeListener(event -> updateEmptyStatus());
         addHierarchyListener(event -> {
@@ -178,8 +185,11 @@ public class ReportsPanel extends javax.swing.JPanel {
         clearanceTable = new javax.swing.JTable();
         loadingStatusLabel = new javax.swing.JLabel();
 
+        reportsTabbedPane.setFont(new java.awt.Font("Serif", 1, 14));
+        reportsTabbedPane.setBackground(new java.awt.Color(245, 241, 232));
+        reportsTabbedPane.setForeground(new java.awt.Color(14, 52, 83));
         setBackground(new java.awt.Color(244, 239, 226));
-        setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
         setLayout(new java.awt.BorderLayout(0, 12));
 
         summaryPanel.setOpaque(false);
@@ -187,23 +197,37 @@ public class ReportsPanel extends javax.swing.JPanel {
 
         headerPanel.setBackground(new java.awt.Color(14, 52, 83));
         headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 21, 14, 21));
-        headerPanel.setLayout(new java.awt.BorderLayout());
 
-        reportsTitleLabel.setFont(new java.awt.Font("Serif", 0, 32)); // NOI18N
+        reportsTitleLabel.setFont(new java.awt.Font("Serif", 0, 36));
         reportsTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
         reportsTitleLabel.setText("Summary Reports");
-        headerPanel.add(reportsTitleLabel, java.awt.BorderLayout.CENTER);
 
-        refreshButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
         refreshButton.setText("Refresh");
-        headerPanel.add(refreshButton, java.awt.BorderLayout.EAST);
+        refreshButton.setBackground(new java.awt.Color(26, 112, 107));
+        refreshButton.setForeground(new java.awt.Color(255, 255, 255));
+
+        javax.swing.GroupLayout headerPanelLayout = new javax.swing.GroupLayout(headerPanel);
+        headerPanel.setLayout(headerPanelLayout);
+        headerPanelLayout.setHorizontalGroup(
+            headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(headerPanelLayout.createSequentialGroup()
+                .addComponent(reportsTitleLabel)
+                .addGap(10, 10, Short.MAX_VALUE)
+                .addComponent(refreshButton))
+        );
+        headerPanelLayout.setVerticalGroup(
+            headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.CENTER)
+            .addComponent(reportsTitleLabel)
+            .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+        );
 
         summaryPanel.add(headerPanel, java.awt.BorderLayout.NORTH);
 
         statisticsPanel.setOpaque(false);
-        statisticsPanel.setLayout(new java.awt.GridLayout(1, 3, 12, 0));
+        statisticsPanel.setLayout(new java.awt.GridLayout(1, 3, 8, 0));
 
-        activeBorrowingsCard.setBackground(new java.awt.Color(35, 30, 55));
+        activeBorrowingsCard.setBackground(new java.awt.Color(14, 52, 83));
         activeBorrowingsCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         activeBorrowingsCard.setLayout(new java.awt.BorderLayout(0, 4));
 
@@ -219,7 +243,7 @@ public class ReportsPanel extends javax.swing.JPanel {
 
         statisticsPanel.add(activeBorrowingsCard);
 
-        overdueBorrowingsCard.setBackground(new java.awt.Color(50, 40, 25));
+        overdueBorrowingsCard.setBackground(new java.awt.Color(14, 52, 83));
         overdueBorrowingsCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         overdueBorrowingsCard.setLayout(new java.awt.BorderLayout(0, 4));
 
@@ -235,7 +259,7 @@ public class ReportsPanel extends javax.swing.JPanel {
 
         statisticsPanel.add(overdueBorrowingsCard);
 
-        studentsOnHoldCard.setBackground(new java.awt.Color(25, 35, 55));
+        studentsOnHoldCard.setBackground(new java.awt.Color(14, 52, 83));
         studentsOnHoldCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         studentsOnHoldCard.setLayout(new java.awt.BorderLayout(0, 4));
 

@@ -4,10 +4,12 @@
  */
 package com.libralends.ui.panels;
 
+import com.libralends.ui.UiStyle;
 public class BooksAndAuthorsPanel extends javax.swing.JPanel {
 
     public BooksAndAuthorsPanel() {
         initComponents();
+        UiStyle.tabs(booksAndAuthorsTabs);
     }
 
     /**
@@ -26,11 +28,16 @@ public class BooksAndAuthorsPanel extends javax.swing.JPanel {
         booksPanel = new com.libralends.ui.panels.BooksPanel();
         bookCopiesPanel = new com.libralends.ui.panels.BookCopiesPanel();
 
-        setBackground(new java.awt.Color(255, 255, 255));
+        booksAndAuthorsTabs.setFont(new java.awt.Font("Serif", 1, 14));
+        booksAndAuthorsTabs.setBackground(new java.awt.Color(245, 241, 232));
+        booksAndAuthorsTabs.setForeground(new java.awt.Color(14, 52, 83));
+        setBackground(new java.awt.Color(244, 239, 226));
+        setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         headerPanel.setBackground(new java.awt.Color(14, 52, 83));
+        headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 21, 14, 21));
 
-        titleLabel.setFont(new java.awt.Font("Serif", 0, 36)); // NOI18N
+        titleLabel.setFont(new java.awt.Font("Serif", 0, 36));
         titleLabel.setForeground(new java.awt.Color(255, 255, 255));
         titleLabel.setText("Books & Authors");
 
@@ -38,17 +45,11 @@ public class BooksAndAuthorsPanel extends javax.swing.JPanel {
         headerPanel.setLayout(headerPanelLayout);
         headerPanelLayout.setHorizontalGroup(
             headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(headerPanelLayout.createSequentialGroup()
-                .addGap(21, 21, 21)
-                .addComponent(titleLabel)
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addComponent(titleLabel)
         );
         headerPanelLayout.setVerticalGroup(
             headerPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(headerPanelLayout.createSequentialGroup()
-                .addGap(15, 15, 15)
-                .addComponent(titleLabel)
-                .addContainerGap(14, Short.MAX_VALUE))
+            .addComponent(titleLabel)
         );
 
         authorsPanel.setBackground(new java.awt.Color(244, 239, 226));
@@ -60,15 +61,15 @@ public class BooksAndAuthorsPanel extends javax.swing.JPanel {
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(headerPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addComponent(booksAndAuthorsTabs)
+            .addComponent(headerPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(booksAndAuthorsTabs, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
                 .addComponent(headerPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(booksAndAuthorsTabs))
+                .addGap(8, 8, 8)
+                .addComponent(booksAndAuthorsTabs, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 

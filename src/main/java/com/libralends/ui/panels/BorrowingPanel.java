@@ -6,6 +6,7 @@ import com.libralends.model.Student;
 import com.libralends.model.enums.BorrowingStatus;
 import com.libralends.model.enums.ReturnCondition;
 import com.libralends.service.BorrowingService;
+import com.libralends.ui.UiStyle;
 
 import java.awt.Component;
 import java.time.LocalDateTime;
@@ -43,6 +44,8 @@ public class BorrowingPanel extends javax.swing.JPanel {
 
     public BorrowingPanel() {
         initComponents();
+        UiStyle.buttonContrast(saveBorrowButton, completeBorrowingButton, clearButton, searchButton, refreshButton);
+        UiStyle.readOnlyAppearance(notesArea);
         recordsModel = (DefaultTableModel) borrowingTable.getModel();
         rowSorter = new TableRowSorter<>(recordsModel);
         BorrowersCardPanel.configureTable(borrowingTable, recordsScrollPane, rowSorter,
@@ -312,7 +315,6 @@ public class BorrowingPanel extends javax.swing.JPanel {
         refreshButton.setEnabled(!busy && card != null);
         borrowingTable.setEnabled(!busy);
         borrowingTable.getTableHeader().setEnabled(!busy);
-        BorrowersCardPanel.styleActionButtons(actionsPanel.getComponents());
     }
 
     private boolean isOverdue(BorrowingRecord record) {
@@ -343,6 +345,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
     private void initComponents() {
 
         borrowingInformationPanel = new javax.swing.JPanel();
+        borrowingInformationLabel = new javax.swing.JLabel();
         borrowIdLabel = new javax.swing.JLabel();
         borrowIdField = new javax.swing.JTextField();
         studentIdLabel = new javax.swing.JLabel();
@@ -358,6 +361,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
         dueDateLabel = new javax.swing.JLabel();
         dueDateField = new javax.swing.JTextField();
         completionInformationPanel = new javax.swing.JPanel();
+        completionInformationLabel = new javax.swing.JLabel();
         returnDateLabel = new javax.swing.JLabel();
         returnDateField = new javax.swing.JTextField();
         outcomeLabel = new javax.swing.JLabel();
@@ -384,11 +388,17 @@ public class BorrowingPanel extends javax.swing.JPanel {
         recordsScrollPane = new javax.swing.JScrollPane();
         borrowingTable = new javax.swing.JTable();
 
+        completionInformationLabel.setText("Completion Information");
+        completionInformationLabel.setFont(new java.awt.Font("Serif", 1, 16));
+        completionInformationLabel.setForeground(new java.awt.Color(14, 52, 83));
+        borrowingInformationLabel.setText("Borrowing Information");
+        borrowingInformationLabel.setFont(new java.awt.Font("Serif", 1, 16));
+        borrowingInformationLabel.setForeground(new java.awt.Color(14, 52, 83));
         setBackground(new java.awt.Color(244, 239, 226));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
         borrowingInformationPanel.setBackground(new java.awt.Color(245, 241, 232));
-        borrowingInformationPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Borrowing Information", 0, 0, new java.awt.Font("Serif", 1, 16), new java.awt.Color(14, 52, 83)));
+        borrowingInformationPanel.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         borrowIdLabel.setFont(new java.awt.Font("Serif", 0, 15));
         borrowIdLabel.setForeground(new java.awt.Color(20, 35, 55));
@@ -458,7 +468,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
         dueDateField.setText("Automatic");
 
         completionInformationPanel.setBackground(new java.awt.Color(245, 241, 232));
-        completionInformationPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Completion Information", 0, 0, new java.awt.Font("Serif", 1, 16), new java.awt.Color(14, 52, 83)));
+        completionInformationPanel.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         returnDateLabel.setFont(new java.awt.Font("Serif", 0, 15));
         returnDateLabel.setForeground(new java.awt.Color(20, 35, 55));
@@ -537,11 +547,9 @@ public class BorrowingPanel extends javax.swing.JPanel {
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
         clearButton.setText("Clear");
 
-        searchPanel.setBackground(new java.awt.Color(14, 52, 83));
-        searchPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 8, 4, 8));
 
         searchLabel.setFont(new java.awt.Font("Serif", 0, 15));
-        searchLabel.setForeground(new java.awt.Color(255, 255, 255));
+        searchLabel.setForeground(new java.awt.Color(20, 35, 55));
         searchLabel.setText("Search Records");
         searchLabel.setLabelFor(searchField);
 
@@ -581,6 +589,8 @@ public class BorrowingPanel extends javax.swing.JPanel {
 
         recordsScrollPane.setViewportView(borrowingTable);
 
+        searchPanel.setOpaque(false);
+
         javax.swing.GroupLayout searchPanelLayout = new javax.swing.GroupLayout(searchPanel);
         searchPanel.setLayout(searchPanelLayout);
         searchPanelLayout.setHorizontalGroup(
@@ -590,7 +600,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
                 .addGap(8, 8, 8)
                 .addComponent(searchField, 60, 170, Short.MAX_VALUE)
                 .addGap(6, 6, 6)
-                .addComponent(filterComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addComponent(filterComboBox)
                 .addGap(6, 6, 6)
                 .addComponent(searchButton)
                 .addGap(6, 6, 6)
@@ -601,8 +611,8 @@ public class BorrowingPanel extends javax.swing.JPanel {
             .addComponent(searchLabel)
             .addComponent(searchField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
             .addComponent(filterComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addComponent(searchButton, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(searchButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
         );
 
         javax.swing.GroupLayout actionsPanelLayout = new javax.swing.GroupLayout(actionsPanel);
@@ -618,9 +628,9 @@ public class BorrowingPanel extends javax.swing.JPanel {
         );
         actionsPanelLayout.setVerticalGroup(
             actionsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-            .addComponent(saveBorrowButton, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addComponent(completeBorrowingButton, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addComponent(clearButton, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(saveBorrowButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(completeBorrowingButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(clearButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
         );
 
         savedNotesScrollPane.setViewportView(savedNotesArea);
@@ -634,6 +644,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
             .addGroup(completionInformationPanelLayout.createSequentialGroup()
                 .addGap(8, 8, 8)
                 .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(completionInformationLabel)
                     .addGroup(completionInformationPanelLayout.createSequentialGroup()
                         .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(returnDateLabel)
@@ -643,40 +654,42 @@ public class BorrowingPanel extends javax.swing.JPanel {
                             .addComponent(notesLabel))
                         .addGap(10, 10, 10)
                         .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(returnDateField, 105, 175, Short.MAX_VALUE)
-                            .addComponent(outcomeComboBox, 105, 225, Short.MAX_VALUE)
-                            .addComponent(borrowingStatusField, 105, 175, Short.MAX_VALUE)
-                            .addComponent(savedNotesScrollPane, 105, 175, Short.MAX_VALUE)
-                            .addComponent(notesScrollPane, 105, 175, Short.MAX_VALUE)))
+                            .addComponent(returnDateField, 105, 160, Short.MAX_VALUE)
+                            .addComponent(outcomeComboBox, 105, 190, Short.MAX_VALUE)
+                            .addComponent(borrowingStatusField, 105, 160, Short.MAX_VALUE)
+                            .addComponent(savedNotesScrollPane, 105, 160, Short.MAX_VALUE)
+                            .addComponent(notesScrollPane, 105, 160, Short.MAX_VALUE)))
                     .addComponent(outcomeMessageLabel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addGap(8, 8, 8))
         );
         completionInformationPanelLayout.setVerticalGroup(
-            completionInformationPanelLayout.createSequentialGroup()
-            .addGap(3, 3, 3)
-            .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(returnDateLabel)
-                .addComponent(returnDateField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(outcomeLabel)
-                .addComponent(outcomeComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(borrowingStatusLabel)
-                .addComponent(borrowingStatusField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addComponent(savedNotesLabel)
-                .addComponent(savedNotesScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addComponent(notesLabel)
-                .addComponent(notesScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(6, 6, 6)
-            .addComponent(outcomeMessageLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(6, 6, 6)
-            .addGap(0, 0, Short.MAX_VALUE)
+            completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(completionInformationPanelLayout.createSequentialGroup()
+                .addGap(7, 7, 7)
+                .addComponent(completionInformationLabel)
+                .addGap(6, 6, 6)
+                .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(returnDateLabel)
+                    .addComponent(returnDateField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(outcomeLabel)
+                    .addComponent(outcomeComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(borrowingStatusLabel)
+                    .addComponent(borrowingStatusField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(savedNotesLabel)
+                    .addComponent(savedNotesScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(completionInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(notesLabel)
+                    .addComponent(notesScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 36, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addComponent(outcomeMessageLabel, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(8, 8, 8))
         );
 
         javax.swing.GroupLayout borrowingInformationPanelLayout = new javax.swing.GroupLayout(borrowingInformationPanel);
@@ -686,81 +699,87 @@ public class BorrowingPanel extends javax.swing.JPanel {
             .addGroup(borrowingInformationPanelLayout.createSequentialGroup()
                 .addGap(8, 8, 8)
                 .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(borrowIdLabel)
-                    .addComponent(studentIdLabel)
-                    .addComponent(studentNameLabel)
-                    .addComponent(copyIdLabel)
-                    .addComponent(bookTitleLabel)
-                    .addComponent(borrowDateLabel)
-                    .addComponent(dueDateLabel))
-                .addGap(10, 10, 10)
-                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(borrowIdField, 100, 175, Short.MAX_VALUE)
-                    .addComponent(studentIdComboBox, 100, 175, Short.MAX_VALUE)
-                    .addComponent(studentNameField, 100, 175, Short.MAX_VALUE)
-                    .addComponent(copyIdComboBox, 100, 175, Short.MAX_VALUE)
-                    .addComponent(bookTitleField, 100, 175, Short.MAX_VALUE)
-                    .addComponent(borrowDateField, 100, 175, Short.MAX_VALUE)
-                    .addComponent(dueDateField, 100, 175, Short.MAX_VALUE))
+                    .addComponent(borrowingInformationLabel)
+                    .addGroup(borrowingInformationPanelLayout.createSequentialGroup()
+                        .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(borrowIdLabel)
+                            .addComponent(studentIdLabel)
+                            .addComponent(studentNameLabel)
+                            .addComponent(copyIdLabel)
+                            .addComponent(bookTitleLabel)
+                            .addComponent(borrowDateLabel)
+                            .addComponent(dueDateLabel))
+                        .addGap(10, 10, 10)
+                        .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(borrowIdField, 105, 160, Short.MAX_VALUE)
+                            .addComponent(studentIdComboBox, 105, 160, Short.MAX_VALUE)
+                            .addComponent(studentNameField, 105, 160, Short.MAX_VALUE)
+                            .addComponent(copyIdComboBox, 105, 160, Short.MAX_VALUE)
+                            .addComponent(bookTitleField, 105, 160, Short.MAX_VALUE)
+                            .addComponent(borrowDateField, 105, 160, Short.MAX_VALUE)
+                            .addComponent(dueDateField, 105, 160, Short.MAX_VALUE))))
                 .addGap(8, 8, 8))
         );
         borrowingInformationPanelLayout.setVerticalGroup(
-            borrowingInformationPanelLayout.createSequentialGroup()
-            .addGap(3, 3, 3)
-            .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(borrowIdLabel)
-                .addComponent(borrowIdField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(studentIdLabel)
-                .addComponent(studentIdComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(studentNameLabel)
-                .addComponent(studentNameField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(copyIdLabel)
-                .addComponent(copyIdComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(bookTitleLabel)
-                .addComponent(bookTitleField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(borrowDateLabel)
-                .addComponent(borrowDateField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(4, 4, 4)
-            .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                .addComponent(dueDateLabel)
-                .addComponent(dueDateField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
-            .addGap(6, 6, 6)
-            .addGap(0, 0, Short.MAX_VALUE)
+            borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(borrowingInformationPanelLayout.createSequentialGroup()
+                .addGap(7, 7, 7)
+                .addComponent(borrowingInformationLabel)
+                .addGap(6, 6, 6)
+                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(borrowIdLabel)
+                    .addComponent(borrowIdField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(studentIdLabel)
+                    .addComponent(studentIdComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(studentNameLabel)
+                    .addComponent(studentNameField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(copyIdLabel)
+                    .addComponent(copyIdComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(bookTitleLabel)
+                    .addComponent(bookTitleField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(borrowDateLabel)
+                    .addComponent(borrowDateField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(borrowingInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(dueDateLabel)
+                    .addComponent(dueDateField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(8, 8, 8))
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(borrowingInformationPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGap(8, 8, 8)
+                .addComponent(completionInformationPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
             .addComponent(actionsPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(searchPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
             .addComponent(recordsScrollPane, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(borrowingInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addGap(8, 8, 8)
-                .addComponent(completionInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
         layout.setVerticalGroup(
-            layout.createSequentialGroup()
-            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                .addComponent(borrowingInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addComponent(completionInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addGap(8, 8, 8)
-            .addComponent(actionsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(7, 7, 7)
-            .addComponent(searchPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-            .addGap(7, 7, 7)
-            .addComponent(recordsScrollPane, 65, 165, Short.MAX_VALUE)
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(borrowingInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                    .addComponent(completionInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGap(8, 8, 8)
+                .addComponent(actionsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(8, 8, 8)
+                .addComponent(searchPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(8, 8, 8)
+                .addComponent(recordsScrollPane, 65, 165, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
 
@@ -806,5 +825,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
     private javax.swing.JLabel studentIdLabel;
     private javax.swing.JTextField studentNameField;
     private javax.swing.JLabel studentNameLabel;
+    private javax.swing.JLabel borrowingInformationLabel;
+    private javax.swing.JLabel completionInformationLabel;
     // End of variables declaration//GEN-END:variables
 }
