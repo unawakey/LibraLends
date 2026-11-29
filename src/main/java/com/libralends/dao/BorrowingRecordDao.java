@@ -117,6 +117,21 @@ public final class BorrowingRecordDao {
         return queryRecords(connection, sql, statement -> { });
     }
 
+    /** Finds damage and loss obligations. A null status includes both pending and resolved records. */
+    public List<BorrowingRecord> findObligations(Connection connection, ObligationStatus status)
+            throws SQLException {
+        String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
+                + "WHERE (br.borrowing_status = 'LOST' "
+                + "OR (br.borrowing_status = 'RETURNED' AND br.return_condition = 'DAMAGED')) "
+                + (status == null ? "" : "AND br.obligation_status = ? ")
+                + "ORDER BY br.borrow_id DESC, a.author_id";
+        return queryRecords(connection, sql, statement -> {
+            if (status != null) {
+                statement.setString(1, status.name());
+            }
+        });
+    }
+
     public List<BorrowingRecord> findByStudentId(String studentId) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return findByStudentId(connection, studentId);

@@ -155,6 +155,37 @@ class BorrowingRecordDaoIT {
     }
 
     @Test
+    void findsPendingAndResolvedDamageAndLossObligationsOnly() throws Exception {
+        Student student = TestDatabase.createStudent(connection, prefix + "S");
+        Book book = TestDatabase.createBook(connection, prefix + "B");
+        borrow(student, createCopy(book, "C1"), FUTURE);
+        borrow(student, createCopy(book, "C2"), PAST);
+        BorrowingRecord good = borrow(student, createCopy(book, "C3"), PAST);
+        good.processReturn(PAST.plusDays(1), ReturnCondition.GOOD);
+        assertTrue(dao.update(connection, good));
+        BorrowingRecord damaged = borrow(student, createCopy(book, "C4"), PAST);
+        damaged.processReturn(PAST.plusDays(1), ReturnCondition.DAMAGED);
+        assertTrue(dao.update(connection, damaged));
+        BorrowingRecord lost = borrow(student, createCopy(book, "C5"), PAST);
+        lost.markAsLost();
+        assertTrue(dao.update(connection, lost));
+
+        assertEquals(List.of(lost, damaged), fixtureRecords(dao.findObligations(connection, ObligationStatus.PENDING)));
+        assertTrue(fixtureRecords(dao.findObligations(connection, ObligationStatus.RESOLVED)).isEmpty());
+
+        lost.resolveObligation();
+        assertTrue(dao.update(connection, lost));
+        assertEquals(List.of(damaged), fixtureRecords(dao.findObligations(connection, ObligationStatus.PENDING)));
+        assertEquals(List.of(lost), fixtureRecords(dao.findObligations(connection, ObligationStatus.RESOLVED)));
+
+        damaged.resolveObligation();
+        assertTrue(dao.update(connection, damaged));
+        assertTrue(fixtureRecords(dao.findObligations(connection, ObligationStatus.PENDING)).isEmpty());
+        assertEquals(List.of(lost, damaged), fixtureRecords(dao.findObligations(connection, ObligationStatus.RESOLVED)));
+        assertEquals(List.of(lost, damaged), fixtureRecords(dao.findObligations(connection, null)));
+    }
+
+    @Test
     void updatesAndClearsOnlyLibrarianNotesOnASavedBorrowing() throws Exception {
         BorrowingRecord original = borrowFixture();
         original.processReturn(PAST.plusDays(2), ReturnCondition.DAMAGED);
