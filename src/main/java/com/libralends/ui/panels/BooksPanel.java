@@ -375,180 +375,211 @@ public class BooksPanel extends javax.swing.JPanel {
         booksScrollPane = new javax.swing.JScrollPane();
         booksTable = new javax.swing.JTable();
 
-        setBackground(new java.awt.Color(255, 255, 255));
+        setBackground(new java.awt.Color(244, 239, 226));
+
         bookFormPanel.setBorder(javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED));
-        bookInformationLabel.setFont(new java.awt.Font("Serif", 1, 18));
+
+        bookInformationLabel.setFont(new java.awt.Font("Serif", 1, 18)); // NOI18N
         bookInformationLabel.setForeground(new java.awt.Color(14, 52, 83));
         bookInformationLabel.setText("Book Information");
-        bookIdLabel.setFont(new java.awt.Font("Serif", 0, 17));
+
+        bookIdLabel.setFont(new java.awt.Font("Serif", 0, 17)); // NOI18N
         bookIdLabel.setText("Book ID");
-        bookTitleLabel.setFont(new java.awt.Font("Serif", 0, 17));
+
+        bookTitleLabel.setFont(new java.awt.Font("Serif", 0, 17)); // NOI18N
         bookTitleLabel.setText("Title");
-        isbnLabel.setFont(new java.awt.Font("Serif", 0, 17));
+
+        isbnLabel.setFont(new java.awt.Font("Serif", 0, 17)); // NOI18N
         isbnLabel.setText("ISBN (Optional)");
-        genreLabel.setFont(new java.awt.Font("Serif", 0, 17));
+
+        genreLabel.setFont(new java.awt.Font("Serif", 0, 17)); // NOI18N
         genreLabel.setText("Genre");
+
         genreComboBox.setEditable(true);
-        authorsLabel.setFont(new java.awt.Font("Serif", 0, 17));
+
+        authorsLabel.setFont(new java.awt.Font("Serif", 0, 17)); // NOI18N
         authorsLabel.setText("Authors");
+
         authorComboBox.setToolTipText("Select an author to add");
+
         addAuthorButton.setBackground(new java.awt.Color(14, 52, 83));
-        addAuthorButton.setFont(new java.awt.Font("Serif", 0, 12));
+        addAuthorButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         addAuthorButton.setForeground(new java.awt.Color(255, 255, 255));
         addAuthorButton.setText("Add Author");
+
         selectedAuthorsScrollPane.setViewportView(selectedAuthorsList);
-        removeAuthorButton.setFont(new java.awt.Font("Serif", 0, 12));
+
+        removeAuthorButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         removeAuthorButton.setText("Remove Author");
+
         saveButton.setBackground(new java.awt.Color(14, 52, 83));
-        saveButton.setFont(new java.awt.Font("Serif", 0, 12));
+        saveButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         saveButton.setForeground(new java.awt.Color(255, 255, 255));
         saveButton.setText("Save");
+
         updateButton.setBackground(new java.awt.Color(14, 52, 83));
-        updateButton.setFont(new java.awt.Font("Serif", 0, 12));
+        updateButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         updateButton.setForeground(new java.awt.Color(255, 255, 255));
         updateButton.setText("Update");
+
         deleteButton.setBackground(new java.awt.Color(14, 52, 83));
-        deleteButton.setFont(new java.awt.Font("Serif", 0, 12));
+        deleteButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         deleteButton.setForeground(new java.awt.Color(255, 255, 255));
         deleteButton.setText("Delete");
+
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
-        clearButton.setFont(new java.awt.Font("Serif", 0, 12));
+        clearButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         clearButton.setForeground(new java.awt.Color(255, 255, 255));
         clearButton.setText("Clear");
-        searchField.setToolTipText("Search by book ID, title, ISBN, or author name");
-        searchButton.setFont(new java.awt.Font("Serif", 0, 12));
-        searchButton.setText("Search");
-        refreshButton.setFont(new java.awt.Font("Serif", 0, 12));
-        refreshButton.setText("Refresh");
-        booksTable.setFont(new java.awt.Font("Serif", 0, 12));
-        booksTable.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {},
-            new String [] {"Book ID", "Title", "Authors", "ISBN", "Genre"}
-        ) {
-            @Override
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return false;
-            }
-        });
-        booksScrollPane.setViewportView(booksTable);
 
         javax.swing.GroupLayout bookFormPanelLayout = new javax.swing.GroupLayout(bookFormPanel);
         bookFormPanel.setLayout(bookFormPanelLayout);
         bookFormPanelLayout.setHorizontalGroup(
             bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(bookFormPanelLayout.createSequentialGroup()
-                    .addContainerGap()
-                    .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(bookInformationLabel)
-                        .addComponent(bookIdLabel)
-                        .addComponent(bookIdField, 0, 300, Short.MAX_VALUE)
-                        .addComponent(bookTitleLabel)
-                        .addComponent(bookTitleField, 0, 300, Short.MAX_VALUE)
-                        .addComponent(isbnLabel)
-                        .addComponent(isbnField, 0, 300, Short.MAX_VALUE)
-                        .addComponent(genreLabel)
-                        .addComponent(genreComboBox, 0, 300, Short.MAX_VALUE)
-                        .addComponent(authorsLabel)
-                        .addGroup(bookFormPanelLayout.createSequentialGroup()
-                            .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                .addComponent(authorComboBox, 0, 195, Short.MAX_VALUE)
-                                .addComponent(selectedAuthorsScrollPane, 0, 195, Short.MAX_VALUE))
-                            .addGap(6)
-                            .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                                .addComponent(addAuthorButton)
-                                .addComponent(removeAuthorButton)))
-                        .addGroup(bookFormPanelLayout.createSequentialGroup()
-                            .addComponent(saveButton, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGap(6)
-                            .addComponent(updateButton, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGap(6)
-                            .addComponent(deleteButton, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addGap(6)
-                            .addComponent(clearButton, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                    .addContainerGap())
+            .addGroup(bookFormPanelLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(bookInformationLabel)
+                    .addComponent(bookIdLabel)
+                    .addComponent(bookIdField, 0, 300, Short.MAX_VALUE)
+                    .addComponent(bookTitleLabel)
+                    .addComponent(bookTitleField, 0, 300, Short.MAX_VALUE)
+                    .addComponent(isbnLabel)
+                    .addComponent(isbnField, 0, 300, Short.MAX_VALUE)
+                    .addComponent(genreLabel)
+                    .addComponent(genreComboBox, 0, 300, Short.MAX_VALUE)
+                    .addComponent(authorsLabel)
+                    .addGroup(bookFormPanelLayout.createSequentialGroup()
+                        .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(authorComboBox, 0, 195, Short.MAX_VALUE)
+                            .addComponent(selectedAuthorsScrollPane, 0, 195, Short.MAX_VALUE))
+                        .addGap(6, 6, 6)
+                        .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(addAuthorButton)
+                            .addComponent(removeAuthorButton)))
+                    .addGroup(bookFormPanelLayout.createSequentialGroup()
+                        .addComponent(saveButton)
+                        .addGap(6, 6, 6)
+                        .addComponent(updateButton)
+                        .addGap(6, 6, 6)
+                        .addComponent(deleteButton)
+                        .addGap(6, 6, 6)
+                        .addComponent(clearButton)))
+                .addContainerGap())
         );
         bookFormPanelLayout.setVerticalGroup(
             bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(bookFormPanelLayout.createSequentialGroup()
-                    .addGap(10)
-                    .addComponent(bookInformationLabel)
-                    .addGap(6)
-                    .addComponent(bookIdLabel)
-                    .addComponent(bookIdField, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(4)
-                    .addComponent(bookTitleLabel)
-                    .addComponent(bookTitleField, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(4)
-                    .addComponent(isbnLabel)
-                    .addComponent(isbnField, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(4)
-                    .addComponent(genreLabel)
-                    .addComponent(genreComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(4)
-                    .addComponent(authorsLabel)
-                    .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(authorComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(addAuthorButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGap(4)
-                    .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(selectedAuthorsScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(removeAuthorButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGap(8)
-                    .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(saveButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(updateButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(deleteButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(clearButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addContainerGap())
+            .addGroup(bookFormPanelLayout.createSequentialGroup()
+                .addGap(10, 10, 10)
+                .addComponent(bookInformationLabel)
+                .addGap(6, 6, 6)
+                .addComponent(bookIdLabel)
+                .addGap(0, 0, 0)
+                .addComponent(bookIdField, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(bookTitleLabel)
+                .addGap(0, 0, 0)
+                .addComponent(bookTitleField, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(isbnLabel)
+                .addGap(0, 0, 0)
+                .addComponent(isbnField, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(genreLabel)
+                .addGap(0, 0, 0)
+                .addComponent(genreComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 27, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addComponent(authorsLabel)
+                .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(authorComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(addAuthorButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(4, 4, 4)
+                .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(selectedAuthorsScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 64, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(removeAuthorButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(8, 8, 8)
+                .addGroup(bookFormPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(saveButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(updateButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(deleteButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(clearButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addContainerGap())
         );
+
+        searchField.setToolTipText("Search by book ID, title, ISBN, or author name");
+
+        searchButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        searchButton.setText("Search");
+
+        refreshButton.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        refreshButton.setText("Refresh");
+
+        booksTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
+        booksTable.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Book ID", "Title", "Authors", "ISBN", "Genre"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        booksScrollPane.setViewportView(booksTable);
 
         javax.swing.GroupLayout bookListPanelLayout = new javax.swing.GroupLayout(bookListPanel);
         bookListPanel.setLayout(bookListPanelLayout);
         bookListPanelLayout.setHorizontalGroup(
             bookListPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(bookListPanelLayout.createSequentialGroup()
-                    .addContainerGap()
-                    .addGroup(bookListPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(booksScrollPane, 0, 470, Short.MAX_VALUE)
-                        .addGroup(bookListPanelLayout.createSequentialGroup()
-                            .addComponent(searchField, 0, 180, Short.MAX_VALUE)
-                            .addGap(6)
-                            .addComponent(searchButton)
-                            .addGap(6)
-                            .addComponent(refreshButton)))
-                    .addContainerGap())
+            .addGroup(bookListPanelLayout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(bookListPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(booksScrollPane, 0, 534, Short.MAX_VALUE)
+                    .addGroup(bookListPanelLayout.createSequentialGroup()
+                        .addComponent(searchField, 0, 378, Short.MAX_VALUE)
+                        .addGap(6, 6, 6)
+                        .addComponent(searchButton)
+                        .addGap(6, 6, 6)
+                        .addComponent(refreshButton)))
+                .addContainerGap())
         );
         bookListPanelLayout.setVerticalGroup(
             bookListPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(bookListPanelLayout.createSequentialGroup()
-                    .addGap(12)
-                    .addGroup(bookListPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                        .addComponent(searchField, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(searchButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
-                    .addGap(6)
-                    .addComponent(booksScrollPane, 0, 338, Short.MAX_VALUE)
-                    .addContainerGap())
+            .addGroup(bookListPanelLayout.createSequentialGroup()
+                .addGap(12, 12, 12)
+                .addGroup(bookListPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(searchField, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(searchButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(6, 6, 6)
+                .addComponent(booksScrollPane, 0, 469, Short.MAX_VALUE)
+                .addContainerGap())
         );
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(layout.createSequentialGroup()
-                    .addContainerGap()
-                    .addComponent(bookFormPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(6)
-                    .addComponent(bookListPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addContainerGap())
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addComponent(bookFormPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(6, 6, 6)
+                .addComponent(bookListPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addContainerGap())
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(layout.createSequentialGroup()
-                    .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                        .addComponent(bookFormPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addComponent(bookListPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                    .addContainerGap())
+            .addGroup(layout.createSequentialGroup()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(bookFormPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(bookListPanel, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addContainerGap())
         );
     }// </editor-fold>//GEN-END:initComponents
 
