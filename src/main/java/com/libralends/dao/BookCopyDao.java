@@ -25,6 +25,17 @@ public final class BookCopyDao {
             + "JOIN book b ON b.book_id = bc.book_id "
             + "JOIN book_author ba ON ba.book_id = b.book_id "
             + "JOIN author a ON a.author_id = ba.author_id ";
+    private static final String LOAN_STATE_COLUMNS = ", EXISTS (SELECT 1 FROM borrowing_record br "
+            + "WHERE br.active_copy_id = bc.copy_id) AS actively_borrowed, "
+            + "EXISTS (SELECT 1 FROM borrowing_record br WHERE br.copy_id = bc.copy_id "
+            + "AND br.obligation_status = 'PENDING') AS pending_obligation";
+
+    public record InventoryEntry(BookCopy copy, boolean activelyBorrowed, boolean pendingObligation) {
+    }
+
+    public enum InventoryUpdateResult {
+        UPDATED, MISSING, BORROWED, CHANGED, LOSS_WORKFLOW_REQUIRED, PENDING_OBLIGATION
+    }
 
     public boolean create(BookCopy copy) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
@@ -85,6 +96,17 @@ public final class BookCopyDao {
         return queryCopies(connection, sql, null);
     }
 
+    public List<InventoryEntry> findInventory(Connection connection) throws SQLException {
+        String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + LOAN_STATE_COLUMNS + COPY_WITH_BOOK_JOINS
+                + "ORDER BY bc.copy_id, a.author_id";
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            return mapCopyRows(results, true).stream()
+                    .map(row -> new InventoryEntry(row.toCopy(), row.activelyBorrowed(), row.pendingObligation()))
+                    .toList();
+        }
+    }
+
     public List<BookCopy> findByBookId(String bookId) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return findByBookId(connection, bookId);
@@ -112,6 +134,75 @@ public final class BookCopyDao {
             statement.setString(3, copy.getCopyId());
             return statement.executeUpdate() == 1;
         }
+    }
+
+    public InventoryUpdateResult updateInventory(BookCopy expected, CirculationPolicy policy,
+                                                 PhysicalCondition condition) throws SQLException {
+        try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);
+            connection.setAutoCommit(false);
+            try {
+                InventoryUpdateResult result = updateInventory(connection, expected, policy, condition);
+                connection.commit();
+                return result;
+            } catch (SQLException | RuntimeException exception) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackFailure) {
+                    exception.addSuppressed(rollbackFailure);
+                }
+                throw exception;
+            }
+        }
+    }
+
+    /** Uses the caller's read-committed transaction. The caller commits or rolls back. */
+    InventoryUpdateResult updateInventory(Connection connection, BookCopy expected, CirculationPolicy policy,
+                                          PhysicalCondition condition) throws SQLException {
+        if (connection.getAutoCommit()
+                || connection.getTransactionIsolation() != Connection.TRANSACTION_READ_COMMITTED) {
+            throw new SQLException("Inventory updates require a read-committed transaction.");
+        }
+        String copyId = expected.getCopyId();
+        // Circulation also locks this row. Read the committed loan state after acquiring the lock
+        // without locking borrowing records, which returns and losses lock before the copy.
+        if (!lockById(connection, copyId)) {
+            return InventoryUpdateResult.MISSING;
+        }
+        String sql = "SELECT bc.book_id, bc.circulation_policy, bc.physical_condition"
+                + LOAN_STATE_COLUMNS + " FROM book_copy bc WHERE bc.copy_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copyId);
+            try (ResultSet results = statement.executeQuery()) {
+                if (!results.next()) {
+                    return InventoryUpdateResult.MISSING;
+                }
+                if (results.getBoolean("actively_borrowed")) {
+                    return InventoryUpdateResult.BORROWED;
+                }
+                CirculationPolicy currentPolicy = CirculationPolicy.valueOf(results.getString("circulation_policy"));
+                PhysicalCondition currentCondition = PhysicalCondition.valueOf(results.getString("physical_condition"));
+                if (currentPolicy != expected.getCirculationPolicy()
+                        || currentCondition != expected.getPhysicalCondition()
+                        || !expected.getBook().getBookId().equals(results.getString("book_id"))) {
+                    return InventoryUpdateResult.CHANGED;
+                }
+                if (condition != currentCondition) {
+                    if (condition == PhysicalCondition.LOST || currentCondition == PhysicalCondition.LOST) {
+                        return InventoryUpdateResult.LOSS_WORKFLOW_REQUIRED;
+                    }
+                    if (results.getBoolean("pending_obligation")) {
+                        return InventoryUpdateResult.PENDING_OBLIGATION;
+                    }
+                } else if (policy == currentPolicy) {
+                    return InventoryUpdateResult.UPDATED;
+                }
+            }
+        }
+        if (!update(connection, new BookCopy(copyId, expected.getBook(), policy, condition))) {
+            throw new SQLException("The book copy inventory update did not affect exactly one row.");
+        }
+        return InventoryUpdateResult.UPDATED;
     }
 
     public boolean delete(String copyId) throws SQLException {
@@ -157,6 +248,15 @@ public final class BookCopyDao {
     }
 
     static List<BookCopy> mapCopies(ResultSet results) throws SQLException {
+        List<CopyRow> rows = mapCopyRows(results, false);
+        List<BookCopy> copies = new ArrayList<>(rows.size());
+        for (CopyRow row : rows) {
+            copies.add(row.toCopy());
+        }
+        return copies;
+    }
+
+    private static List<CopyRow> mapCopyRows(ResultSet results, boolean withLoanState) throws SQLException {
         Map<String, CopyRow> rows = new LinkedHashMap<>();
         while (results.next()) {
             String copyId = results.getString("copy_id");
@@ -169,27 +269,24 @@ public final class BookCopyDao {
                         results.getString("book_id"),
                         results.getString("title"),
                         results.getString("isbn"),
-                        results.getString("genre")
+                        results.getString("genre"),
+                        withLoanState && results.getBoolean("actively_borrowed"),
+                        withLoanState && results.getBoolean("pending_obligation"),
+                        new ArrayList<>()
                 );
                 rows.put(copyId, row);
             }
             row.authors().add(AuthorDao.mapAuthor(results));
         }
 
-        List<BookCopy> copies = new ArrayList<>(rows.size());
-        for (CopyRow row : rows.values()) {
-            Book book = new Book(row.bookId(), row.title(), row.isbn(), row.genre(), row.authors());
-            copies.add(new BookCopy(row.copyId(), book, row.policy(), row.condition()));
-        }
-        return copies;
+        return new ArrayList<>(rows.values());
     }
 
     private record CopyRow(String copyId, CirculationPolicy policy, PhysicalCondition condition,
                            String bookId, String title, String isbn, String genre,
-                           List<Author> authors) {
-        private CopyRow(String copyId, CirculationPolicy policy, PhysicalCondition condition,
-                        String bookId, String title, String isbn, String genre) {
-            this(copyId, policy, condition, bookId, title, isbn, genre, new ArrayList<>());
+                           boolean activelyBorrowed, boolean pendingObligation, List<Author> authors) {
+        private BookCopy toCopy() {
+            return new BookCopy(copyId, new Book(bookId, title, isbn, genre, authors), policy, condition);
         }
     }
 }
