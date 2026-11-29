@@ -4,25 +4,9 @@
  */
 package com.libralends.ui.panels;
 
-import com.libralends.dao.BorrowingRecordDao;
-import com.libralends.dao.StudentDao;
-import com.libralends.database.DatabaseConnection;
 import com.libralends.model.Student;
 import com.libralends.ui.UiStyle;
-import java.awt.event.HierarchyEvent;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.List;
-import java.util.Set;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import java.util.regex.Pattern;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
-import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
@@ -32,32 +16,17 @@ import javax.swing.table.TableRowSorter;
  */
 public class StudentsPanel extends javax.swing.JPanel {
 
-    private final StudentDao studentDao = new StudentDao();
-    private final BorrowingRecordDao borrowingRecordDao = new BorrowingRecordDao();
-    private final DefaultTableModel studentTableModel;
-    private final TableRowSorter<DefaultTableModel> rowSorter;
-    private StudentData studentData = new StudentData(List.of(), Set.of());
-    private boolean busy;
-    private boolean refreshRequested;
-
     public StudentsPanel() {
         initComponents();
         UiStyle.buttonContrast(addButton, updateButton, deleteButton, clearButton, searchButton, refreshButton);
         UiStyle.readOnlyAppearance(studentIdField);
-        studentTableModel = (DefaultTableModel) studentsTable.getModel();
-        rowSorter = new TableRowSorter<>(studentTableModel);
-        studentsTable.setRowSorter(rowSorter);
+        studentsTable.setRowSorter(new TableRowSorter<>((DefaultTableModel) studentsTable.getModel()));
         int[] columnWidths = {86, 132, 64, 126, 126};
         for (int column = 0; column < columnWidths.length; column++) {
             studentsTable.getColumnModel().getColumn(column).setPreferredWidth(columnWidths[column]);
         }
         UiStyle.table(studentsTable, studentsScrollPane);
         studentsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        studentsTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) {
-                showSelectedStudent();
-            }
-        });
 
         studentIdLabel.setLabelFor(studentIdField);
         firstNameLabel.setLabelFor(firstNameField);
@@ -66,208 +35,19 @@ public class StudentsPanel extends javax.swing.JPanel {
         contactNumberLabel.setLabelFor(contactNumberField);
         searchField.getAccessibleContext().setAccessibleName(searchField.getToolTipText());
 
-        addButton.addActionListener(event -> saveStudent(false));
-        updateButton.addActionListener(event -> saveStudent(true));
-        deleteButton.addActionListener(event -> deleteStudent());
-        clearButton.addActionListener(event -> clearForm());
-        searchButton.addActionListener(event -> searchStudents());
-        searchField.addActionListener(event -> searchStudents());
-        refreshButton.addActionListener(event -> refreshStudents(null));
-        addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
-                refreshStudents(null);
-            }
+        addButton.setEnabled(false);
+        updateButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+        searchButton.setEnabled(false);
+        refreshButton.setEnabled(false);
+        clearButton.addActionListener(event -> {
+            studentIdField.setText("");
+            firstNameField.setText("");
+            lastNameField.setText("");
+            courseComboBox.setSelectedItem(null);
+            courseComboBox.getEditor().setItem("");
+            contactNumberField.setText("");
         });
-        updateControls();
-    }
-
-    private record StudentData(List<Student> students, Set<String> pendingStudentIds) {
-        String clearanceFor(Student student) {
-            return pendingStudentIds.contains(student.getStudentId()) ? "On Hold" : "Cleared";
-        }
-    }
-
-    private StudentData loadStudents() throws SQLException {
-        try (Connection connection = DatabaseConnection.getConnection()) {
-            return new StudentData(studentDao.findAll(connection),
-                    borrowingRecordDao.findStudentIdsWithPendingObligations(connection));
-        }
-    }
-
-    private void refreshStudents(String successMessage) {
-        if (busy) {
-            refreshRequested = true;
-            return;
-        }
-        refreshRequested = false;
-        String failureMessage = "Could not load students and clearance statuses. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
-        }
-        runDatabaseTask(this::loadStudents, data -> {
-            showStudents(data);
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Students", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
-    }
-
-    private void showStudents(StudentData data) {
-        clearForm();
-        studentData = data;
-        studentTableModel.setRowCount(0);
-        for (Student student : data.students()) {
-            studentTableModel.addRow(new Object[] {
-                student.getStudentId(), student.getFullName(), student.getCourse(),
-                student.getContactNo(), data.clearanceFor(student)
-            });
-        }
-        String[] courses = data.students().stream().map(Student::getCourse)
-                .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toArray(String[]::new);
-        courseComboBox.setModel(new DefaultComboBoxModel<>(courses));
-        courseComboBox.setSelectedItem(null);
-    }
-
-    private void searchStudents() {
-        String query = searchField.getText().strip();
-        rowSorter.setRowFilter(query.isEmpty() ? null
-                : RowFilter.regexFilter("(?iu)" + Pattern.quote(query), 0, 1));
-    }
-
-    private Student selectedStudent() {
-        int viewRow = studentsTable.getSelectedRow();
-        return viewRow < 0 ? null : studentData.students().get(studentsTable.convertRowIndexToModel(viewRow));
-    }
-
-    private void showSelectedStudent() {
-        Student student = selectedStudent();
-        studentIdField.setText(student == null ? "" : student.getStudentId());
-        firstNameField.setText(student == null ? "" : student.getFirstName());
-        lastNameField.setText(student == null ? "" : student.getLastName());
-        courseComboBox.setSelectedItem(student == null ? null : student.getCourse());
-        courseComboBox.getEditor().setItem(student == null ? "" : student.getCourse());
-        contactNumberField.setText(student == null ? "" : student.getContactNo());
-        clearanceValueLabel.setText(student == null ? "—" : studentData.clearanceFor(student));
-        updateControls();
-    }
-
-    private void clearForm() {
-        studentsTable.clearSelection();
-        showSelectedStudent();
-    }
-
-    private void saveStudent(boolean updating) {
-        Student selected = selectedStudent();
-        if (busy || updating != (selected != null)) {
-            return;
-        }
-        String studentId = updating ? selected.getStudentId() : studentIdField.getText().strip();
-        Student student;
-        try {
-            Object course = courseComboBox.getEditor().getItem();
-            student = new Student(studentId, firstNameField.getText().strip(), lastNameField.getText().strip(),
-                    course == null ? "" : course.toString().strip(), contactNumberField.getText().strip());
-        } catch (IllegalArgumentException exception) {
-            showError("Enter a student ID, first name, last name, course, and contact number.");
-            return;
-        }
-
-        changeStudent(() -> updating ? studentDao.update(student) : studentDao.create(student),
-                updating ? "Student updated." : "Student added.",
-                updating ? "Could not update the student." : "Could not add the student.");
-    }
-
-    private void deleteStudent() {
-        Student student = selectedStudent();
-        if (busy || student == null) {
-            return;
-        }
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Delete " + student.getFullName() + " (" + student.getStudentId() + ")?",
-                "Delete Student", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        if (choice == JOptionPane.YES_OPTION) {
-            changeStudent(() -> studentDao.delete(student.getStudentId()),
-                    "Student deleted.", "Could not delete the student.");
-        }
-    }
-
-    private void changeStudent(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                clearForm();
-                studentTableModel.setRowCount(0);
-                refreshStudents(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the student record still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
-        busy = true;
-        updateControls();
-        new SwingWorker<T, Void>() {
-            @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    busy = false;
-                    showError(failureMessage);
-                } catch (ExecutionException exception) {
-                    busy = false;
-                    showError(databaseErrorMessage(exception.getCause(), failureMessage));
-                } finally {
-                    updateControls();
-                    if (!busy && refreshRequested && isShowing()) {
-                        refreshStudents(null);
-                    }
-                }
-            }
-        }.execute();
-    }
-
-    private static String databaseErrorMessage(Throwable cause, String failureMessage) {
-        if (cause instanceof SQLException exception) {
-            return switch (exception.getErrorCode()) {
-                // MySQL duplicate key, restricted parent deletion, and value too long.
-                case 1062 -> "A student with that ID already exists.";
-                case 1451 -> "This student has borrowing history and cannot be deleted.";
-                case 1406 -> "One or more fields are too long. Shorten the values and try again.";
-                default -> failureMessage;
-            };
-        }
-        return failureMessage;
-    }
-
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Students", JOptionPane.ERROR_MESSAGE);
-    }
-
-    private void updateControls() {
-        boolean selected = studentsTable.getSelectedRow() >= 0;
-        studentIdField.setEditable(!selected);
-        studentIdField.setEnabled(!busy);
-        firstNameField.setEnabled(!busy);
-        lastNameField.setEnabled(!busy);
-        courseComboBox.setEnabled(!busy);
-        contactNumberField.setEnabled(!busy);
-        studentsTable.setEnabled(!busy);
-        searchField.setEnabled(!busy);
-        searchButton.setEnabled(!busy);
-        refreshButton.setEnabled(!busy);
-        clearButton.setEnabled(!busy);
-        addButton.setEnabled(!busy && !selected);
-        updateButton.setEnabled(!busy && selected);
-        deleteButton.setEnabled(!busy && selected);
     }
 
     /**

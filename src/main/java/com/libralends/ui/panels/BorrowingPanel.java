@@ -1,26 +1,17 @@
 package com.libralends.ui.panels;
 
 import com.libralends.model.BookCopy;
-import com.libralends.model.BorrowingRecord;
 import com.libralends.model.Student;
-import com.libralends.model.enums.BorrowingStatus;
-import com.libralends.model.enums.ReturnCondition;
-import com.libralends.service.BorrowingService;
 import com.libralends.ui.UiStyle;
 
 import java.awt.Component;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
 import javax.swing.JList;
-import javax.swing.RowFilter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
@@ -30,25 +21,12 @@ public class BorrowingPanel extends javax.swing.JPanel {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final DateTimeFormatter TABLE_DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
 
-    private final BorrowingService service = new BorrowingService();
-    private final DefaultTableModel recordsModel;
-    private final TableRowSorter<DefaultTableModel> rowSorter;
-    private List<Student> students = List.of();
-    private List<BookCopy> availableCopies = List.of();
-    private List<BorrowingRecord> records = List.of();
-    private Set<Integer> overdueIds = Set.of();
-    private BorrowersCardPanel card;
-    private BorrowingRecord selectedRecord;
-    private boolean busy;
-    private boolean dataCurrent;
-
     public BorrowingPanel() {
         initComponents();
         UiStyle.buttonContrast(saveBorrowButton, completeBorrowingButton, clearButton, searchButton, refreshButton);
         UiStyle.readOnlyAppearance(notesArea);
-        recordsModel = (DefaultTableModel) borrowingTable.getModel();
-        rowSorter = new TableRowSorter<>(recordsModel);
-        BorrowersCardPanel.configureTable(borrowingTable, recordsScrollPane, rowSorter,
+        BorrowersCardPanel.configureTable(borrowingTable, recordsScrollPane,
+                new TableRowSorter<>((DefaultTableModel) borrowingTable.getModel()),
                 65, 91, 54, 100, 73, 69, 72, 94, 145);
         borrowingTable.setDefaultRenderer(LocalDateTime.class, new DefaultTableCellRenderer() {
             @Override
@@ -58,35 +36,22 @@ public class BorrowingPanel extends javax.swing.JPanel {
                 setToolTipText(date == null ? null : DATE_FORMAT.format(date));
             }
         });
-        borrowingTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!busy && !event.getValueIsAdjusting()) {
-                showSelectedRecord();
-            }
-        });
 
         studentIdComboBox.setRenderer(optionRenderer(Student::getStudentId, "Select student"));
         copyIdComboBox.setRenderer(optionRenderer(BookCopy::getCopyId, "Select available copy"));
         outcomeComboBox.setModel(new DefaultComboBoxModel<>(TransactionOutcome.values()));
+        outcomeComboBox.setSelectedItem(null);
         outcomeComboBox.setRenderer(optionRenderer(TransactionOutcome::toString, "Select outcome"));
         filterComboBox.setModel(new DefaultComboBoxModel<>(RecordFilter.values()));
 
-        studentIdComboBox.addActionListener(event -> updateBorrowDetails());
-        copyIdComboBox.addActionListener(event -> updateBorrowDetails());
-        outcomeComboBox.addActionListener(event -> updateControls());
-        saveBorrowButton.addActionListener(event -> saveBorrow());
-        completeBorrowingButton.addActionListener(event -> completeBorrowing());
-        clearButton.addActionListener(event -> {
-            if (selectedRecord == null) {
-                showRecord(null);
-            } else {
-                borrowingTable.clearSelection();
-            }
-        });
-        searchButton.addActionListener(event -> applyFilters());
-        searchField.addActionListener(event -> applyFilters());
-        filterComboBox.addActionListener(event -> applyFilters());
-        refreshButton.addActionListener(event -> card.refresh());
-        showRecord(null);
+        saveBorrowButton.setEnabled(false);
+        completeBorrowingButton.setEnabled(false);
+        searchButton.setEnabled(false);
+        refreshButton.setEnabled(false);
+        studentIdComboBox.setEnabled(false);
+        copyIdComboBox.setEnabled(false);
+        outcomeComboBox.setEnabled(false);
+        clearButton.addActionListener(event -> notesArea.setText(""));
     }
 
     private enum RecordFilter {
@@ -98,16 +63,6 @@ public class BorrowingPanel extends javax.swing.JPanel {
             this.label = label;
         }
 
-        boolean matches(BorrowingRecord record, boolean overdue) {
-            return switch (this) {
-                case ALL -> true;
-                case ACTIVE -> isActive(record);
-                case OVERDUE -> overdue;
-                case RETURNED -> record.getBorrowingStatus() == BorrowingStatus.RETURNED;
-                case LOST -> record.getBorrowingStatus() == BorrowingStatus.LOST;
-            };
-        }
-
         @Override
         public String toString() {
             return label;
@@ -115,218 +70,18 @@ public class BorrowingPanel extends javax.swing.JPanel {
     }
 
     private enum TransactionOutcome {
-        GOOD("Returned in good condition", "Record a good-condition return",
-                "The copy will be available if it is borrowable."),
-        DAMAGED("Returned damaged", "Record a damaged return",
-                "The copy will be unavailable and a damage obligation will be pending."),
-        LOST("Reported lost", "Report the copy lost",
-                "The copy will be unavailable and a loss obligation will be pending.");
+        GOOD("Returned in good condition"), DAMAGED("Returned damaged"), LOST("Reported lost");
 
         private final String label;
-        private final String confirmation;
-        private final String consequence;
 
-        TransactionOutcome(String label, String confirmation, String consequence) {
+        TransactionOutcome(String label) {
             this.label = label;
-            this.confirmation = confirmation;
-            this.consequence = consequence;
-        }
-
-        static TransactionOutcome recorded(BorrowingRecord record) {
-            return switch (record.getBorrowingStatus()) {
-                case ACTIVE -> null;
-                case RETURNED -> record.getReturnCondition() == ReturnCondition.GOOD ? GOOD : DAMAGED;
-                case LOST -> LOST;
-            };
         }
 
         @Override
         public String toString() {
             return label;
         }
-    }
-
-    void setCard(BorrowersCardPanel card) {
-        this.card = card;
-        updateControls();
-    }
-
-    void setAvailability(boolean busy, boolean dataCurrent) {
-        this.busy = busy;
-        this.dataCurrent = dataCurrent;
-        updateControls();
-    }
-
-    Integer selectedId() {
-        return selectedRecord == null ? null : selectedRecord.getBorrowId();
-    }
-
-    void showRecords(List<Student> students, List<BookCopy> availableCopies,
-                     List<BorrowingRecord> records, Set<Integer> overdueIds, Integer borrowId) {
-        borrowingTable.clearSelection();
-        recordsModel.setRowCount(0);
-        this.students = students;
-        this.availableCopies = availableCopies;
-        this.records = records;
-        this.overdueIds = overdueIds;
-        int selectedModelRow = -1;
-        for (BorrowingRecord record : records) {
-            BookCopy copy = record.getBookCopy();
-            TransactionOutcome outcome = TransactionOutcome.recorded(record);
-            if (record.getBorrowId().equals(borrowId)) {
-                selectedModelRow = recordsModel.getRowCount();
-            }
-            recordsModel.addRow(new Object[] {
-                record.getBorrowId(), record.getStudent().getFullName(), copy.getCopyId(), copy.getBook().getTitle(),
-                record.getBorrowDate(), record.getDueDate(), record.getReturnDate(),
-                borrowingStatus(record), outcome == null ? "" : outcome.toString()
-            });
-        }
-        BorrowersCardPanel.selectModelRow(borrowingTable, selectedModelRow);
-        showRecord(recordAtSelection());
-    }
-
-    private BorrowingRecord recordAtSelection() {
-        int row = borrowingTable.getSelectedRow();
-        return row < 0 ? null : records.get(borrowingTable.convertRowIndexToModel(row));
-    }
-
-    private void showSelectedRecord() {
-        BorrowingRecord record = recordAtSelection();
-        if (record != selectedRecord) {
-            showRecord(record);
-        }
-    }
-
-    private void applyFilters() {
-        String query = searchField.getText().strip().toLowerCase(Locale.ROOT);
-        RecordFilter filter = (RecordFilter) filterComboBox.getSelectedItem();
-        Predicate<BorrowingRecord> matches = record ->
-                filter.matches(record, isOverdue(record)) && BorrowersCardPanel.matchesSearch(record, query);
-        if (selectedRecord != null && !matches.test(selectedRecord)) {
-            borrowingTable.clearSelection();
-        }
-        rowSorter.setRowFilter(new RowFilter<>() {
-            @Override
-            public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                return matches.test(records.get(entry.getIdentifier()));
-            }
-        });
-    }
-
-    private void showRecord(BorrowingRecord record) {
-        selectedRecord = record;
-        notesArea.setText("");
-        savedNotesArea.setText(record == null ? null : record.getLibrarianNotes());
-        savedNotesArea.setCaretPosition(0);
-        if (record == null) {
-            showOptions(studentIdComboBox, students.toArray(Student[]::new));
-            showOptions(copyIdComboBox, availableCopies.toArray(BookCopy[]::new));
-            borrowIdField.setText("Auto-generated");
-            borrowDateField.setText("Automatic");
-            dueDateField.setText("Automatic");
-            returnDateField.setText("—");
-            outcomeComboBox.setSelectedItem(null);
-            borrowingStatusField.setText("");
-        } else {
-            studentIdComboBox.setModel(new DefaultComboBoxModel<>(new Student[] {record.getStudent()}));
-            copyIdComboBox.setModel(new DefaultComboBoxModel<>(new BookCopy[] {record.getBookCopy()}));
-            borrowIdField.setText(record.getBorrowId().toString());
-            borrowDateField.setText(DATE_FORMAT.format(record.getBorrowDate()));
-            dueDateField.setText(DATE_FORMAT.format(record.getDueDate()));
-            returnDateField.setText(record.getReturnDate() == null ? "—" : DATE_FORMAT.format(record.getReturnDate()));
-            outcomeComboBox.setSelectedItem(TransactionOutcome.recorded(record));
-            borrowingStatusField.setText(borrowingStatus(record));
-        }
-        updateBorrowDetails();
-    }
-
-    private static <T> void showOptions(JComboBox<T> comboBox, T[] options) {
-        DefaultComboBoxModel<T> model = new DefaultComboBoxModel<>(options);
-        model.setSelectedItem(null);
-        comboBox.setModel(model);
-    }
-
-    private void updateBorrowDetails() {
-        Student student = (Student) studentIdComboBox.getSelectedItem();
-        BookCopy copy = (BookCopy) copyIdComboBox.getSelectedItem();
-        studentNameField.setText(student == null ? "" : student.getFullName());
-        bookTitleField.setText(copy == null ? "" : copy.getBook().getTitle());
-        studentNameField.setCaretPosition(0);
-        bookTitleField.setCaretPosition(0);
-        updateControls();
-    }
-
-    private void saveBorrow() {
-        if (!saveBorrowButton.isEnabled()) {
-            return;
-        }
-        Student student = (Student) studentIdComboBox.getSelectedItem();
-        BookCopy copy = (BookCopy) copyIdComboBox.getSelectedItem();
-        String notes = notesArea.getText();
-        card.runTransaction(this, () -> service.borrowBook(student.getStudentId(), copy.getCopyId(), notes).getBorrowId(),
-                "Borrowing saved.", "Could not save the borrowing.");
-    }
-
-    private void completeBorrowing() {
-        if (!completeBorrowingButton.isEnabled()) {
-            return;
-        }
-        int borrowId = selectedRecord.getBorrowId();
-        String copyId = selectedRecord.getBookCopy().getCopyId();
-        TransactionOutcome outcome = (TransactionOutcome) outcomeComboBox.getSelectedItem();
-        String notes = notesArea.getText();
-        String message = outcome.confirmation + " for borrowing " + borrowId + " (copy " + copyId + ")?\n"
-                + outcome.consequence;
-        if (BorrowersCardPanel.confirm(this, "Complete Borrowing", message)) {
-            card.runTransaction(this, () -> {
-                switch (outcome) {
-                    case GOOD -> service.returnBook(borrowId, ReturnCondition.GOOD, notes);
-                    case DAMAGED -> service.returnBook(borrowId, ReturnCondition.DAMAGED, notes);
-                    case LOST -> service.markAsLost(borrowId, notes);
-                }
-                return borrowId;
-            }, outcome + ".", "Could not complete the borrowing.");
-        }
-    }
-
-    private void updateControls() {
-        boolean ready = !busy && dataCurrent;
-        boolean selected = selectedRecord != null;
-        boolean active = isActive(selectedRecord);
-        boolean canBorrow = ready && !selected;
-        var outcome = (TransactionOutcome) outcomeComboBox.getSelectedItem();
-        studentIdComboBox.setEnabled(canBorrow && studentIdComboBox.getItemCount() > 0);
-        copyIdComboBox.setEnabled(canBorrow && copyIdComboBox.getItemCount() > 0);
-        copyIdComboBox.setToolTipText(!selected && dataCurrent && availableCopies.isEmpty()
-                ? "No copies are currently available to borrow." : null);
-        outcomeComboBox.setEnabled(ready && active);
-        saveBorrowButton.setEnabled(canBorrow
-                && studentIdComboBox.getSelectedItem() != null && copyIdComboBox.getSelectedItem() != null);
-        completeBorrowingButton.setEnabled(ready && active && outcome != null);
-        notesArea.setEditable(saveBorrowButton.isEnabled() || completeBorrowingButton.isEnabled());
-        String outcomeMessage = outcome == null ? "Select an outcome to complete this borrowing." : outcome.consequence;
-        outcomeMessageLabel.setText(active ? "<html>" + outcomeMessage + "</html>" : "");
-        outcomeMessageLabel.setOpaque(active);
-        clearButton.setEnabled(!busy);
-        searchField.setEnabled(!busy);
-        filterComboBox.setEnabled(!busy);
-        searchButton.setEnabled(!busy);
-        refreshButton.setEnabled(!busy && card != null);
-        borrowingTable.setEnabled(!busy);
-        borrowingTable.getTableHeader().setEnabled(!busy);
-    }
-
-    private boolean isOverdue(BorrowingRecord record) {
-        return isActive(record) && overdueIds.contains(record.getBorrowId());
-    }
-
-    private String borrowingStatus(BorrowingRecord record) {
-        return isOverdue(record) ? "Overdue" : BorrowersCardPanel.statusName(record.getBorrowingStatus());
-    }
-
-    private static boolean isActive(BorrowingRecord record) {
-        return record != null && record.getBorrowingStatus() == BorrowingStatus.ACTIVE;
     }
 
     private static <T> DefaultListCellRenderer optionRenderer(Function<T, String> label, String emptyText) {

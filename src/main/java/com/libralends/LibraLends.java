@@ -1,9 +1,11 @@
 
 package com.libralends;
 
+import com.libralends.ui.MainFrame;
+
 public class LibraLends {
 
     public static void main(String[] args) {
-        System.out.println("Hello World!");
+        MainFrame.main(args);
     }
 }

@@ -1,37 +1,34 @@
-# LibraLends
+# LibraLends Design Milestone
 
-LibraLends is a desktop app in development for school librarians. The goal is to give them one place to manage student records, keep track of books and authors, and see which books are out on loan.
+The `demo/design-milestone` branch is an academic presentation snapshot of LibraLends, a school library lending system developed for TESDA Java Programming NC III. It demonstrates the finalized Swing interface, MySQL database design and connectivity, and planned Java class structure.
 
-The project is built by seven trainees as part of TESDA Java Programming NC III.
+## Run the interface
 
-## What we're building
+Use JDK 21 or later and Maven. From the project directory, run:
 
-- A dashboard for library activity at a glance
-- Student records and clearance status
-- A catalog of books and authors
-- A borrower's card for loans, due dates, and returns
-- Summary reports for availability, overdue books, and clearance holds
+```sh
+mvn clean compile
+java -cp target/classes com.libralends.ui.MainFrame
+```
 
-The Java project and a shared database connection helper are in place. The app currently prints a greeting when you run it. The library screens and MySQL integration are planned.
+You can also open the Maven project in NetBeans and choose **Run Project**. Open the paired `.java` and `.form` views in the GUI Builder to present the layouts.
 
-## How the project is organized
+The Dashboard, Students, Books & Authors, Borrower's Card, and Summary Reports are available from the sidebar. The catalog, borrower's card, and reports retain their nested tabs. Tables are empty and dashes mark unavailable data. Form inputs and selectors show the layout and available choices. Record actions, search, refresh, borrowing transactions, obligation resolution, and report queries are disabled. The Dashboard's circulation shortcuts open the Borrower's Card.
 
-LibraLends uses Java and Maven, with Swing planned for the desktop screens and MySQL for storing library records. The code lives under `src/main/java/com/libralends` and is organized around four roles:
+## Demonstrate database connectivity
 
-| Package | What goes there |
-| --- | --- |
-| `ui` | The screens librarians interact with |
-| `model` | Java objects for records such as books and students |
-| `dao` | Code that looks up and saves library records |
-| `database` | The shared helper for opening database connections |
+The Swing prototype starts without MySQL. For the separate JDBC demonstration, use a running MySQL instance with [the project schema](database/schema.sql) installed. Copy `database.properties.example` to `database.properties` in the project directory and set the JDBC URL and credentials for that instance. Then run:
 
-## Getting started
+```sh
+mvn compile org.codehaus.mojo:exec-maven-plugin:3.6.3:exec \
+  -Dexec.executable=java \
+  "-Dexec.args=-classpath %classpath com.libralends.database.DatabaseConnectionTest"
+```
 
-Open the repository as a Maven project in NetBeans or IntelliJ IDEA. Use JDK 27 for the project and Maven, then run the `LibraLends` class from your IDE. You can also run `mvn verify` from the project folder to check the build. The current project runs without a MySQL server.
+The check opens and closes a connection and prints the connected database name. `DatabaseConfig` and `DatabaseConnection` contain the retained JDBC implementation.
 
-## Project docs
+## Java structure and design references
 
-- [Project requirements](docs/PRD.md)
-- [Screen mockups](docs/mockups)
-- [Database design](docs/design/erd.png)
-- [Architecture](docs/ARCHITECTURE.md) and [developer guide](docs/DEVELOPER_GUIDE.md)
+- `ui` contains the Swing layouts, CardLayout navigation, and shared styling.
+- `model` contains the domain classes, relationships, constructors, accessors, and enums. The snapshot excludes DAO and service implementations, their integration tests, and model tests for removed runtime behavior. Basic model tests run with `mvn test`.
+- The [requirements and business rules](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [developer guide](docs/DEVELOPER_GUIDE.md), [screen mockups](docs/mockups), and [database ERD](docs/design/erd.png) describe the full system design.

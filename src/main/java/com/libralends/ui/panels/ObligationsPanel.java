@@ -1,187 +1,46 @@
 package com.libralends.ui.panels;
 
-import com.libralends.model.BookCopy;
-import com.libralends.model.BorrowingRecord;
 import com.libralends.model.Student;
-import com.libralends.model.enums.BorrowingStatus;
-import com.libralends.model.enums.ObligationStatus;
-import com.libralends.service.BorrowingService;
 import com.libralends.ui.UiStyle;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.function.Predicate;
 import javax.swing.DefaultComboBoxModel;
-import javax.swing.RowFilter;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class ObligationsPanel extends javax.swing.JPanel {
 
-    private final BorrowingService service = new BorrowingService();
-    private final DefaultTableModel recordsModel;
-    private final TableRowSorter<DefaultTableModel> rowSorter;
-    private List<BorrowingRecord> records = List.of();
-    private BorrowersCardPanel card;
-    private BorrowingRecord selectedRecord;
-    private boolean busy;
-    private boolean dataCurrent;
-
     public ObligationsPanel() {
         initComponents();
         UiStyle.buttonContrast(resolveObligationButton, clearButton, searchButton, refreshButton);
         UiStyle.readOnlyAppearance(notesArea);
-        recordsModel = (DefaultTableModel) obligationsTable.getModel();
-        rowSorter = new TableRowSorter<>(recordsModel);
-        BorrowersCardPanel.configureTable(obligationsTable, recordsScrollPane, rowSorter,
+        BorrowersCardPanel.configureTable(obligationsTable, recordsScrollPane,
+                new TableRowSorter<>((DefaultTableModel) obligationsTable.getModel()),
                 65, 90, 105, 70, 120, 110, 110);
-        obligationsTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!busy && !event.getValueIsAdjusting()) {
-                BorrowingRecord record = recordAtSelection();
-                if (record != selectedRecord) {
-                    showRecord(record);
-                }
-            }
-        });
 
         filterComboBox.setModel(new DefaultComboBoxModel<>(StatusFilter.values()));
-        filterComboBox.addActionListener(event -> applyFilters());
-        searchField.addActionListener(event -> applyFilters());
-        searchButton.addActionListener(event -> applyFilters());
-        refreshButton.addActionListener(event -> card.refresh());
-        resolveObligationButton.addActionListener(event -> resolveObligation());
-        clearButton.addActionListener(event -> obligationsTable.clearSelection());
-        applyFilters();
-        showRecord(null);
+        notesArea.setEditable(false);
+        resolveObligationButton.setEnabled(false);
+        searchButton.setEnabled(false);
+        refreshButton.setEnabled(false);
+        clearButton.addActionListener(event -> {
+            searchField.setText("");
+            filterComboBox.setSelectedItem(StatusFilter.PENDING);
+        });
     }
 
     private enum StatusFilter {
-        PENDING(ObligationStatus.PENDING), RESOLVED(ObligationStatus.RESOLVED), ALL(null);
+        PENDING("Pending"), RESOLVED("Resolved"), ALL("All");
 
-        private final ObligationStatus status;
+        private final String label;
 
-        StatusFilter(ObligationStatus status) {
-            this.status = status;
-        }
-
-        boolean matches(BorrowingRecord record) {
-            return status == null || status == record.getObligationStatus();
+        StatusFilter(String label) {
+            this.label = label;
         }
 
         @Override
         public String toString() {
-            return status == null ? "All" : BorrowersCardPanel.statusName(status);
+            return label;
         }
-    }
-
-    void setCard(BorrowersCardPanel card) {
-        this.card = card;
-        updateControls();
-    }
-
-    void setAvailability(boolean busy, boolean dataCurrent) {
-        this.busy = busy;
-        this.dataCurrent = dataCurrent;
-        updateControls();
-    }
-
-    Integer selectedId() {
-        return selectedRecord == null ? null : selectedRecord.getBorrowId();
-    }
-
-    void showRecords(List<BorrowingRecord> records, Integer borrowId) {
-        obligationsTable.clearSelection();
-        recordsModel.setRowCount(0);
-        this.records = records;
-        int selectedModelRow = -1;
-        for (BorrowingRecord record : records) {
-            Student student = record.getStudent();
-            BookCopy copy = record.getBookCopy();
-            if (record.getBorrowId().equals(borrowId)) {
-                selectedModelRow = recordsModel.getRowCount();
-            }
-            recordsModel.addRow(new Object[] {
-                record.getBorrowId(), student.getStudentId(), student.getFullName(), copy.getCopyId(),
-                copy.getBook().getTitle(), obligationReason(record), BorrowersCardPanel.statusName(record.getObligationStatus())
-            });
-        }
-        BorrowersCardPanel.selectModelRow(obligationsTable, selectedModelRow);
-        showRecord(recordAtSelection());
-    }
-
-    private BorrowingRecord recordAtSelection() {
-        int row = obligationsTable.getSelectedRow();
-        return row < 0 ? null : records.get(obligationsTable.convertRowIndexToModel(row));
-    }
-
-    private void applyFilters() {
-        String query = searchField.getText().strip().toLowerCase(Locale.ROOT);
-        StatusFilter filter = (StatusFilter) filterComboBox.getSelectedItem();
-        Predicate<BorrowingRecord> matches = record ->
-                filter.matches(record) && BorrowersCardPanel.matchesSearch(record, query);
-        if (selectedRecord != null && !matches.test(selectedRecord)) {
-            obligationsTable.clearSelection();
-        }
-        rowSorter.setRowFilter(new RowFilter<>() {
-            @Override
-            public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                return matches.test(records.get(entry.getIdentifier()));
-            }
-        });
-    }
-
-    private void showRecord(BorrowingRecord record) {
-        selectedRecord = record;
-        Student student = record == null ? null : record.getStudent();
-        BookCopy copy = record == null ? null : record.getBookCopy();
-        borrowIdField.setText(record == null ? "" : record.getBorrowId().toString());
-        studentIdField.setText(student == null ? "" : student.getStudentId());
-        studentNameField.setText(student == null ? "" : student.getFullName());
-        copyIdField.setText(copy == null ? "" : copy.getCopyId());
-        bookTitleField.setText(copy == null ? "" : copy.getBook().getTitle());
-        bookTitleField.setCaretPosition(0);
-        reasonField.setText(record == null ? "" : obligationReason(record));
-        statusField.setText(record == null ? "" : BorrowersCardPanel.statusName(record.getObligationStatus()));
-        savedNotesArea.setText(record == null ? null : record.getLibrarianNotes());
-        savedNotesArea.setCaretPosition(0);
-        notesArea.setText("");
-        updateControls();
-    }
-
-    private static String obligationReason(BorrowingRecord record) {
-        // These rows are limited to lost copies and damaged returns by the DAO.
-        return record.getBorrowingStatus() == BorrowingStatus.LOST ? "Lost book" : "Damaged return";
-    }
-
-    private void resolveObligation() {
-        if (!resolveObligationButton.isEnabled()) {
-            return;
-        }
-        int borrowId = selectedRecord.getBorrowId();
-        String copyId = selectedRecord.getBookCopy().getCopyId();
-        String notes = notesArea.getText();
-        String message = "Resolve the pending obligation for borrowing " + borrowId + " (copy " + copyId + ")?\n"
-                + "The copy will keep its current inventory condition.";
-        if (BorrowersCardPanel.confirm(this, "Resolve Obligation", message)) {
-            card.runTransaction(this, () -> {
-                service.resolveObligation(borrowId, notes);
-                return borrowId;
-            }, "Obligation resolved.", "Could not resolve the obligation.");
-        }
-    }
-
-    private void updateControls() {
-        boolean canResolve = !busy && dataCurrent && selectedRecord != null
-                && selectedRecord.getObligationStatus() == ObligationStatus.PENDING;
-        resolveObligationButton.setEnabled(canResolve);
-        notesArea.setEditable(canResolve);
-        clearButton.setEnabled(!busy);
-        searchField.setEnabled(!busy);
-        filterComboBox.setEnabled(!busy);
-        searchButton.setEnabled(!busy);
-        refreshButton.setEnabled(!busy && card != null);
-        obligationsTable.setEnabled(!busy);
-        obligationsTable.getTableHeader().setEnabled(!busy);
     }
 
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents

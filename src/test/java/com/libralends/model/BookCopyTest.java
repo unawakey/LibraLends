@@ -56,48 +56,4 @@ class BookCopyTest {
 
         assertEquals(PhysicalCondition.LOST, bookCopy.getPhysicalCondition());
     }
-
-    @Test
-    void invalidCopyIdsAreRejected() {
-        assertThrows(NullPointerException.class, () -> new BookCopy(null, book));
-        assertThrows(IllegalArgumentException.class, () -> new BookCopy(" \t", book));
-    }
-
-    @Test
-    void nullBookIsRejected() {
-        assertThrows(NullPointerException.class, () -> new BookCopy("C001", null));
-    }
-
-    @Test
-    void nullEnumValuesAreRejectedDuringConstruction() {
-        assertThrows(NullPointerException.class, () ->
-                new BookCopy("C001", book, null, PhysicalCondition.GOOD));
-        assertThrows(NullPointerException.class, () ->
-                new BookCopy("C001", book, CirculationPolicy.BORROWABLE, null));
-    }
-
-    @Test
-    void nullEnumUpdatesPreserveExistingValues() {
-        assertThrows(NullPointerException.class, () -> bookCopy.setCirculationPolicy(null));
-        assertThrows(NullPointerException.class, () -> bookCopy.setPhysicalCondition(null));
-
-        assertEquals(CirculationPolicy.BORROWABLE, bookCopy.getCirculationPolicy());
-        assertEquals(PhysicalCondition.GOOD, bookCopy.getPhysicalCondition());
-    }
-
-    @Test
-    void bookCopiesWithSameIdAreEqual() {
-        BookCopy other = new BookCopy("C001", book, CirculationPolicy.REFERENCE_ONLY, PhysicalCondition.DAMAGED);
-
-        assertEquals(bookCopy, other);
-        assertEquals(other, bookCopy);
-        assertEquals(bookCopy.hashCode(), other.hashCode());
-    }
-
-    @Test
-    void bookCopiesWithDifferentIdsAreNotEqual() {
-        BookCopy other = new BookCopy("C002", book);
-
-        assertNotEquals(bookCopy, other);
-    }
 }

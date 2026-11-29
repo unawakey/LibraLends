@@ -29,6 +29,7 @@ public class MainFrame extends javax.swing.JFrame {
      */
     public MainFrame() {
         initComponents();
+        setTitle(getTitle() + " (Design Milestone)");
         navigation = Map.of("dashboard", dashboardButton, "students", studentsButton,
                 "books", booksAndAuthorsButton, "borrowing", borrowersCardButton, "reports", reportsButton);
         UiStyle.navigationButtons(navigation.values());

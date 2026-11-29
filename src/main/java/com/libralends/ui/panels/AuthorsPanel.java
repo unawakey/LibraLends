@@ -4,254 +4,39 @@
  */
 package com.libralends.ui.panels;
 
-import com.libralends.dao.AuthorDao;
 import com.libralends.model.Author;
 import com.libralends.ui.UiStyle;
-import java.awt.event.HierarchyEvent;
-import java.beans.Beans;
-import java.sql.SQLException;
-import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import java.util.regex.Pattern;
-import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
-import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class AuthorsPanel extends javax.swing.JPanel {
 
-    private final AuthorDao authorDao = new AuthorDao();
-    private final DefaultTableModel authorTableModel;
-    private final TableRowSorter<DefaultTableModel> rowSorter;
-    private List<Author> authors = List.of();
-    private boolean busy;
-    private boolean refreshRequested;
-
     public AuthorsPanel() {
         initComponents();
         UiStyle.buttonContrast(saveButton, updateButton, deleteButton, clearButton, searchButton, refreshButton);
         UiStyle.readOnlyAppearance(authorIdField);
-        authorTableModel = (DefaultTableModel) authorsTable.getModel();
-        rowSorter = new TableRowSorter<>(authorTableModel);
-        authorsTable.setRowSorter(rowSorter);
+        authorsTable.setRowSorter(new TableRowSorter<>((DefaultTableModel) authorsTable.getModel()));
         authorsTable.getColumnModel().getColumn(0).setPreferredWidth(86);
         authorsTable.getColumnModel().getColumn(1).setPreferredWidth(132);
         UiStyle.table(authorsTable, authorsScrollPane);
         authorsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        authorsTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) {
-                showSelectedAuthor();
-            }
-        });
 
         authorIdLabel.setLabelFor(authorIdField);
         firstNameLabel.setLabelFor(firstNameField);
         lastNameLabel.setLabelFor(lastNameField);
         searchField.getAccessibleContext().setAccessibleName(searchField.getToolTipText());
 
-        saveButton.addActionListener(event -> saveAuthor(false));
-        updateButton.addActionListener(event -> saveAuthor(true));
-        deleteButton.addActionListener(event -> deleteAuthor());
-        clearButton.addActionListener(event -> clearForm());
-        searchButton.addActionListener(event -> searchAuthors());
-        searchField.addActionListener(event -> searchAuthors());
-        refreshButton.addActionListener(event -> {
-            searchField.setText("");
-            searchAuthors();
-            refreshAuthors(null);
+        saveButton.setEnabled(false);
+        updateButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+        searchButton.setEnabled(false);
+        refreshButton.setEnabled(false);
+        clearButton.addActionListener(event -> {
+            authorIdField.setText("");
+            firstNameField.setText("");
+            lastNameField.setText("");
         });
-        addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
-                    && isShowing() && !Beans.isDesignTime()) {
-                refreshAuthors(null);
-            }
-        });
-        updateControls();
-    }
-
-    private void refreshAuthors(String successMessage) {
-        if (busy) {
-            refreshRequested = true;
-            return;
-        }
-        refreshRequested = false;
-        String failureMessage = "Could not load authors. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
-        }
-        runDatabaseTask(authorDao::findAll, loadedAuthors -> {
-            showAuthors(loadedAuthors);
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Authors", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
-    }
-
-    private void showAuthors(List<Author> loadedAuthors) {
-        clearForm();
-        authorTableModel.setRowCount(0);
-        authors = loadedAuthors;
-        for (Author author : authors) {
-            authorTableModel.addRow(new Object[] {author.getAuthorId(), author.getFullName()});
-        }
-    }
-
-    private void searchAuthors() {
-        String query = searchField.getText().strip();
-        rowSorter.setRowFilter(query.isEmpty() ? null
-                : RowFilter.regexFilter("(?iu)" + Pattern.quote(query), 0, 1));
-    }
-
-    private Author selectedAuthor() {
-        int viewRow = authorsTable.getSelectedRow();
-        return viewRow < 0 ? null : authors.get(authorsTable.convertRowIndexToModel(viewRow));
-    }
-
-    private void showSelectedAuthor() {
-        Author author = selectedAuthor();
-        authorIdField.setText(author == null ? "" : author.getAuthorId());
-        firstNameField.setText(author == null ? "" : author.getFirstName());
-        lastNameField.setText(author == null ? "" : author.getLastName());
-        updateControls();
-    }
-
-    private void clearForm() {
-        authorsTable.clearSelection();
-        showSelectedAuthor();
-    }
-
-    private void saveAuthor(boolean updating) {
-        Author selected = selectedAuthor();
-        if (busy || updating != (selected != null)) {
-            return;
-        }
-
-        String authorId = updating ? selected.getAuthorId() : authorIdField.getText().strip();
-        String firstName = firstNameField.getText().strip();
-        String lastName = lastNameField.getText().strip();
-        if (authorId.isBlank() || firstName.isBlank() || lastName.isBlank()) {
-            showError("Enter an author ID, first name, and last name.");
-            return;
-        }
-        if (authorId.codePointCount(0, authorId.length()) > 20) {
-            showError("Author ID must be 20 characters or fewer.");
-            return;
-        }
-        if (firstName.codePointCount(0, firstName.length()) > 50
-                || lastName.codePointCount(0, lastName.length()) > 50) {
-            showError("First and last names must each be 50 characters or fewer.");
-            return;
-        }
-
-        Author author = new Author(authorId, firstName, lastName);
-        changeAuthor(() -> updating ? authorDao.update(author) : authorDao.create(author),
-                updating ? "Author updated." : "Author saved.",
-                updating ? "Could not update the author." : "Could not save the author.");
-    }
-
-    private void deleteAuthor() {
-        Author author = selectedAuthor();
-        if (busy || author == null) {
-            return;
-        }
-
-        busy = true;
-        updateControls();
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Delete " + author.getFullName() + " (" + author.getAuthorId() + ")?",
-                "Delete Author", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        busy = false;
-        if (choice == JOptionPane.YES_OPTION) {
-            changeAuthor(() -> authorDao.delete(author.getAuthorId()),
-                    "Author deleted.", "Could not delete the author.");
-        } else {
-            updateControls();
-            refreshIfRequested();
-        }
-    }
-
-    private void changeAuthor(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                showAuthors(List.of());
-                refreshAuthors(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the author still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
-        busy = true;
-        updateControls();
-        new SwingWorker<T, Void>() {
-            @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showError(failureMessage);
-                    busy = false;
-                } catch (ExecutionException exception) {
-                    showError(databaseErrorMessage(exception.getCause(), failureMessage));
-                    busy = false;
-                } finally {
-                    updateControls();
-                    refreshIfRequested();
-                }
-            }
-        }.execute();
-    }
-
-    private void refreshIfRequested() {
-        if (!busy && refreshRequested && isShowing()) {
-            refreshAuthors(null);
-        }
-    }
-
-    private static String databaseErrorMessage(Throwable cause, String failureMessage) {
-        if (cause instanceof SQLException exception) {
-            return switch (exception.getErrorCode()) {
-                // MySQL duplicate key, restricted parent deletion, and value too long.
-                case 1062 -> "An author with that ID already exists.";
-                case 1451 -> "This author is associated with existing books and cannot be deleted.";
-                case 1406 -> "One or more fields are too long. Shorten the values and try again.";
-                default -> failureMessage;
-            };
-        }
-        return failureMessage;
-    }
-
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Authors", JOptionPane.ERROR_MESSAGE);
-    }
-
-    private void updateControls() {
-        boolean selected = authorsTable.getSelectedRow() >= 0;
-        authorIdField.setEditable(!selected);
-        authorIdField.setEnabled(!busy);
-        firstNameField.setEnabled(!busy);
-        lastNameField.setEnabled(!busy);
-        authorsTable.setEnabled(!busy);
-        searchField.setEnabled(!busy);
-        searchButton.setEnabled(!busy);
-        refreshButton.setEnabled(!busy);
-        clearButton.setEnabled(!busy);
-        saveButton.setEnabled(!busy && !selected);
-        updateButton.setEnabled(!busy && selected);
-        deleteButton.setEnabled(!busy && selected);
     }
 
     /**

@@ -4,17 +4,8 @@
  */
 package com.libralends.ui.panels;
 
-import com.libralends.dao.ReportDao;
-import com.libralends.dao.ReportDao.SummaryReports;
 import com.libralends.ui.UiStyle;
-import java.awt.event.HierarchyEvent;
-import java.sql.SQLException;
-import java.time.format.DateTimeFormatter;
-import java.util.concurrent.ExecutionException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import javax.swing.JTable;
-import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -22,13 +13,6 @@ import javax.swing.table.DefaultTableModel;
  * @author k
  */
 public class ReportsPanel extends javax.swing.JPanel {
-
-    private static final Logger LOGGER = Logger.getLogger(ReportsPanel.class.getName());
-    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
-    private boolean loading;
-    private boolean refreshPending;
-    private boolean reportsLoaded;
 
     /**
      * Creates new form ReportsPanel
@@ -44,113 +28,14 @@ public class ReportsPanel extends javax.swing.JPanel {
         UiStyle.table(activeBorrowingsTable, activeBorrowingsScrollPane);
         UiStyle.table(bookAvailabilityTable, bookAvailabilityScrollPane);
         UiStyle.table(clearanceTable, clearanceScrollPane);
-        refreshButton.addActionListener(event -> refreshReports());
-        reportsTabbedPane.addChangeListener(event -> updateEmptyStatus());
-        addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
-                refreshReports();
-            }
-        });
+        loadingStatusLabel.setText("Design prototype · report data unavailable");
+        refreshButton.setEnabled(false);
     }
 
     private static void setColumnWidths(JTable table, int... widths) {
         for (int column = 0; column < widths.length; column++) {
             table.getColumnModel().getColumn(column).setPreferredWidth(widths[column]);
         }
-    }
-
-    private void refreshReports() {
-        if (loading) {
-            refreshPending = true;
-            return;
-        }
-        loading = true;
-        refreshButton.setEnabled(false);
-        loadingStatusLabel.setText("Loading reports…");
-
-        new SwingWorker<SummaryReports, Void>() {
-            @Override
-            protected SummaryReports doInBackground() throws SQLException {
-                return new ReportDao().loadSummaryReports();
-            }
-
-            @Override
-            protected void done() {
-                loading = false;
-                if (refreshPending) {
-                    refreshPending = false;
-                    refreshReports();
-                    return;
-                }
-                refreshButton.setEnabled(true);
-                try {
-                    displayReports(get());
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showLoadFailure(exception);
-                } catch (ExecutionException exception) {
-                    showLoadFailure(exception.getCause());
-                }
-            }
-        }.execute();
-    }
-
-    private void displayReports(SummaryReports reports) {
-        activeBorrowingsValueLabel.setText(Long.toString(reports.activeCount()));
-        overdueBorrowingsValueLabel.setText(Long.toString(reports.overdueCount()));
-        studentsOnHoldValueLabel.setText(Long.toString(reports.studentsOnHold()));
-
-        DefaultTableModel activeModel = clearTable(activeBorrowingsTable);
-        for (var row : reports.activeBorrowings()) {
-            activeModel.addRow(new Object[] {row.borrowId(), row.studentId(), row.studentName(), row.course(),
-                row.copyId(), row.bookTitle(), row.borrowDate().format(DATE_FORMAT),
-                row.dueDate().format(DATE_FORMAT), row.overdue() ? "Overdue" : "Active"});
-        }
-        DefaultTableModel availabilityModel = clearTable(bookAvailabilityTable);
-        for (var row : reports.bookAvailability()) {
-            availabilityModel.addRow(new Object[] {row.bookId(), row.bookTitle(), row.totalCopies(),
-                row.availableCopies(), row.borrowedCopies(), row.unavailableCopies()});
-        }
-        DefaultTableModel clearanceModel = clearTable(clearanceTable);
-        for (var row : reports.clearance()) {
-            clearanceModel.addRow(new Object[] {row.studentId(), row.studentName(), row.course(),
-                row.activeBorrowings(), row.overdueBorrowings(), row.pendingObligations(),
-                row.onHold() ? "On Hold" : "Cleared"});
-        }
-        reportsLoaded = true;
-        updateEmptyStatus();
-    }
-
-    private void updateEmptyStatus() {
-        if (loading || !reportsLoaded) {
-            return;
-        }
-        String status = switch (reportsTabbedPane.getSelectedIndex()) {
-            case 0 -> activeBorrowingsTable.getRowCount() == 0 ? "No active borrowing records." : " ";
-            case 1 -> bookAvailabilityTable.getRowCount() == 0 ? "No book titles." : " ";
-            case 2 -> clearanceTable.getRowCount() == 0
-                    ? "No students with pending obligations or overdue borrowings." : " ";
-            default -> " ";
-        };
-        loadingStatusLabel.setText(status);
-    }
-
-    private void showLoadFailure(Throwable failure) {
-        LOGGER.log(Level.WARNING, "Could not load summary reports", failure);
-        reportsLoaded = false;
-        activeBorrowingsValueLabel.setText("—");
-        overdueBorrowingsValueLabel.setText("—");
-        studentsOnHoldValueLabel.setText("—");
-        clearTable(activeBorrowingsTable);
-        clearTable(bookAvailabilityTable);
-        clearTable(clearanceTable);
-        loadingStatusLabel.setText("Could not load summary reports. Try Refresh again.");
-    }
-
-    private static DefaultTableModel clearTable(JTable table) {
-        DefaultTableModel model = (DefaultTableModel) table.getModel();
-        model.setRowCount(0);
-        return model;
     }
 
     /**

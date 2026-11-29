@@ -3,8 +3,6 @@ package com.libralends.model;
 import com.libralends.model.enums.CirculationPolicy;
 import com.libralends.model.enums.PhysicalCondition;
 
-import java.util.Objects;
-
 public final class BookCopy {
 
     private final String copyId;
@@ -17,14 +15,10 @@ public final class BookCopy {
     }
 
     public BookCopy(String copyId, Book book, CirculationPolicy circulationPolicy, PhysicalCondition physicalCondition) {
-        Objects.requireNonNull(copyId, "copyId must not be null");
-        if (copyId.isBlank()) {
-            throw new IllegalArgumentException("copyId must not be blank");
-        }
         this.copyId = copyId;
-        this.book = Objects.requireNonNull(book, "book");
-        this.circulationPolicy = Objects.requireNonNull(circulationPolicy, "circulationPolicy");
-        this.physicalCondition = Objects.requireNonNull(physicalCondition, "physicalCondition");
+        this.book = book;
+        this.circulationPolicy = circulationPolicy;
+        this.physicalCondition = physicalCondition;
     }
 
     public String getCopyId() {
@@ -44,36 +38,10 @@ public final class BookCopy {
     }
 
     public void setCirculationPolicy(CirculationPolicy circulationPolicy) {
-        this.circulationPolicy = Objects.requireNonNull(circulationPolicy, "circulationPolicy");
+        this.circulationPolicy = circulationPolicy;
     }
 
     public void setPhysicalCondition(PhysicalCondition physicalCondition) {
-        this.physicalCondition = Objects.requireNonNull(physicalCondition, "physicalCondition");
+        this.physicalCondition = physicalCondition;
     }
-
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-
-        if (!(obj instanceof BookCopy)) {
-            return false;
-        }
-
-        BookCopy other = (BookCopy) obj;
-
-        return copyId.equals(other.copyId);
-    }
-
-    @Override
-    public int hashCode() {
-        return copyId.hashCode();
-    }
-
-    @Override
-    public String toString() {
-        return copyId + " - " + book.getTitle() + " (" + physicalCondition + ")";
-    }
-
 }

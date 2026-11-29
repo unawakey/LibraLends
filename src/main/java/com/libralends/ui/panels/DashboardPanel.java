@@ -4,24 +4,10 @@
  */
 package com.libralends.ui.panels;
 
-import com.libralends.dao.BookCopyDao;
-import com.libralends.dao.BookCopyDao.CopyCounts;
-import com.libralends.dao.BorrowingRecordDao;
-import com.libralends.dao.BorrowingRecordDao.ActiveLoanCounts;
-import com.libralends.dao.BorrowingRecordDao.ActiveLoanRow;
-import com.libralends.database.DatabaseConnection;
 import com.libralends.ui.UiStyle;
-import java.awt.event.HierarchyEvent;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ExecutionException;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -30,12 +16,7 @@ import javax.swing.table.DefaultTableModel;
  */
 public class DashboardPanel extends javax.swing.JPanel {
 
-    private static final Logger LOGGER = Logger.getLogger(DashboardPanel.class.getName());
     private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
-    private static final DateTimeFormatter DUE_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-
-    private boolean loading;
-    private boolean refreshPending;
 
     /**
      * Creates new form DashboardPanel
@@ -45,97 +26,14 @@ public class DashboardPanel extends javax.swing.JPanel {
         UiStyle.buttonContrast(refreshButton, newBorrowButton, processReturnsButton);
         UiStyle.table(borrowingRecordsTable, borrowingRecordsScrollPane);
         UiStyle.buttonHeight(newBorrowButton, processReturnsButton, refreshButton);
-        refreshButton.addActionListener(event -> refreshDashboard());
-        addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
-                refreshDashboard();
-            }
-        });
+        timeLabel.setText(LocalTime.now().format(CLOCK_FORMAT));
+        loadingStatusLabel.setText("Design prototype · circulation data unavailable");
+        refreshButton.setEnabled(false);
     }
 
     public void setCirculationShortcut(Runnable showCirculation) {
         newBorrowButton.addActionListener(event -> showCirculation.run());
         processReturnsButton.addActionListener(event -> showCirculation.run());
-    }
-
-    private void refreshDashboard() {
-        if (loading) {
-            refreshPending = true;
-            return;
-        }
-        loading = true;
-        refreshButton.setEnabled(false);
-        timeLabel.setText(LocalTime.now().format(CLOCK_FORMAT));
-        loadingStatusLabel.setText("Loading dashboard…");
-
-        new SwingWorker<DashboardData, Void>() {
-            @Override
-            protected DashboardData doInBackground() throws SQLException {
-                return loadDashboard();
-            }
-
-            @Override
-            protected void done() {
-                loading = false;
-                if (refreshPending) {
-                    refreshPending = false;
-                    refreshDashboard();
-                    return;
-                }
-                refreshButton.setEnabled(true);
-                try {
-                    displayDashboard(get());
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showLoadFailure(exception);
-                } catch (ExecutionException exception) {
-                    showLoadFailure(exception.getCause());
-                }
-            }
-        }.execute();
-    }
-
-    private static DashboardData loadDashboard() throws SQLException {
-        BookCopyDao copies = new BookCopyDao();
-        BorrowingRecordDao borrowing = new BorrowingRecordDao();
-        try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setReadOnly(true);
-            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
-            connection.setAutoCommit(false);
-            CopyCounts copyCounts = copies.countInventory(connection);
-            ActiveLoanCounts loanCounts = borrowing.countActiveLoans(connection);
-            List<ActiveLoanRow> rows = borrowing.findActiveLoanRows(connection, loanCounts.asOf());
-            connection.commit();
-            return new DashboardData(copyCounts, loanCounts, rows);
-        }
-    }
-
-    private void displayDashboard(DashboardData data) {
-        totalCopiesValueLabel.setText(Long.toString(data.copies().total()));
-        availableCopiesValueLabel.setText(Long.toString(data.copies().available()));
-        borrowedCopiesValueLabel.setText(Long.toString(data.loans().active()));
-        overdueValueLabel.setText(Long.toString(data.loans().overdue()));
-
-        DefaultTableModel model = (DefaultTableModel) borrowingRecordsTable.getModel();
-        model.setRowCount(0);
-        for (ActiveLoanRow row : data.rows()) {
-            model.addRow(new Object[] {row.borrowId(), row.studentName(), row.copyId(), row.bookTitle(),
-                row.dueDate().format(DUE_DATE_FORMAT), row.overdue() ? "Overdue" : "Active"});
-        }
-        loadingStatusLabel.setText(data.rows().isEmpty() ? "No active borrowing records." : " ");
-    }
-
-    private void showLoadFailure(Throwable failure) {
-        LOGGER.log(Level.WARNING, "Could not load dashboard data", failure);
-        totalCopiesValueLabel.setText("—");
-        availableCopiesValueLabel.setText("—");
-        borrowedCopiesValueLabel.setText("—");
-        overdueValueLabel.setText("—");
-        ((DefaultTableModel) borrowingRecordsTable.getModel()).setRowCount(0);
-        loadingStatusLabel.setText("Could not load dashboard data. Try Refresh again.");
-    }
-
-    private record DashboardData(CopyCounts copies, ActiveLoanCounts loans, List<ActiveLoanRow> rows) {
     }
 
     /**

@@ -4,52 +4,22 @@
  */
 package com.libralends.ui.panels;
 
-import com.libralends.dao.AuthorDao;
-import com.libralends.dao.BookDao;
-import com.libralends.database.DatabaseConnection;
 import com.libralends.model.Author;
 import com.libralends.model.Book;
 import com.libralends.ui.UiStyle;
-import java.awt.event.HierarchyEvent;
-import java.beans.Beans;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.Collections;
-import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.DefaultListModel;
-import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
-import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class BooksPanel extends javax.swing.JPanel {
 
-    private final BookDao bookDao = new BookDao();
-    private final AuthorDao authorDao = new AuthorDao();
-    private final DefaultListModel<Author> selectedAuthors = new DefaultListModel<>();
-    private final DefaultTableModel bookTableModel;
-    private final TableRowSorter<DefaultTableModel> rowSorter;
-    private List<Book> books = List.of();
-    private boolean busy;
-    private boolean refreshRequested;
-
     public BooksPanel() {
         initComponents();
         UiStyle.buttonContrast(saveButton, updateButton, deleteButton, addAuthorButton,
                 removeAuthorButton, clearButton, searchButton, refreshButton);
         UiStyle.readOnlyAppearance(bookIdField);
-        bookTableModel = (DefaultTableModel) booksTable.getModel();
-        rowSorter = new TableRowSorter<>(bookTableModel);
-        booksTable.setRowSorter(rowSorter);
+        booksTable.setRowSorter(new TableRowSorter<>((DefaultTableModel) booksTable.getModel()));
         int[] columnWidths = {65, 135, 175, 95, 80};
         for (int column = 0; column < columnWidths.length; column++) {
             booksTable.getColumnModel().getColumn(column).setPreferredWidth(columnWidths[column]);
@@ -63,18 +33,8 @@ public class BooksPanel extends javax.swing.JPanel {
         });
         UiStyle.table(booksTable, booksScrollPane);
         booksTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        booksTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) {
-                showSelectedBook();
-            }
-        });
 
-        selectedAuthorsList.setModel(selectedAuthors);
         selectedAuthorsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        selectedAuthorsList.addListSelectionListener(event -> updateControls());
-        authorComboBox.addActionListener(event -> updateControls());
-        addAuthorButton.addActionListener(event -> addSelectedAuthor());
-        removeAuthorButton.addActionListener(event -> removeSelectedAuthor());
 
         bookIdLabel.setLabelFor(bookIdField);
         bookTitleLabel.setLabelFor(bookTitleField);
@@ -84,272 +44,23 @@ public class BooksPanel extends javax.swing.JPanel {
         selectedAuthorsList.getAccessibleContext().setAccessibleName("Selected authors");
         searchField.getAccessibleContext().setAccessibleName(searchField.getToolTipText());
 
-        saveButton.addActionListener(event -> saveBook(false));
-        updateButton.addActionListener(event -> saveBook(true));
-        deleteButton.addActionListener(event -> deleteBook());
-        clearButton.addActionListener(event -> clearForm());
-        searchButton.addActionListener(event -> searchBooks());
-        searchField.addActionListener(event -> searchBooks());
-        refreshButton.addActionListener(event -> refreshBooks(null));
-        addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
-                    && isShowing() && !Beans.isDesignTime()) {
-                refreshBooks(null);
-            }
-        });
-        updateControls();
-    }
-
-    private record BookData(List<Book> books, List<Author> authors) {
-    }
-
-    private BookData loadBooks() throws SQLException {
-        try (Connection connection = DatabaseConnection.getConnection()) {
-            return new BookData(bookDao.findAll(connection), authorDao.findAll(connection));
-        }
-    }
-
-    private void refreshBooks(String successMessage) {
-        if (busy) {
-            refreshRequested = true;
-            return;
-        }
-
-        refreshRequested = false;
-        String failureMessage = "Could not load books and author options. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
-        }
-        runDatabaseTask(this::loadBooks, data -> {
-            showBooks(data.books());
-            String[] genres = books.stream().map(Book::getGenre).distinct()
-                    .sorted(String.CASE_INSENSITIVE_ORDER).toArray(String[]::new);
-            genreComboBox.setModel(new DefaultComboBoxModel<>(genres));
+        saveButton.setEnabled(false);
+        updateButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+        addAuthorButton.setEnabled(false);
+        removeAuthorButton.setEnabled(false);
+        searchButton.setEnabled(false);
+        refreshButton.setEnabled(false);
+        authorComboBox.setEnabled(false);
+        clearButton.addActionListener(event -> {
+            bookIdField.setText("");
+            bookTitleField.setText("");
+            isbnField.setText("");
             genreComboBox.setSelectedItem(null);
-            authorComboBox.setModel(new DefaultComboBoxModel<>(data.authors().toArray(Author[]::new)));
-            authorComboBox.setSelectedItem(null);
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Books", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
+            genreComboBox.getEditor().setItem("");
+        });
     }
 
-    private void showBooks(List<Book> loadedBooks) {
-        clearForm();
-        bookTableModel.setRowCount(0);
-        books = loadedBooks;
-        for (Book book : books) {
-            String authorNames = book.getAuthors().stream().map(Author::getFullName)
-                    .collect(Collectors.joining(", "));
-            bookTableModel.addRow(new Object[] {
-                book.getBookId(), book.getTitle(), authorNames, book.getIsbn(), book.getGenre()
-            });
-        }
-    }
-
-    private void searchBooks() {
-        if (busy) {
-            return;
-        }
-        String query = searchField.getText().strip();
-        rowSorter.setRowFilter(query.isEmpty() ? null
-                : RowFilter.regexFilter("(?iu)" + Pattern.quote(query), 0, 1, 2, 3));
-    }
-
-    private Book selectedBook() {
-        int viewRow = booksTable.getSelectedRow();
-        return viewRow < 0 ? null : books.get(booksTable.convertRowIndexToModel(viewRow));
-    }
-
-    private void showSelectedBook() {
-        Book book = selectedBook();
-        bookIdField.setText(book == null ? "" : book.getBookId());
-        bookTitleField.setText(book == null ? "" : book.getTitle());
-        isbnField.setText(book == null ? "" : book.getIsbn());
-        genreComboBox.setSelectedItem(book == null ? null : book.getGenre());
-        genreComboBox.getEditor().setItem(book == null ? "" : book.getGenre());
-        selectedAuthors.clear();
-        if (book != null) {
-            selectedAuthors.addAll(book.getAuthors());
-        }
-        authorComboBox.setSelectedItem(null);
-        updateControls();
-    }
-
-    private void clearForm() {
-        booksTable.clearSelection();
-        showSelectedBook();
-    }
-
-    private Author availableAuthor() {
-        return (Author) authorComboBox.getSelectedItem();
-    }
-
-    private void addSelectedAuthor() {
-        Author author = availableAuthor();
-        if (!busy && author != null && !selectedAuthors.contains(author)) {
-            selectedAuthors.addElement(author);
-            selectedAuthorsList.setSelectedIndex(selectedAuthors.size() - 1);
-            selectedAuthorsList.ensureIndexIsVisible(selectedAuthors.size() - 1);
-            updateControls();
-        }
-    }
-
-    private void removeSelectedAuthor() {
-        int index = selectedAuthorsList.getSelectedIndex();
-        if (!busy && index >= 0) {
-            selectedAuthors.remove(index);
-            updateControls();
-        }
-    }
-
-    private void saveBook(boolean updating) {
-        Book selected = selectedBook();
-        if (busy || updating != (selected != null)) {
-            return;
-        }
-
-        String bookId = updating ? selected.getBookId() : bookIdField.getText().strip();
-        String title = bookTitleField.getText().strip();
-        String isbn = isbnField.getText().strip();
-        String genre = ((String) genreComboBox.getEditor().getItem()).strip();
-        if (bookId.isEmpty() || title.isEmpty() || genre.isEmpty()) {
-            showError("Enter a book ID, title, and genre.");
-            return;
-        }
-        if (selectedAuthors.isEmpty()) {
-            showError("Add at least one author to the book.");
-            return;
-        }
-        if (exceedsLength(bookId, 20) || exceedsLength(title, 150)
-                || exceedsLength(isbn, 17) || exceedsLength(genre, 50)) {
-            showError("Maximum lengths are 20 characters for Book ID, 150 for Title, "
-                    + "17 for ISBN, and 50 for Genre.");
-            return;
-        }
-
-        Book book = new Book(bookId, title, isbn.isEmpty() ? null : isbn, genre,
-                Collections.list(selectedAuthors.elements()));
-        changeBook(() -> updating ? bookDao.update(book) : bookDao.create(book),
-                updating ? "Book updated." : "Book saved.",
-                updating ? "Could not update the book." : "Could not save the book.");
-    }
-
-    private static boolean exceedsLength(String value, int maximum) {
-        return value.codePointCount(0, value.length()) > maximum;
-    }
-
-    private void deleteBook() {
-        Book book = selectedBook();
-        if (busy || book == null) {
-            return;
-        }
-
-        busy = true;
-        updateControls();
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Delete " + book.getTitle() + " (" + book.getBookId() + ")?",
-                "Delete Book", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        busy = false;
-        if (choice == JOptionPane.YES_OPTION) {
-            changeBook(() -> bookDao.delete(book.getBookId()),
-                    "Book deleted.", "Could not delete the book.");
-        } else {
-            updateControls();
-            refreshIfRequested();
-        }
-    }
-
-    private void changeBook(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                showBooks(List.of());
-                refreshBooks(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the book still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
-        busy = true;
-        updateControls();
-        new SwingWorker<T, Void>() {
-            @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showError(failureMessage);
-                    busy = false;
-                } catch (ExecutionException exception) {
-                    showError(databaseErrorMessage(exception.getCause(), failureMessage));
-                    busy = false;
-                } finally {
-                    updateControls();
-                    refreshIfRequested();
-                }
-            }
-        }.execute();
-    }
-
-    private void refreshIfRequested() {
-        if (!busy && refreshRequested && isShowing()) {
-            refreshBooks(null);
-        }
-    }
-
-    private static String databaseErrorMessage(Throwable cause, String failureMessage) {
-        if (cause instanceof SQLException exception) {
-            return switch (exception.getErrorCode()) {
-                case 1062 -> "A book with that ID already exists.";
-                case 1451 -> "This book has physical copies and cannot be deleted.";
-                case 1452 -> "A selected author is no longer available. Refresh and select the authors again.";
-                case 1406 -> "One or more fields are too long. Shorten the values and try again.";
-                default -> failureMessage;
-            };
-        }
-        return failureMessage;
-    }
-
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Books", JOptionPane.ERROR_MESSAGE);
-    }
-
-    private void updateControls() {
-        boolean selected = booksTable.getSelectedRow() >= 0;
-        Author author = availableAuthor();
-        bookIdField.setEditable(!selected);
-        bookIdField.setEnabled(!busy);
-        bookTitleField.setEnabled(!busy);
-        isbnField.setEnabled(!busy);
-        genreComboBox.setEnabled(!busy);
-        authorComboBox.setEnabled(!busy && authorComboBox.getItemCount() > 0);
-        addAuthorButton.setEnabled(!busy && author != null && !selectedAuthors.contains(author));
-        selectedAuthorsList.setEnabled(!busy);
-        removeAuthorButton.setEnabled(!busy && selectedAuthorsList.getSelectedIndex() >= 0);
-        booksTable.setEnabled(!busy);
-        searchField.setEnabled(!busy);
-        searchButton.setEnabled(!busy);
-        refreshButton.setEnabled(!busy);
-        clearButton.setEnabled(!busy);
-        saveButton.setEnabled(!busy && !selected);
-        updateButton.setEnabled(!busy && selected);
-        deleteButton.setEnabled(!busy && selected);
-    }
-
-    /**
-     * Initializes the form. This code is regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 

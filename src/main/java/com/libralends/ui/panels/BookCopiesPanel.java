@@ -4,64 +4,31 @@
  */
 package com.libralends.ui.panels;
 
-import com.libralends.dao.BookCopyDao;
-import com.libralends.dao.BookCopyDao.InventoryEntry;
-import com.libralends.dao.BookCopyDao.InventoryUpdateResult;
-import com.libralends.dao.BookDao;
-import com.libralends.database.DatabaseConnection;
 import com.libralends.model.Book;
-import com.libralends.model.BookCopy;
 import com.libralends.model.enums.CirculationPolicy;
 import com.libralends.model.enums.PhysicalCondition;
 import com.libralends.ui.UiStyle;
-import java.awt.event.HierarchyEvent;
-import java.beans.Beans;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.List;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
-import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
-import javax.swing.RowFilter;
-import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class BookCopiesPanel extends javax.swing.JPanel {
 
-    private final BookCopyDao copyDao = new BookCopyDao();
-    private final BookDao bookDao = new BookDao();
-    private final DefaultTableModel copyTableModel;
-    private final TableRowSorter<DefaultTableModel> rowSorter;
-    private List<InventoryEntry> copies = List.of();
-    private boolean busy;
-    private boolean refreshRequested;
-
     public BookCopiesPanel() {
         initComponents();
         UiStyle.buttonContrast(saveButton, updateButton, deleteButton, clearButton, searchButton, refreshButton);
         UiStyle.readOnlyAppearance(copyIdField);
-        copyTableModel = (DefaultTableModel) copiesTable.getModel();
-        rowSorter = new TableRowSorter<>(copyTableModel);
-        copiesTable.setRowSorter(rowSorter);
+        copiesTable.setRowSorter(new TableRowSorter<>((DefaultTableModel) copiesTable.getModel()));
         int[] columnWidths = {85, 150, 107, 112, 85};
         for (int column = 0; column < columnWidths.length; column++) {
             copiesTable.getColumnModel().getColumn(column).setPreferredWidth(columnWidths[column]);
         }
         UiStyle.table(copiesTable, copiesScrollPane);
         copiesTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        copiesTable.getSelectionModel().addListSelectionListener(event -> {
-            if (!event.getValueIsAdjusting()) {
-                showSelectedCopy();
-            }
-        });
 
         copyIdLabel.setLabelFor(copyIdField);
         bookLabel.setLabelFor(bookComboBox);
@@ -73,28 +40,21 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         policyComboBox.setModel(new DefaultComboBoxModel<>(CirculationPolicy.values()));
         setLabelRenderer(policyComboBox, BookCopiesPanel::label);
         setLabelRenderer(conditionComboBox, BookCopiesPanel::label);
-        bookComboBox.addActionListener(event -> updateControls());
-        policyComboBox.addActionListener(event -> showAvailability());
-        conditionComboBox.addActionListener(event -> showAvailability());
 
-        saveButton.addActionListener(event -> saveCopy(false));
-        updateButton.addActionListener(event -> saveCopy(true));
-        deleteButton.addActionListener(event -> deleteCopy());
-        clearButton.addActionListener(event -> clearForm());
-        searchButton.addActionListener(event -> searchCopies());
-        searchField.addActionListener(event -> searchCopies());
-        refreshButton.addActionListener(event -> {
-            searchField.setText("");
-            searchCopies();
-            refreshCopies(null);
+        conditionComboBox.setModel(new DefaultComboBoxModel<>(
+                new PhysicalCondition[] {PhysicalCondition.GOOD, PhysicalCondition.DAMAGED}));
+        availabilityField.setText("—");
+        saveButton.setEnabled(false);
+        updateButton.setEnabled(false);
+        deleteButton.setEnabled(false);
+        searchButton.setEnabled(false);
+        refreshButton.setEnabled(false);
+        bookComboBox.setEnabled(false);
+        clearButton.addActionListener(event -> {
+            copyIdField.setText("");
+            policyComboBox.setSelectedItem(CirculationPolicy.BORROWABLE);
+            conditionComboBox.setSelectedItem(PhysicalCondition.GOOD);
         });
-        addHierarchyListener(event -> {
-            if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
-                    && isShowing() && !Beans.isDesignTime()) {
-                refreshCopies(null);
-            }
-        });
-        clearForm();
     }
 
     private static <T> void setLabelRenderer(JComboBox<T> comboBox, Function<T, String> label) {
@@ -118,277 +78,6 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         };
     }
 
-    private record CopyData(List<InventoryEntry> copies, List<Book> books) {
-    }
-
-    private CopyData loadCopies() throws SQLException {
-        try (Connection connection = DatabaseConnection.getConnection()) {
-            connection.setReadOnly(true);
-            connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
-            connection.setAutoCommit(false);
-            CopyData data = new CopyData(copyDao.findInventory(connection), bookDao.findAll(connection));
-            connection.commit();
-            return data;
-        }
-    }
-
-    private void refreshCopies(String successMessage) {
-        if (busy) {
-            refreshRequested = true;
-            return;
-        }
-        refreshRequested = false;
-        String failureMessage = "Could not load copies and book options. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
-        }
-        runDatabaseTask(this::loadCopies, data -> {
-            clearForm();
-            copyTableModel.setRowCount(0);
-            copies = data.copies();
-            for (InventoryEntry entry : copies) {
-                BookCopy copy = entry.copy();
-                copyTableModel.addRow(new Object[] {
-                    copy.getCopyId(), copy.getBook().getTitle(), label(copy.getCirculationPolicy()),
-                    label(copy.getPhysicalCondition()), availability(copy.getCirculationPolicy(),
-                            copy.getPhysicalCondition(), entry.activelyBorrowed())
-                });
-            }
-            bookComboBox.setModel(new DefaultComboBoxModel<>(data.books().toArray(Book[]::new)));
-            clearForm();
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Book Copies", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
-    }
-
-    private void searchCopies() {
-        if (busy) {
-            return;
-        }
-        String query = searchField.getText().strip();
-        Pattern pattern = Pattern.compile(Pattern.quote(query), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-        rowSorter.setRowFilter(query.isEmpty() ? null : new RowFilter<>() {
-            @Override
-            public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                BookCopy copy = copies.get(entry.getIdentifier()).copy();
-                return pattern.matcher(copy.getCopyId()).find()
-                        || pattern.matcher(copy.getBook().getBookId()).find()
-                        || pattern.matcher(copy.getBook().getTitle()).find();
-            }
-        });
-    }
-
-    private InventoryEntry selectedCopy() {
-        int viewRow = copiesTable.getSelectedRow();
-        return viewRow < 0 ? null : copies.get(copiesTable.convertRowIndexToModel(viewRow));
-    }
-
-    private void showSelectedCopy() {
-        InventoryEntry entry = selectedCopy();
-        BookCopy copy = entry == null ? null : entry.copy();
-        copyIdField.setText(copy == null ? "" : copy.getCopyId());
-        bookComboBox.setSelectedItem(copy == null ? null : copy.getBook());
-        policyComboBox.setSelectedItem(copy == null ? CirculationPolicy.BORROWABLE : copy.getCirculationPolicy());
-        PhysicalCondition condition = copy == null ? PhysicalCondition.GOOD : copy.getPhysicalCondition();
-        // Existing lost copies can display their condition. Loss and recovery are circulation actions.
-        conditionComboBox.setModel(new DefaultComboBoxModel<>(condition == PhysicalCondition.LOST
-                ? new PhysicalCondition[] {PhysicalCondition.LOST}
-                : new PhysicalCondition[] {PhysicalCondition.GOOD, PhysicalCondition.DAMAGED}));
-        conditionComboBox.setSelectedItem(condition);
-        updateControls();
-    }
-
-    private void clearForm() {
-        copiesTable.clearSelection();
-        showSelectedCopy();
-    }
-
-    private static String availability(CirculationPolicy policy, PhysicalCondition condition, boolean borrowed) {
-        if (borrowed) {
-            return "Borrowed";
-        }
-        return policy == CirculationPolicy.BORROWABLE && condition == PhysicalCondition.GOOD
-                ? "Available" : "Unavailable";
-    }
-
-    private void showAvailability() {
-        InventoryEntry entry = selectedCopy();
-        if (entry != null) {
-            BookCopy copy = entry.copy();
-            availabilityField.setText(availability(copy.getCirculationPolicy(), copy.getPhysicalCondition(),
-                    entry.activelyBorrowed()));
-        } else {
-            availabilityField.setText(bookComboBox.getSelectedItem() == null ? ""
-                    : availability((CirculationPolicy) policyComboBox.getSelectedItem(),
-                            (PhysicalCondition) conditionComboBox.getSelectedItem(), false));
-        }
-    }
-
-    private void saveCopy(boolean updating) {
-        InventoryEntry entry = selectedCopy();
-        if (busy || updating != (entry != null) || (entry != null && entry.activelyBorrowed())) {
-            return;
-        }
-        CirculationPolicy policy = (CirculationPolicy) policyComboBox.getSelectedItem();
-        PhysicalCondition condition = (PhysicalCondition) conditionComboBox.getSelectedItem();
-        if (updating) {
-            runDatabaseTask(() -> copyDao.updateInventory(entry.copy(), policy, condition),
-                    this::finishUpdate, "Could not update the book copy.");
-            return;
-        }
-
-        String copyId = copyIdField.getText().strip();
-        Book book = (Book) bookComboBox.getSelectedItem();
-        if (copyId.isEmpty() || book == null) {
-            showError("Enter a copy ID and select a book.");
-            return;
-        }
-        if (copyId.codePointCount(0, copyId.length()) > 20) {
-            showError("Copy ID must be 20 characters or fewer.");
-            return;
-        }
-        BookCopy copy = new BookCopy(copyId, book, policy, condition);
-        changeCopy(() -> copyDao.create(copy), "Book copy saved.", "Could not save the book copy.");
-    }
-
-    private void finishUpdate(InventoryUpdateResult result) {
-        if (result == InventoryUpdateResult.UPDATED) {
-            reloadAfterChange("Book copy updated.");
-            return;
-        }
-        showError(switch (result) {
-            case MISSING -> "This copy no longer exists.";
-            case BORROWED -> "This copy is currently borrowed. Use the circulation workflow to process its loan.";
-            case CHANGED -> "This copy changed after the list was loaded. Select it again to see the latest details.";
-            case LOSS_WORKFLOW_REQUIRED -> "Use the loss or recovery workflow to change the condition of a lost copy.";
-            case PENDING_OBLIGATION -> "Resolve the pending borrowing obligation before changing this copy's condition.";
-            case UPDATED -> throw new IllegalStateException("The update already succeeded.");
-        });
-        refreshCopies(null);
-    }
-
-    private void deleteCopy() {
-        InventoryEntry entry = selectedCopy();
-        if (busy || entry == null) {
-            return;
-        }
-        BookCopy copy = entry.copy();
-        busy = true;
-        updateControls();
-        int choice = JOptionPane.showConfirmDialog(this,
-                "Delete copy " + copy.getCopyId() + " of " + copy.getBook().getTitle() + "?",
-                "Delete Book Copy", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-        busy = false;
-        if (choice == JOptionPane.YES_OPTION) {
-            changeCopy(() -> copyDao.delete(copy.getCopyId()),
-                    "Book copy deleted.", "Could not delete the book copy.");
-        } else {
-            updateControls();
-            refreshIfRequested();
-        }
-    }
-
-    private void changeCopy(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                reloadAfterChange(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the copy still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private void reloadAfterChange(String successMessage) {
-        clearForm();
-        copyTableModel.setRowCount(0);
-        copies = List.of();
-        refreshCopies(successMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
-        busy = true;
-        updateControls();
-        new SwingWorker<T, Void>() {
-            @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showError(failureMessage);
-                    busy = false;
-                } catch (ExecutionException exception) {
-                    showError(databaseErrorMessage(exception.getCause(), failureMessage));
-                    busy = false;
-                } finally {
-                    updateControls();
-                    refreshIfRequested();
-                }
-            }
-        }.execute();
-    }
-
-    private void refreshIfRequested() {
-        if (!busy && refreshRequested && isShowing()) {
-            refreshCopies(null);
-        }
-    }
-
-    private static String databaseErrorMessage(Throwable cause, String failureMessage) {
-        if (cause instanceof SQLException exception) {
-            return switch (exception.getErrorCode()) {
-                case 1062 -> "A book copy with that ID already exists.";
-                case 1451 -> "This copy has borrowing history and cannot be deleted.";
-                case 1452 -> "The selected book no longer exists. Refresh and select a book again.";
-                case 1406 -> "Copy ID must be 20 characters or fewer.";
-                default -> failureMessage;
-            };
-        }
-        return failureMessage;
-    }
-
-    private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Book Copies", JOptionPane.ERROR_MESSAGE);
-    }
-
-    private void updateControls() {
-        InventoryEntry entry = selectedCopy();
-        boolean selected = entry != null;
-        boolean borrowed = selected && entry.activelyBorrowed();
-        boolean lost = selected && entry.copy().getPhysicalCondition() == PhysicalCondition.LOST;
-        boolean pending = selected && entry.pendingObligation();
-        copyIdField.setEditable(!selected);
-        copyIdField.setEnabled(!busy);
-        bookComboBox.setEnabled(!busy && !selected && bookComboBox.getItemCount() > 0);
-        policyComboBox.setEnabled(!busy && !borrowed);
-        conditionComboBox.setEnabled(!busy && !borrowed && !lost && !pending);
-        policyComboBox.setToolTipText(borrowed ? "This copy is currently borrowed." : null);
-        conditionComboBox.setToolTipText(borrowed ? "This copy is currently borrowed."
-                : lost ? "Lost copies require the loss or recovery workflow."
-                : pending ? "This copy has a pending borrowing obligation." : null);
-        copiesTable.setEnabled(!busy);
-        searchField.setEnabled(!busy);
-        searchButton.setEnabled(!busy);
-        refreshButton.setEnabled(!busy);
-        clearButton.setEnabled(!busy);
-        saveButton.setEnabled(!busy && !selected && bookComboBox.getSelectedItem() != null);
-        updateButton.setEnabled(!busy && selected && !borrowed);
-        deleteButton.setEnabled(!busy && selected);
-        showAvailability();
-    }
-
-    /**
-     * Initializes the form. This code is regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
