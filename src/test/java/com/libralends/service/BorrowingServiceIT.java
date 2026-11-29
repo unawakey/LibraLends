@@ -180,7 +180,8 @@ class BorrowingServiceIT {
     @ParameterizedTest
     @EnumSource(ReturnCondition.class)
     void processesReturnAndPersistsCopyCondition(ReturnCondition condition) throws Exception {
-        BorrowingRecord loan = borrow(1);
+        BorrowingRecord loan = service.borrowBook(studentId, copyId(1), "Checked out at the desk.");
+        assertEquals("Checked out at the desk.", storedRecord(loan).getLibrarianNotes());
         if (condition == ReturnCondition.GOOD) {
             // Start with a different inventory condition to exercise the GOOD copy update.
             try (Connection connection = TestDatabase.getConnection()) {
@@ -190,7 +191,7 @@ class BorrowingServiceIT {
             }
         }
         LocalDateTime before = now();
-        service.returnBook(loan.getBorrowId(), condition);
+        service.returnBook(loan.getBorrowId(), condition, "Copy inspected on return.");
         LocalDateTime after = now();
 
         BorrowingRecord returned = storedRecord(loan);
@@ -200,12 +201,13 @@ class BorrowingServiceIT {
         assertEquals(PhysicalCondition.valueOf(condition.name()), returned.getBookCopy().getPhysicalCondition());
         assertEquals(condition == ReturnCondition.GOOD ? ObligationStatus.RESOLVED : ObligationStatus.PENDING,
                 returned.getObligationStatus());
+        assertEquals("Checked out at the desk.\n\nCopy inspected on return.", returned.getLibrarianNotes());
     }
 
     @Test
     void recordsLostCopyAndKeepsObligationPending() throws Exception {
         BorrowingRecord loan = borrow(1);
-        service.markAsLost(loan.getBorrowId());
+        service.markAsLost(loan.getBorrowId(), "Student reported the copy missing.");
 
         BorrowingRecord lost = storedRecord(loan);
         assertEquals(BorrowingStatus.LOST, lost.getBorrowingStatus());
@@ -213,17 +215,18 @@ class BorrowingServiceIT {
         assertEquals(PhysicalCondition.LOST, lost.getBookCopy().getPhysicalCondition());
         assertNull(lost.getReturnDate());
         assertNull(lost.getReturnCondition());
+        assertEquals("Student reported the copy missing.", lost.getLibrarianNotes());
     }
 
     @Test
     void resolvesDamagedAndLostObligationsWithoutChangingInventoryCondition() throws Exception {
-        BorrowingRecord damagedLoan = borrow(1);
-        BorrowingRecord lostLoan = borrow(2);
-        service.returnBook(damagedLoan.getBorrowId(), ReturnCondition.DAMAGED);
-        service.markAsLost(lostLoan.getBorrowId());
+        BorrowingRecord damagedLoan = service.borrowBook(studentId, copyId(1), "Loan notes");
+        BorrowingRecord lostLoan = service.borrowBook(studentId, copyId(2), "Earlier notes");
+        service.returnBook(damagedLoan.getBorrowId(), ReturnCondition.DAMAGED, "Torn cover");
+        service.markAsLost(lostLoan.getBorrowId(), " \n ");
 
-        service.resolveObligation(damagedLoan.getBorrowId());
-        service.resolveObligation(lostLoan.getBorrowId());
+        service.resolveObligation(damagedLoan.getBorrowId(), "Repair arranged");
+        service.resolveObligation(lostLoan.getBorrowId(), "");
         service.resolveObligation(lostLoan.getBorrowId());
 
         BorrowingRecord damaged = storedRecord(damagedLoan);
@@ -231,10 +234,12 @@ class BorrowingServiceIT {
         assertEquals(ReturnCondition.DAMAGED, damaged.getReturnCondition());
         assertEquals(ObligationStatus.RESOLVED, damaged.getObligationStatus());
         assertEquals(PhysicalCondition.DAMAGED, damaged.getBookCopy().getPhysicalCondition());
+        assertEquals("Loan notes\n\nTorn cover\n\nRepair arranged", damaged.getLibrarianNotes());
         BorrowingRecord lost = storedRecord(lostLoan);
         assertEquals(BorrowingStatus.LOST, lost.getBorrowingStatus());
         assertEquals(ObligationStatus.RESOLVED, lost.getObligationStatus());
         assertEquals(PhysicalCondition.LOST, lost.getBookCopy().getPhysicalCondition());
+        assertEquals("Earlier notes", lost.getLibrarianNotes());
     }
 
     @Test
@@ -254,6 +259,27 @@ class BorrowingServiceIT {
         service.markAsLost(lostId);
         assertRejected("no longer active", () -> service.markAsLost(lostId));
         assertRejected("no longer active", () -> service.returnBook(lostId, ReturnCondition.GOOD));
+    }
+
+    @Test
+    void rejectsIneligibleAndRepeatedTransactionsWithNotes() throws Exception {
+        BorrowingRecord loan = service.borrowBook(studentId, copyId(1), "Original notes");
+        int id = loan.getBorrowId();
+        assertRejected("active loan", () -> service.resolveObligation(id, "Premature resolution"));
+        assertRejected("Select a condition", () -> service.returnBook(id, null, "Invalid return"));
+        assertEquals("Original notes", storedRecord(loan).getLibrarianNotes());
+
+        service.returnBook(id, ReturnCondition.GOOD, null);
+        assertRejected("no longer active", () -> service.returnBook(id, ReturnCondition.DAMAGED, "Repeated return"));
+        assertRejected("no longer active", () -> service.markAsLost(id, "Late report"));
+        assertRejected("no pending", () -> service.resolveObligation(id, "Good return already cleared"));
+        assertEquals("Original notes", storedRecord(loan).getLibrarianNotes());
+
+        BorrowingRecord lost = borrow(2);
+        service.markAsLost(lost.getBorrowId());
+        service.resolveObligation(lost.getBorrowId(), "Replacement received");
+        assertRejected("no pending", () -> service.resolveObligation(lost.getBorrowId(), "Duplicate replacement"));
+        assertEquals("Replacement received", storedRecord(lost).getLibrarianNotes());
     }
 
     @Test
@@ -278,7 +304,7 @@ class BorrowingServiceIT {
 
     @Test
     void rollsBackReturnWhenCopyUpdateFails() throws Exception {
-        BorrowingRecord loan = borrow(1);
+        BorrowingRecord loan = service.borrowBook(studentId, copyId(1), "Before return");
         SQLException failure = new SQLException("Simulated copy update failure");
         AtomicBoolean rolledBack = new AtomicBoolean();
         BorrowingService failingService = new BorrowingService(() -> {
@@ -292,6 +318,7 @@ class BorrowingServiceIT {
                     // The record update already reached MySQL on this transaction's connection.
                     BorrowingRecord updated = records.findById(connection, loan.getBorrowId()).orElseThrow();
                     assertEquals(BorrowingStatus.RETURNED, updated.getBorrowingStatus());
+                    assertEquals("Before return\n\nAfter return", updated.getLibrarianNotes());
                     throw failure;
                 }
                 return invoke(connection, method, args);
@@ -299,7 +326,7 @@ class BorrowingServiceIT {
         });
 
         assertSame(failure, assertThrows(SQLException.class,
-                () -> failingService.returnBook(loan.getBorrowId(), ReturnCondition.DAMAGED)));
+                () -> failingService.returnBook(loan.getBorrowId(), ReturnCondition.DAMAGED, "After return")));
         assertTrue(rolledBack.get());
         BorrowingRecord restored = storedRecord(loan);
         assertEquals(BorrowingStatus.ACTIVE, restored.getBorrowingStatus());
@@ -307,6 +334,34 @@ class BorrowingServiceIT {
         assertNull(restored.getReturnDate());
         assertNull(restored.getReturnCondition());
         assertEquals(PhysicalCondition.GOOD, restored.getBookCopy().getPhysicalCondition());
+        assertEquals("Before return", restored.getLibrarianNotes());
+    }
+
+    @Test
+    void rollsBackResolutionAndNotesWhenCommitFails() throws Exception {
+        BorrowingRecord loan = borrow(1);
+        int id = loan.getBorrowId();
+        service.markAsLost(id, "Loss reported");
+        SQLException failure = new SQLException("Simulated commit failure");
+        BorrowingService failingService = new BorrowingService(() -> {
+            Connection connection = TestDatabase.getConnection();
+            return intercept(Connection.class, (method, args) -> {
+                if (method.getName().equals("commit")) {
+                    BorrowingRecord updated = records.findById(connection, id).orElseThrow();
+                    assertEquals(ObligationStatus.RESOLVED, updated.getObligationStatus());
+                    assertEquals("Loss reported\n\nReplacement received", updated.getLibrarianNotes());
+                    throw failure;
+                }
+                return invoke(connection, method, args);
+            });
+        });
+
+        assertSame(failure, assertThrows(SQLException.class,
+                () -> failingService.resolveObligation(id, "Replacement received")));
+        BorrowingRecord restored = storedRecord(loan);
+        assertEquals(ObligationStatus.PENDING, restored.getObligationStatus());
+        assertEquals("Loss reported", restored.getLibrarianNotes());
+        assertEquals(PhysicalCondition.LOST, restored.getBookCopy().getPhysicalCondition());
     }
 
     @Test
@@ -335,8 +390,33 @@ class BorrowingServiceIT {
         }
     }
 
+    @Test
+    void concurrentResolutionAppendsNotesOnlyOnce() throws Exception {
+        BorrowingRecord loan = borrow(1);
+        int id = loan.getBorrowId();
+        service.markAsLost(id, "Loss reported");
+
+        competeForRecord("borrowing_record", first -> {
+            first.resolveObligation(id, "Replacement accepted");
+            return null;
+        }, second -> {
+            second.resolveObligation(id, "Duplicate replacement");
+            return null;
+        }, "no pending");
+
+        BorrowingRecord resolved = storedRecord(loan);
+        assertEquals(ObligationStatus.RESOLVED, resolved.getObligationStatus());
+        assertEquals("Loss reported\n\nReplacement accepted", resolved.getLibrarianNotes());
+    }
+
     private BorrowingRecord competeForLoan(String lockedTable, String firstStudent, String firstCopy,
                                            String secondStudent, String secondCopy, String rejection) throws Exception {
+        return competeForRecord(lockedTable, first -> first.borrowBook(firstStudent, firstCopy),
+                second -> second.borrowBook(secondStudent, secondCopy), rejection);
+    }
+
+    private <T> T competeForRecord(String lockedTable, ServiceOperation<T> firstOperation,
+                                   ServiceOperation<T> secondOperation, String rejection) throws Exception {
         CountDownLatch firstReadyToCommit = new CountDownLatch(1);
         CountDownLatch secondAtLock = new CountDownLatch(1);
         BorrowingService first = new BorrowingService(() -> {
@@ -344,7 +424,7 @@ class BorrowingServiceIT {
             return intercept(Connection.class, (method, args) -> {
                 if (method.getName().equals("commit")) {
                     firstReadyToCommit.countDown();
-                    await(secondAtLock, "The second borrower did not reach the contested row lock.");
+                    await(secondAtLock, "The second transaction did not reach the contested row lock.");
                 }
                 return invoke(connection, method, args);
             });
@@ -371,12 +451,12 @@ class BorrowingServiceIT {
 
         ExecutorService workers = Executors.newFixedThreadPool(2);
         try {
-            var firstResult = workers.submit(() -> first.borrowBook(firstStudent, firstCopy));
-            await(firstReadyToCommit, "The first borrower did not reach commit.");
+            var firstResult = workers.submit(() -> firstOperation.run(first));
+            await(firstReadyToCommit, "The first transaction did not reach commit.");
             var secondResult = workers.submit(() -> assertThrows(BorrowingException.class,
-                    () -> second.borrowBook(secondStudent, secondCopy)));
+                    () -> secondOperation.run(second)));
 
-            BorrowingRecord winner = firstResult.get(WAIT_SECONDS, TimeUnit.SECONDS);
+            T winner = firstResult.get(WAIT_SECONDS, TimeUnit.SECONDS);
             assertTrue(secondResult.get(WAIT_SECONDS, TimeUnit.SECONDS).getMessage().contains(rejection));
             return winner;
         } finally {
@@ -406,7 +486,7 @@ class BorrowingServiceIT {
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new SQLException("Interrupted while coordinating concurrent loans.", exception);
+            throw new SQLException("Interrupted while coordinating concurrent transactions.", exception);
         }
     }
 
@@ -426,6 +506,11 @@ class BorrowingServiceIT {
     @FunctionalInterface
     private interface JdbcCall {
         Object invoke(Method method, Object[] args) throws Throwable;
+    }
+
+    @FunctionalInterface
+    private interface ServiceOperation<T> {
+        T run(BorrowingService service) throws SQLException, BorrowingException;
     }
 
     private static void assertRejected(String message, Executable action) {

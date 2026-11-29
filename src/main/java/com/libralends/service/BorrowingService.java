@@ -40,6 +40,11 @@ public final class BorrowingService {
     }
 
     public BorrowingRecord borrowBook(String studentId, String copyId) throws SQLException, BorrowingException {
+        return borrowBook(studentId, copyId, null);
+    }
+
+    public BorrowingRecord borrowBook(String studentId, String copyId, String notes)
+            throws SQLException, BorrowingException {
         return inTransaction(connection -> {
             Student student = students.findByIdForUpdate(connection, studentId)
                     .orElseThrow(() -> studentNotFound(studentId));
@@ -66,12 +71,18 @@ public final class BorrowingService {
             }
 
             LocalDateTime borrowedAt = currentTime();
-            return records.create(connection, new BorrowingRecord(student, copy,
-                    borrowedAt, borrowedAt.plusDays(LOAN_DAYS)));
+            BorrowingRecord record = new BorrowingRecord(student, copy, borrowedAt, borrowedAt.plusDays(LOAN_DAYS));
+            appendNotes(record, notes);
+            return records.create(connection, record);
         });
     }
 
     public void returnBook(int borrowId, ReturnCondition condition) throws SQLException, BorrowingException {
+        returnBook(borrowId, condition, null);
+    }
+
+    public void returnBook(int borrowId, ReturnCondition condition, String notes)
+            throws SQLException, BorrowingException {
         inTransaction(connection -> {
             BorrowingRecord record = lockActiveRecordAndCopy(connection, borrowId);
             if (condition == null) {
@@ -82,6 +93,7 @@ public final class BorrowingService {
                 throw new BorrowingException("The return date cannot be before the borrowing date.");
             }
             record.processReturn(returnedAt, condition);
+            appendNotes(record, notes);
             PhysicalCondition physicalCondition = switch (condition) {
                 case GOOD -> PhysicalCondition.GOOD;
                 case DAMAGED -> PhysicalCondition.DAMAGED;
@@ -92,15 +104,30 @@ public final class BorrowingService {
     }
 
     public void markAsLost(int borrowId) throws SQLException, BorrowingException {
+        markAsLost(borrowId, null);
+    }
+
+    public void markAsLost(int borrowId, String notes) throws SQLException, BorrowingException {
         inTransaction(connection -> {
             BorrowingRecord record = lockActiveRecordAndCopy(connection, borrowId);
             record.markAsLost();
+            appendNotes(record, notes);
             saveRecordAndCondition(connection, record, PhysicalCondition.LOST);
             return null;
         });
     }
 
     public void resolveObligation(int borrowId) throws SQLException, BorrowingException {
+        resolveObligation(borrowId, null, false);
+    }
+
+    /** Resolves a pending obligation and appends any notes. Rejects an already settled record. */
+    public void resolveObligation(int borrowId, String notes) throws SQLException, BorrowingException {
+        resolveObligation(borrowId, notes, true);
+    }
+
+    private void resolveObligation(int borrowId, String notes, boolean requirePending)
+            throws SQLException, BorrowingException {
         inTransaction(connection -> {
             lockRecord(connection, borrowId);
             BorrowingRecord record = findRecord(connection, borrowId);
@@ -109,10 +136,21 @@ public final class BorrowingService {
             }
             if (record.getObligationStatus() == ObligationStatus.PENDING) {
                 record.resolveObligation();
+                appendNotes(record, notes);
                 saveRecord(connection, record);
+            } else if (requirePending) {
+                throw new BorrowingException("Borrowing record " + borrowId + " has no pending damage or loss obligation.");
             }
             return null;
         });
+    }
+
+    private static void appendNotes(BorrowingRecord record, String notes) {
+        if (notes == null || notes.isBlank()) {
+            return;
+        }
+        String existing = record.getLibrarianNotes();
+        record.setLibrarianNotes(existing == null || existing.isBlank() ? notes : existing + "\n\n" + notes);
     }
 
     public boolean isCleared(String studentId) throws SQLException, BorrowingException {

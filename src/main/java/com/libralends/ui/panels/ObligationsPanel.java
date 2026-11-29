@@ -1,0 +1,576 @@
+package com.libralends.ui.panels;
+
+import com.libralends.model.BookCopy;
+import com.libralends.model.BorrowingRecord;
+import com.libralends.model.Student;
+import com.libralends.model.enums.BorrowingStatus;
+import com.libralends.model.enums.ObligationStatus;
+import com.libralends.service.BorrowingService;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
+import javax.swing.DefaultComboBoxModel;
+import javax.swing.RowFilter;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
+
+public class ObligationsPanel extends javax.swing.JPanel {
+
+    private final BorrowingService service = new BorrowingService();
+    private final DefaultTableModel recordsModel;
+    private final TableRowSorter<DefaultTableModel> rowSorter;
+    private List<BorrowingRecord> records = List.of();
+    private BorrowersCardPanel card;
+    private BorrowingRecord selectedRecord;
+    private boolean busy;
+    private boolean dataCurrent;
+
+    public ObligationsPanel() {
+        initComponents();
+        recordsModel = (DefaultTableModel) obligationsTable.getModel();
+        rowSorter = new TableRowSorter<>(recordsModel);
+        BorrowersCardPanel.configureTable(obligationsTable, recordsScrollPane, rowSorter,
+                65, 90, 105, 70, 120, 110, 110);
+        obligationsTable.getSelectionModel().addListSelectionListener(event -> {
+            if (!busy && !event.getValueIsAdjusting()) {
+                BorrowingRecord record = recordAtSelection();
+                if (record != selectedRecord) {
+                    showRecord(record);
+                }
+            }
+        });
+
+        filterComboBox.setModel(new DefaultComboBoxModel<>(StatusFilter.values()));
+        filterComboBox.addActionListener(event -> applyFilters());
+        searchField.addActionListener(event -> applyFilters());
+        searchButton.addActionListener(event -> applyFilters());
+        refreshButton.addActionListener(event -> card.refresh());
+        resolveObligationButton.addActionListener(event -> resolveObligation());
+        clearButton.addActionListener(event -> obligationsTable.clearSelection());
+        applyFilters();
+        showRecord(null);
+    }
+
+    private enum StatusFilter {
+        PENDING(ObligationStatus.PENDING), RESOLVED(ObligationStatus.RESOLVED), ALL(null);
+
+        private final ObligationStatus status;
+
+        StatusFilter(ObligationStatus status) {
+            this.status = status;
+        }
+
+        boolean matches(BorrowingRecord record) {
+            return status == null || status == record.getObligationStatus();
+        }
+
+        @Override
+        public String toString() {
+            return status == null ? "All" : BorrowersCardPanel.statusName(status);
+        }
+    }
+
+    void setCard(BorrowersCardPanel card) {
+        this.card = card;
+        updateControls();
+    }
+
+    void setAvailability(boolean busy, boolean dataCurrent) {
+        this.busy = busy;
+        this.dataCurrent = dataCurrent;
+        updateControls();
+    }
+
+    Integer selectedId() {
+        return selectedRecord == null ? null : selectedRecord.getBorrowId();
+    }
+
+    void showRecords(List<BorrowingRecord> records, Integer borrowId) {
+        obligationsTable.clearSelection();
+        recordsModel.setRowCount(0);
+        this.records = records;
+        int selectedModelRow = -1;
+        for (BorrowingRecord record : records) {
+            Student student = record.getStudent();
+            BookCopy copy = record.getBookCopy();
+            if (record.getBorrowId().equals(borrowId)) {
+                selectedModelRow = recordsModel.getRowCount();
+            }
+            recordsModel.addRow(new Object[] {
+                record.getBorrowId(), student.getStudentId(), student.getFullName(), copy.getCopyId(),
+                copy.getBook().getTitle(), obligationReason(record), BorrowersCardPanel.statusName(record.getObligationStatus())
+            });
+        }
+        BorrowersCardPanel.selectModelRow(obligationsTable, selectedModelRow);
+        showRecord(recordAtSelection());
+    }
+
+    private BorrowingRecord recordAtSelection() {
+        int row = obligationsTable.getSelectedRow();
+        return row < 0 ? null : records.get(obligationsTable.convertRowIndexToModel(row));
+    }
+
+    private void applyFilters() {
+        String query = searchField.getText().strip().toLowerCase(Locale.ROOT);
+        StatusFilter filter = (StatusFilter) filterComboBox.getSelectedItem();
+        Predicate<BorrowingRecord> matches = record ->
+                filter.matches(record) && BorrowersCardPanel.matchesSearch(record, query);
+        if (selectedRecord != null && !matches.test(selectedRecord)) {
+            obligationsTable.clearSelection();
+        }
+        rowSorter.setRowFilter(new RowFilter<>() {
+            @Override
+            public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
+                return matches.test(records.get(entry.getIdentifier()));
+            }
+        });
+    }
+
+    private void showRecord(BorrowingRecord record) {
+        selectedRecord = record;
+        Student student = record == null ? null : record.getStudent();
+        BookCopy copy = record == null ? null : record.getBookCopy();
+        borrowIdField.setText(record == null ? "" : record.getBorrowId().toString());
+        studentIdField.setText(student == null ? "" : student.getStudentId());
+        studentNameField.setText(student == null ? "" : student.getFullName());
+        copyIdField.setText(copy == null ? "" : copy.getCopyId());
+        bookTitleField.setText(copy == null ? "" : copy.getBook().getTitle());
+        bookTitleField.setCaretPosition(0);
+        reasonField.setText(record == null ? "" : obligationReason(record));
+        statusField.setText(record == null ? "" : BorrowersCardPanel.statusName(record.getObligationStatus()));
+        savedNotesArea.setText(record == null ? null : record.getLibrarianNotes());
+        savedNotesArea.setCaretPosition(0);
+        notesArea.setText("");
+        updateControls();
+    }
+
+    private static String obligationReason(BorrowingRecord record) {
+        // These rows are limited to lost copies and damaged returns by the DAO.
+        return record.getBorrowingStatus() == BorrowingStatus.LOST ? "Lost book" : "Damaged return";
+    }
+
+    private void resolveObligation() {
+        if (!resolveObligationButton.isEnabled()) {
+            return;
+        }
+        int borrowId = selectedRecord.getBorrowId();
+        String copyId = selectedRecord.getBookCopy().getCopyId();
+        String notes = notesArea.getText();
+        String message = "Resolve the pending obligation for borrowing " + borrowId + " (copy " + copyId + ")?\n"
+                + "The copy will keep its current inventory condition.";
+        if (BorrowersCardPanel.confirm(this, "Resolve Obligation", message)) {
+            card.runTransaction(this, () -> {
+                service.resolveObligation(borrowId, notes);
+                return borrowId;
+            }, "Obligation resolved.", "Could not resolve the obligation.");
+        }
+    }
+
+    private void updateControls() {
+        boolean canResolve = !busy && dataCurrent && selectedRecord != null
+                && selectedRecord.getObligationStatus() == ObligationStatus.PENDING;
+        resolveObligationButton.setEnabled(canResolve);
+        notesArea.setEditable(canResolve);
+        clearButton.setEnabled(!busy);
+        searchField.setEnabled(!busy);
+        filterComboBox.setEnabled(!busy);
+        searchButton.setEnabled(!busy);
+        refreshButton.setEnabled(!busy && card != null);
+        obligationsTable.setEnabled(!busy);
+        obligationsTable.getTableHeader().setEnabled(!busy);
+        BorrowersCardPanel.styleActionButtons(actionsPanel.getComponents());
+    }
+
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        obligationInformationPanel = new javax.swing.JPanel();
+        borrowIdLabel = new javax.swing.JLabel();
+        borrowIdField = new javax.swing.JTextField();
+        studentIdLabel = new javax.swing.JLabel();
+        studentNameLabel = new javax.swing.JLabel();
+        studentNameField = new javax.swing.JTextField();
+        copyIdLabel = new javax.swing.JLabel();
+        bookTitleLabel = new javax.swing.JLabel();
+        bookTitleField = new javax.swing.JTextField();
+        studentIdField = new javax.swing.JTextField();
+        copyIdField = new javax.swing.JTextField();
+        reasonField = new javax.swing.JTextField();
+        reasonLabel = new javax.swing.JLabel();
+        statusField = new javax.swing.JTextField();
+        statusLabel = new javax.swing.JLabel();
+        notesPanel = new javax.swing.JPanel();
+        savedNotesLabel = new javax.swing.JLabel();
+        notesLabel = new javax.swing.JLabel();
+        notesScrollPane = new javax.swing.JScrollPane();
+        notesArea = new javax.swing.JTextArea();
+        savedNotesScrollPane = new javax.swing.JScrollPane();
+        savedNotesArea = new javax.swing.JTextArea();
+        actionsPanel = new javax.swing.JPanel();
+        resolveObligationButton = new javax.swing.JButton();
+        clearButton = new javax.swing.JButton();
+        searchPanel = new javax.swing.JPanel();
+        searchLabel = new javax.swing.JLabel();
+        searchField = new javax.swing.JTextField();
+        filterComboBox = new javax.swing.JComboBox<>();
+        searchButton = new javax.swing.JButton();
+        refreshButton = new javax.swing.JButton();
+        recordsScrollPane = new javax.swing.JScrollPane();
+        obligationsTable = new javax.swing.JTable();
+
+        setBackground(new java.awt.Color(244, 239, 226));
+        setBorder(javax.swing.BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        obligationInformationPanel.setBackground(new java.awt.Color(245, 241, 232));
+        obligationInformationPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Obligation Information", 0, 0, new java.awt.Font("Serif", 1, 16), new java.awt.Color(14, 52, 83)));
+
+        borrowIdLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        borrowIdLabel.setForeground(new java.awt.Color(20, 35, 55));
+        borrowIdLabel.setText("Borrow ID");
+        borrowIdLabel.setLabelFor(borrowIdField);
+
+        borrowIdField.setEditable(false);
+        borrowIdField.setFont(new java.awt.Font("Serif", 0, 14));
+        borrowIdField.setBackground(new java.awt.Color(231, 229, 223));
+        borrowIdField.setForeground(new java.awt.Color(20, 35, 55));
+
+        studentIdLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        studentIdLabel.setForeground(new java.awt.Color(20, 35, 55));
+        studentIdLabel.setText("Student ID");
+        studentIdLabel.setLabelFor(studentIdField);
+
+        studentNameLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        studentNameLabel.setForeground(new java.awt.Color(20, 35, 55));
+        studentNameLabel.setText("Student Name");
+        studentNameLabel.setLabelFor(studentNameField);
+
+        studentNameField.setEditable(false);
+        studentNameField.setFont(new java.awt.Font("Serif", 0, 14));
+        studentNameField.setBackground(new java.awt.Color(231, 229, 223));
+        studentNameField.setForeground(new java.awt.Color(20, 35, 55));
+
+        copyIdLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        copyIdLabel.setForeground(new java.awt.Color(20, 35, 55));
+        copyIdLabel.setText("Copy ID");
+        copyIdLabel.setLabelFor(copyIdField);
+
+        bookTitleLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        bookTitleLabel.setForeground(new java.awt.Color(20, 35, 55));
+        bookTitleLabel.setText("Book Title");
+        bookTitleLabel.setLabelFor(bookTitleField);
+
+        bookTitleField.setEditable(false);
+        bookTitleField.setFont(new java.awt.Font("Serif", 0, 14));
+        bookTitleField.setBackground(new java.awt.Color(231, 229, 223));
+        bookTitleField.setForeground(new java.awt.Color(20, 35, 55));
+
+        studentIdField.setEditable(false);
+        studentIdField.setFont(new java.awt.Font("Serif", 0, 14));
+        studentIdField.setBackground(new java.awt.Color(231, 229, 223));
+        studentIdField.setForeground(new java.awt.Color(20, 35, 55));
+
+        copyIdField.setEditable(false);
+        copyIdField.setFont(new java.awt.Font("Serif", 0, 14));
+        copyIdField.setBackground(new java.awt.Color(231, 229, 223));
+        copyIdField.setForeground(new java.awt.Color(20, 35, 55));
+
+        reasonField.setEditable(false);
+        reasonField.setFont(new java.awt.Font("Serif", 0, 14));
+        reasonField.setBackground(new java.awt.Color(231, 229, 223));
+        reasonField.setForeground(new java.awt.Color(20, 35, 55));
+
+        reasonLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        reasonLabel.setForeground(new java.awt.Color(20, 35, 55));
+        reasonLabel.setText("Obligation Reason");
+        reasonLabel.setLabelFor(reasonField);
+
+        statusField.setEditable(false);
+        statusField.setFont(new java.awt.Font("Serif", 0, 14));
+        statusField.setBackground(new java.awt.Color(231, 229, 223));
+        statusField.setForeground(new java.awt.Color(20, 35, 55));
+
+        statusLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        statusLabel.setForeground(new java.awt.Color(20, 35, 55));
+        statusLabel.setText("Obligation Status");
+        statusLabel.setLabelFor(statusField);
+
+        notesPanel.setBackground(new java.awt.Color(245, 241, 232));
+        notesPanel.setBorder(javax.swing.BorderFactory.createTitledBorder(null, "Notes", 0, 0, new java.awt.Font("Serif", 1, 16), new java.awt.Color(14, 52, 83)));
+
+        savedNotesLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        savedNotesLabel.setForeground(new java.awt.Color(20, 35, 55));
+        savedNotesLabel.setText("Saved Notes");
+        savedNotesLabel.setLabelFor(savedNotesArea);
+
+        notesLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        notesLabel.setForeground(new java.awt.Color(20, 35, 55));
+        notesLabel.setText("Librarian Notes");
+        notesLabel.setLabelFor(notesArea);
+
+        notesArea.setFont(new java.awt.Font("Serif", 0, 14));
+        notesArea.setColumns(12);
+        notesArea.setRows(2);
+        notesArea.setLineWrap(true);
+        notesArea.setWrapStyleWord(true);
+        notesArea.setToolTipText("Add notes to the obligation resolution");
+
+        savedNotesArea.setFont(new java.awt.Font("Serif", 0, 14));
+        savedNotesArea.setColumns(12);
+        savedNotesArea.setRows(2);
+        savedNotesArea.setLineWrap(true);
+        savedNotesArea.setWrapStyleWord(true);
+        savedNotesArea.setEditable(false);
+        savedNotesArea.setBackground(new java.awt.Color(231, 229, 223));
+
+        actionsPanel.setOpaque(false);
+
+        resolveObligationButton.setFont(new java.awt.Font("Serif", 1, 13));
+        resolveObligationButton.setForeground(new java.awt.Color(255, 255, 255));
+        resolveObligationButton.setBackground(new java.awt.Color(26, 112, 107));
+        resolveObligationButton.setText("Resolve Obligation");
+
+        clearButton.setFont(new java.awt.Font("Serif", 1, 13));
+        clearButton.setForeground(new java.awt.Color(255, 255, 255));
+        clearButton.setBackground(new java.awt.Color(14, 52, 83));
+        clearButton.setText("Clear");
+
+        searchPanel.setBackground(new java.awt.Color(14, 52, 83));
+        searchPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 8, 4, 8));
+
+        searchLabel.setFont(new java.awt.Font("Serif", 0, 15));
+        searchLabel.setForeground(new java.awt.Color(255, 255, 255));
+        searchLabel.setText("Search Obligations");
+        searchLabel.setLabelFor(searchField);
+
+        searchField.setFont(new java.awt.Font("Serif", 0, 14));
+        searchField.setToolTipText("Search by borrow ID, student ID, student name, copy ID, or book title");
+
+        filterComboBox.setFont(new java.awt.Font("Serif", 0, 14));
+        filterComboBox.setToolTipText("Filter obligations by status");
+
+        searchButton.setFont(new java.awt.Font("Serif", 1, 13));
+        searchButton.setForeground(new java.awt.Color(255, 255, 255));
+        searchButton.setBackground(new java.awt.Color(26, 112, 107));
+        searchButton.setText("Search");
+
+        refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
+        refreshButton.setForeground(new java.awt.Color(255, 255, 255));
+        refreshButton.setBackground(new java.awt.Color(26, 112, 107));
+        refreshButton.setText("Refresh");
+
+        obligationsTable.setFont(new java.awt.Font("Serif", 0, 12));
+        obligationsTable.setFillsViewportHeight(true);
+        obligationsTable.setAutoResizeMode(0);
+        obligationsTable.setRowHeight(25);
+        obligationsTable.setModel(new javax.swing.table.DefaultTableModel(new Object[][] {}, new String[] {"Borrow ID", "Student ID", "Student Name", "Copy ID", "Book Title", "Obligation Reason", "Obligation Status"}) {
+            private final Class<?>[] types = new Class<?>[] {java.lang.Integer.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class, java.lang.String.class};
+
+            @Override
+            public Class<?> getColumnClass(int column) {
+                return types[column];
+            }
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        });
+
+        recordsScrollPane.setViewportView(obligationsTable);
+
+        javax.swing.GroupLayout searchPanelLayout = new javax.swing.GroupLayout(searchPanel);
+        searchPanel.setLayout(searchPanelLayout);
+        searchPanelLayout.setHorizontalGroup(
+            searchPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(searchPanelLayout.createSequentialGroup()
+                .addComponent(searchLabel)
+                .addGap(8, 8, 8)
+                .addComponent(searchField, 60, 170, Short.MAX_VALUE)
+                .addGap(6, 6, 6)
+                .addComponent(filterComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(6, 6, 6)
+                .addComponent(searchButton)
+                .addGap(6, 6, 6)
+                .addComponent(refreshButton))
+        );
+        searchPanelLayout.setVerticalGroup(
+            searchPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+            .addComponent(searchLabel)
+            .addComponent(searchField, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(filterComboBox, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(searchButton, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 28, javax.swing.GroupLayout.PREFERRED_SIZE)
+        );
+
+        javax.swing.GroupLayout actionsPanelLayout = new javax.swing.GroupLayout(actionsPanel);
+        actionsPanel.setLayout(actionsPanelLayout);
+        actionsPanelLayout.setHorizontalGroup(
+            actionsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(actionsPanelLayout.createSequentialGroup()
+                .addComponent(resolveObligationButton, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGap(6, 6, 6)
+                .addComponent(clearButton, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        actionsPanelLayout.setVerticalGroup(
+            actionsPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+            .addComponent(resolveObligationButton, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addComponent(clearButton, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
+        );
+
+        savedNotesScrollPane.setViewportView(savedNotesArea);
+
+        notesScrollPane.setViewportView(notesArea);
+
+        javax.swing.GroupLayout notesPanelLayout = new javax.swing.GroupLayout(notesPanel);
+        notesPanel.setLayout(notesPanelLayout);
+        notesPanelLayout.setHorizontalGroup(
+            notesPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(notesPanelLayout.createSequentialGroup()
+                .addGap(8, 8, 8)
+                .addGroup(notesPanelLayout.createSequentialGroup()
+                    .addGroup(notesPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(savedNotesLabel)
+                        .addComponent(notesLabel))
+                    .addGap(10, 10, 10)
+                    .addGroup(notesPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(savedNotesScrollPane, 105, 175, Short.MAX_VALUE)
+                        .addComponent(notesScrollPane, 105, 175, Short.MAX_VALUE)))
+                .addGap(8, 8, 8))
+        );
+        notesPanelLayout.setVerticalGroup(
+            notesPanelLayout.createSequentialGroup()
+            .addGap(3, 3, 3)
+            .addGroup(notesPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addComponent(savedNotesLabel)
+                .addComponent(savedNotesScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 86, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(4, 4, 4)
+            .addGroup(notesPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                .addComponent(notesLabel)
+                .addComponent(notesScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 86, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(6, 6, 6)
+            .addGap(0, 0, Short.MAX_VALUE)
+        );
+
+        javax.swing.GroupLayout obligationInformationPanelLayout = new javax.swing.GroupLayout(obligationInformationPanel);
+        obligationInformationPanel.setLayout(obligationInformationPanelLayout);
+        obligationInformationPanelLayout.setHorizontalGroup(
+            obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(obligationInformationPanelLayout.createSequentialGroup()
+                .addGap(8, 8, 8)
+                .addGroup(obligationInformationPanelLayout.createSequentialGroup()
+                    .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(borrowIdLabel)
+                        .addComponent(studentIdLabel)
+                        .addComponent(studentNameLabel)
+                        .addComponent(copyIdLabel)
+                        .addComponent(bookTitleLabel)
+                        .addComponent(reasonLabel)
+                        .addComponent(statusLabel))
+                    .addGap(10, 10, 10)
+                    .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                        .addComponent(borrowIdField, 105, 175, Short.MAX_VALUE)
+                        .addComponent(studentIdField, 105, 175, Short.MAX_VALUE)
+                        .addComponent(studentNameField, 105, 175, Short.MAX_VALUE)
+                        .addComponent(copyIdField, 105, 175, Short.MAX_VALUE)
+                        .addComponent(bookTitleField, 105, 175, Short.MAX_VALUE)
+                        .addComponent(reasonField, 105, 175, Short.MAX_VALUE)
+                        .addComponent(statusField, 105, 175, Short.MAX_VALUE)))
+                .addGap(8, 8, 8))
+        );
+        obligationInformationPanelLayout.setVerticalGroup(
+            obligationInformationPanelLayout.createSequentialGroup()
+            .addGap(3, 3, 3)
+            .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(borrowIdLabel)
+                .addComponent(borrowIdField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(4, 4, 4)
+            .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(studentIdLabel)
+                .addComponent(studentIdField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(4, 4, 4)
+            .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(studentNameLabel)
+                .addComponent(studentNameField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(4, 4, 4)
+            .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(copyIdLabel)
+                .addComponent(copyIdField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(4, 4, 4)
+            .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(bookTitleLabel)
+                .addComponent(bookTitleField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(4, 4, 4)
+            .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(reasonLabel)
+                .addComponent(reasonField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(4, 4, 4)
+            .addGroup(obligationInformationPanelLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addComponent(statusLabel)
+                .addComponent(statusField, javax.swing.GroupLayout.PREFERRED_SIZE, 26, javax.swing.GroupLayout.PREFERRED_SIZE))
+            .addGap(6, 6, 6)
+            .addGap(0, 0, Short.MAX_VALUE)
+        );
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
+        this.setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addComponent(actionsPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(searchPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addComponent(recordsScrollPane, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGroup(layout.createSequentialGroup()
+                .addComponent(obligationInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addGap(8, 8, 8)
+                .addComponent(notesPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+        );
+        layout.setVerticalGroup(
+            layout.createSequentialGroup()
+            .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                .addComponent(obligationInformationPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                .addComponent(notesPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+            .addGap(8, 8, 8)
+            .addComponent(actionsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addGap(7, 7, 7)
+            .addComponent(searchPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+            .addGap(7, 7, 7)
+            .addComponent(recordsScrollPane, 65, 165, Short.MAX_VALUE)
+        );
+    }// </editor-fold>//GEN-END:initComponents
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JPanel actionsPanel;
+    private javax.swing.JTextField bookTitleField;
+    private javax.swing.JLabel bookTitleLabel;
+    private javax.swing.JTextField borrowIdField;
+    private javax.swing.JLabel borrowIdLabel;
+    private javax.swing.JButton clearButton;
+    private javax.swing.JTextField copyIdField;
+    private javax.swing.JLabel copyIdLabel;
+    private javax.swing.JComboBox<StatusFilter> filterComboBox;
+    private javax.swing.JTextArea notesArea;
+    private javax.swing.JLabel notesLabel;
+    private javax.swing.JPanel notesPanel;
+    private javax.swing.JScrollPane notesScrollPane;
+    private javax.swing.JPanel obligationInformationPanel;
+    private javax.swing.JTable obligationsTable;
+    private javax.swing.JTextField reasonField;
+    private javax.swing.JLabel reasonLabel;
+    private javax.swing.JScrollPane recordsScrollPane;
+    private javax.swing.JButton refreshButton;
+    private javax.swing.JButton resolveObligationButton;
+    private javax.swing.JTextArea savedNotesArea;
+    private javax.swing.JLabel savedNotesLabel;
+    private javax.swing.JScrollPane savedNotesScrollPane;
+    private javax.swing.JButton searchButton;
+    private javax.swing.JTextField searchField;
+    private javax.swing.JLabel searchLabel;
+    private javax.swing.JPanel searchPanel;
+    private javax.swing.JTextField statusField;
+    private javax.swing.JLabel statusLabel;
+    private javax.swing.JTextField studentIdField;
+    private javax.swing.JLabel studentIdLabel;
+    private javax.swing.JTextField studentNameField;
+    private javax.swing.JLabel studentNameLabel;
+    // End of variables declaration//GEN-END:variables
+}
