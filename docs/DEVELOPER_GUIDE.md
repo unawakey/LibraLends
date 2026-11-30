@@ -1,223 +1,80 @@
-# LibraLends — Developer Guide
+# LibraLends Developer Guide
 
-## 1. Introduction
+## Development environment
 
-This guide helps team members understand the LibraLends project structure, development workflow, and responsibilities when implementing features.
+Install JDK 21, Apache Maven, and MySQL 8.4. Open the repository as a Maven project in NetBeans or IntelliJ IDEA. Run `java -version` and `mvn -v` to check that Java and Maven are using JDK 21.
 
-LibraLends is an academic project focused on demonstrating Object-Oriented Programming (OOP) and CRUD operations using Java, Swing, JDBC, and MySQL.
+Development and JAR execution are cross-platform. The native v1.0.0 release targets Windows x64.
 
-The goal is to build a functional application while maintaining an organized and understandable codebase.
+## Set up the application database
 
-## 2. Project Structure
+1. Start MySQL. From the repository root, load [database/schema.sql](../database/schema.sql) with a MySQL account that can create the database and tables.
 
-The application follows a simple layered architecture.
+   ```sh
+   mysql -u root -p
+   ```
 
-| Package | Responsibility |
-|---|---|
-| `model` | Represents application data as Java objects. |
-| `dao` | Handles SQL queries and database operations. |
-| `database` | Manages database connections. |
-| `ui` | Contains Swing forms and user interface components. |
-| `service` | Applies rules that span multiple database changes in circulation. |
+   Load the schema at the MySQL prompt.
 
-### Model
+   ```text
+   SOURCE database/schema.sql
+   ```
 
-Model classes represent the objects used throughout the application.
+2. Use a MySQL account with read and write access to the application tables. The schema creates the `libralends` database and its tables. Set up the MySQL account separately.
+3. Copy the example file to one of the locations below. Set `db.url`, `db.username`, and `db.password`. The example URL points to `jdbc:mysql://localhost:3306/libralends`. [Example configuration](../database.properties.example)
 
-For example, a `Student` class may contain student information, constructors, getters, and setters.
+LibraLends looks for its configuration in this order.
 
-Model classes should not contain SQL queries or Swing components.
+1. The file specified by the JVM system property `libralends.config`. If you set this property, the file must be readable. An invalid path or unreadable file produces an error and stops the lookup. Use an absolute path for launches from different directories.
+2. `database.properties` in the current working directory. Use the repository root for the IDE and Maven commands below.
+3. `database.properties` in the `.libralends` directory in your home directory. Create the directory if needed.
 
-### DAO
+Keep the credentials in the external file. The executable JAR excludes local database configuration. The schema is for a fresh database. Its table creation statements can fail if the tables already exist.
 
-DAO stands for Data Access Object.
+## Run from source
 
-DAO classes are responsible for communicating with the database and performing CRUD operations.
+Run `com.libralends.ui.MainFrame` from your IDE with the repository root as the working directory. NetBeans uses the checked-in [run action](../nbactions.xml). To launch from a terminal, run Maven from the repository root.
 
-For example, `StudentDao` contains methods for adding, retrieving, updating, and deleting student records.
-
-### Database
-
-This package contains the shared `DatabaseConnection` class.
-
-All DAO classes should use this class when establishing database connections instead of creating their own connection configurations.
-
-### UI
-
-This package contains the application's Swing forms and components.
-
-UI classes are responsible for displaying information, accepting user input, and calling the appropriate methods to perform operations.
-
-SQL queries should not be written directly inside Swing forms.
-
-## 3. How the Packages Work Together
-
-When a librarian adds a student, `StudentsPanel` reads the form and constructs a `Student`. A `SwingWorker` saves the student and loads the updated students and clearance statuses in `doInBackground`. Its `done` method calls `get()` for the result and updates the table on Swing's Event Dispatch Thread. Keeping JDBC off this thread allows Swing to keep responding while MySQL works. When debugging a failed worker, inspect the cause of the `ExecutionException` to see the underlying database error.
-
-Edit screen layouts in the NetBeans GUI Builder and keep the `.form` file with its Java class. Put event handling and database-worker logic outside the generated layout blocks.
-
-### Build the project one feature at a time
-
-Start each feature with its model and SQL. Run the DAO or service tests before wiring up the buttons. For each feature, implement a successful action and reproduce one failure with the test database.
-
-| Feature | Where to start | What to learn and try |
-|---|---|---|
-| Database setup | `DatabaseConfig`, `DatabaseConnection`, and `database/schema.sql` | Load connection settings from a properties file. Open a JDBC connection and close it with try-with-resources. Run the tests with the dedicated test configuration. |
-| Authors | `AuthorDao` and `AuthorsPanel` | Bind the names to a prepared statement and read the generated ID after the insert. Add an author and select the saved row to see its ID. Try deleting an author linked to a book and see how the foreign key protects the link. |
-| Students and clearance | `StudentDao`, `StudentsPanel`, and `BorrowingRecordDao.findStudentIdsWithPendingObligations` | Reuse the author workflow for students. Use a set of student IDs to display clearance from existing pending obligations. Check what happens when the last obligation is resolved. |
-| Books and authors | `BookDao` and `BooksPanel` | Use the generated book ID to link the book to its authors in `book_author`. Save the book and its links in the same transaction, then try saving a link to an author that no longer exists. Assemble joined rows into complete books. |
-| Physical copies | `BookCopyDao.updateInventory` and `BookCopiesPanel` | Use the book ID as a foreign key. Work out availability from the policy, condition, and active loan. Recheck the copy in a transaction when the user saves. Load a copy, change it in a second session, and see how the first session rejects the stale edit and refreshes the table. |
-| Borrowing | `BorrowingService.borrowBook` and `BorrowingServiceIT` | Use `SELECT … FOR UPDATE` to make requests that share a student or copy wait for one another. Run the existing tests for two requests on the same copy and two requests near a student's limit. The unique index in the schema also protects the copy. |
-| Returns and losses | `BorrowingService.returnBook` and `markAsLost` | Use the model's lifecycle methods to set the loan status, then save the loan, notes, and copy condition on one connection. Trace the commit for a damaged return and the rollback test when saving the copy fails. |
-| Obligation resolution | `BorrowingService.resolveObligation` and `ObligationsPanel` | Lock the loan before checking whether its obligation is pending. Save the new status and appended notes together. Try resolving the same obligation twice. |
-| Dashboard and reports | `DashboardPanel` and `ReportDao` | Use joins, `COUNT`, and `GROUP BY` for totals and lists. Use a read transaction so queries on the same screen can see one snapshot of the database while other sessions make changes. Compare the totals with the rows on screen. |
-| Navigation and refresh | `MainFrame` and `AuthorsPanel` | Use `CardLayout` for screen navigation and listeners for button clicks. Read the form on the Event Dispatch Thread, run JDBC in `doInBackground()`, and call `get()` in `done()` before updating the table. Sort the table and confirm that editing a displayed row updates the right record. |
-
-The DAO methods use `Optional` for lookups that may find no row. Some workers return a Java record to carry several related values back to the screen. When reading the tests for rollback and concurrency, start with the test assertions. `BorrowingService.ConnectionFactory` lets those tests open their own connections and simulate failures.
-
-Author, book, and borrowing IDs come from MySQL `AUTO_INCREMENT` columns. Java uses `Integer` for these model fields so a new object can have a `null` ID before saving. `Statement.RETURN_GENERATED_KEYS` tells JDBC to make the assigned ID available after `executeUpdate()`. `getGeneratedKeys()` returns a result set. Call `next()` and then `getInt(1)` to read the ID from its first column. The DAO returns a new object with that ID. Student and copy IDs are strings entered by the librarian.
-
-### Run the tests
-
-- `mvn test` runs the unit tests without MySQL.
-- `mvn verify` also runs the DAO and borrowing-service integration tests. Create a dedicated `libralends_test` database using a copy of `database/schema.sql` with its `CREATE DATABASE` and `USE` statements pointed at `libralends_test`. Copy `database-test.properties.example` to `database-test.properties` and fill in credentials for the test database. The test connection helper checks both the URL and the connected database name.
-
-## 4. Before Starting a Task
-
-Before implementing an assigned feature:
-
-1. Check your assigned task on GitHub Projects.
-2. Read the relevant requirements in `docs/PRD.md`.
-3. Review the ERD and UI mockups.
-4. Understand which classes and packages are involved.
-5. Update your local repository.
-6. Create a branch for your task.
-
-Ask the team if any requirements are unclear before implementing them.
-
-## 5. Implementing a Feature
-
-For a typical CRUD module, the recommended implementation order is:
-
-### Step 1 — Understand the requirements
-
-Identify what information the feature manages and what operations are required.
-
-### Step 2 — Create the model
-
-Create the Java class representing the entity based on the agreed database design.
-
-### Step 3 — Create the DAO
-
-Implement the required database operations using JDBC and the shared database connection class.
-
-### Step 4 — Test the database operations
-
-Verify that the DAO methods work correctly before connecting them to the graphical interface.
-
-### Step 5 — Create the UI
-
-Implement the Swing interface based on the agreed mockup.
-
-### Step 6 — Connect the UI and DAO
-
-Connect buttons, forms, and tables to the appropriate DAO methods.
-
-### Step 7 — Test the feature
-
-Verify that the feature works correctly, including invalid inputs and unsuccessful operations.
-
-## 6. Git Workflow
-
-The `main` branch contains the shared, stable version of the application.
-
-Once collaborative development begins, team members should work on separate branches.
-
-### Starting a task
-
-```bash
-git switch main
-git pull origin main
-git switch -c feat/student-management
+```sh
+mvn compile org.codehaus.mojo:exec-maven-plugin:3.6.3:java
 ```
 
-Replace the branch name with the feature you are working on.
+The app opens on the Dashboard, which displays configuration file errors. If the file loads but the Dashboard cannot load data, check that MySQL is running and the schema exists. You can run `com.libralends.database.DatabaseConnectionTest` to check the connection independently of Swing.
 
-### Saving changes
+## Run the executable JAR
 
-```bash
-git status
-git add .
-git commit -m "feat: implement student registration"
+Build it with `mvn package` and launch it from the repository root with Java 21.
+
+```sh
+java -jar target/LibraLends-1.0.0.jar
 ```
 
-Review your changes before staging and committing them.
+With the home-directory configuration in place, you can also launch the JAR by absolute path from any directory without a local `database.properties`. To select a specific configuration, pass its absolute path before `-jar`. This example uses PowerShell and assumes you are in the repository root.
 
-### Uploading changes
-
-```bash
-git push -u origin feat/student-management
+```powershell
+java "-Dlibralends.config=C:/path/to/database.properties" -jar "target/LibraLends-1.0.0.jar"
 ```
 
-Create a pull request on GitHub when your changes are ready for review.
+## Project layout
 
-Do not merge unfinished or untested features into `main`.
+| Path | Contents |
+| --- | --- |
+| `src/main/java/com/libralends/ui` | Swing screens, event handlers, and NetBeans `.form` files |
+| `src/main/java/com/libralends/model` | Library records and status enums |
+| `src/main/java/com/libralends/dao` | SQL queries and database writes |
+| `src/main/java/com/libralends/service` | Circulation rules and transactions |
+| `src/main/java/com/libralends/database` | Connection settings and helpers |
+| `src/test/java/com/libralends` | Model, DAO, report, and borrowing-service tests |
+| `database/schema.sql` | MySQL tables, relationships, and constraints |
+| `docs/design`, `docs/mockups` | Database diagram and original design references |
 
-## 7. Commit Message Conventions
+Keep each NetBeans `.form` file with its Java class when editing layouts and put event-handling logic outside the generated layout blocks. See the [architecture](ARCHITECTURE.md) for an example of how a screen action reaches the database.
 
-Use Conventional Commits to make changes easier to understand.
+## Run tests
 
-| Prefix | Purpose |
-|---|---|
-| `feat:` | New functionality |
-| `fix:` | Bug fixes |
-| `docs:` | Documentation changes |
-| `refactor:` | Code restructuring without changing functionality |
-| `test:` | Adding or updating tests |
-| `chore:` | Project setup and maintenance |
+- **Unit tests.** Run `mvn test`. Maven Surefire runs the JUnit model tests without MySQL.
+- **Integration tests.** Run `mvn verify` after setting up the dedicated database below. Maven Failsafe runs the `*IT` classes, which cover DAO operations, report queries, and circulation rules, including rollbacks and concurrent borrowing.
 
-Examples:
-
-```text
-feat: implement student registration
-fix: validate empty book title
-docs: update database design
-refactor: simplify student DAO
-```
-
-## 8. Coding Guidelines
-
-- Use meaningful class, method, and variable names.
-- Use PascalCase for class names.
-- Use camelCase for methods and variables.
-- Keep each class focused on its responsibility.
-- Apply encapsulation where appropriate.
-- Avoid unnecessary duplication.
-- Use prepared statements for SQL queries.
-- Close database resources properly.
-- Do not commit database credentials.
-- Do not modify unrelated features without informing the team.
-- Understand the code you contribute, including AI-generated code.
-
-## 9. Task Completion Checklist
-
-Before submitting a pull request:
-
-- [ ] The assigned requirements are implemented.
-- [ ] The code follows the project structure.
-- [ ] The application builds successfully.
-- [ ] The feature has been tested.
-- [ ] Invalid inputs are handled appropriately.
-- [ ] No database credentials are committed.
-- [ ] Unrelated files have not been modified.
-- [ ] The contributor can explain their implementation.
-- [ ] A pull request has been created.
-
-## 10. Project References
-
-- `README.md` — Project overview and setup instructions.
-- `docs/PRD.md` — Project requirements and scope.
-- `docs/ARCHITECTURE.md` — Application architecture.
-- `docs/design/` — Database design and UI mockups.
-
-This guide may be updated as the team agrees on additional development practices.
+1. Make a temporary copy of [database/schema.sql](../database/schema.sql). In that copy, replace `libralends` with `libralends_test` in the `CREATE DATABASE` and `USE` statements. Run the copy against MySQL.
+2. Copy [database-test.properties.example](../database-test.properties.example) to `database-test.properties` in the repository root. Set the credentials for a test account with read and write access to `libralends_test`. The test helper checks both the JDBC URL and the connected database name.
+3. Use a dedicated test database with no records you need to keep. Tests insert and delete data, and some assertions expect empty tables. Run `mvn verify` from the repository root.

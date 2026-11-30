@@ -12,6 +12,9 @@ nbdist/
 .idea/
 *.iml
 
+# VS Code local settings
+/.vscode/
+
 # Java build output
 *.class
 
@@ -26,7 +29,16 @@ desktop.ini
 # Temporary files
 *.tmp
 *.swp
+*.swo
 *~
 
+# Local database settings and backups
 /database.properties
+/database.properties.*
+!/database.properties.example
 /database-test.properties
+/database-test.properties.*
+!/database-test.properties.example
+
+# Installer dependencies
+installer/prerequisites/*.exe

@@ -1,168 +1,34 @@
-# LibraLends — Product Requirements Document
+# LibraLends Product Requirements
 
-**Version:** 0.1  
-**Status:** Draft  
-**Program:** TESDA Java Programming NC III  
-**Team Size:** 7 members
+Release v1.0.0 · TESDA Java Programming NC III · Seven trainees
 
-## 1. Project Overview
+## Purpose and users
 
-LibraLends is a desktop-based school library lending system developed as a group project for TESDA Java Programming NC III.
+LibraLends replaces manual recordkeeping for a hypothetical school library with a desktop app for the circulation desk. The project demonstrates object-oriented programming, record management, and relational database access in Java. Librarians operate the app. Students are recorded as borrowers.
 
-The main purpose of this project is to demonstrate Object-Oriented Programming (OOP), CRUD (Create, Read, Update, and Delete) operations, and MySQL database connectivity using Java.
+## Functional requirements
 
-The system is based on a hypothetical school library that uses manual recordkeeping.
+| Module | Release requirements |
+| --- | --- |
+| Dashboard | Show total and available physical copies, current and overdue loan counts, and the active loan list. Provide shortcuts to checkout and returns. |
+| Students | Add, search, and update students. Show their calculated clearance status. Allow deletion for students without borrowing history. |
+| Books & Authors | Manage authors and book titles, with at least one saved author per title. Manage physical copies separately, each with its own Copy ID, circulation policy, condition, and derived availability. Protect records referenced by other library records. |
+| Borrowers Card · Borrow Book | Search for students and books, select an available physical copy, and save an eligible loan. Set the due date seven calendar days from checkout. Enforce a maximum of three active loans and block borrowing while any active loan is overdue. Show searchable borrowing history and saved notes. |
+| Borrowers Card · Returns | Find an active loan and finish it by recording a good return, a damaged return, or a reported loss. Update the physical copy and record any additional notes. |
+| Borrowers Card · Obligations | Find pending or resolved damage and loss obligations, read prior notes, and resolve pending cases. Derive clearance from all pending records, including active loans. |
+| Summary Reports | Show active and overdue loans, copy counts by title and availability, and students with pending obligations or overdue loans. |
 
-## 2. Problem Statement
+MySQL generates Author IDs, Book IDs, and Borrow IDs. Librarians assign Student IDs and Copy IDs when creating those records. See the [business rules](BUSINESS_RULES.md) for the exact conditions and outcomes.
 
-Managing library records manually can be time-consuming and may lead to errors, missing records, and difficulties in tracking borrowed and returned books.
+## Operating scope
 
-LibraLends aims to provide a simple application where librarians can manage library records and lending activities in one place.
+- Run as a Java Swing desktop app backed by MySQL. Open directly to the Dashboard without librarian authentication.
+- Validate required inputs and display errors when a record cannot be saved. Keep related writes together, such as a book and its author links or a return and its copy condition.
+- Web or mobile access, student self-service, automated notifications, fines and payments, barcode scanning, and school system integrations are outside the release scope.
 
-## 3. Project Objectives
-
-- Apply Object-Oriented Programming concepts in Java.
-- Perform CRUD operations on library records.
-- Connect a Java application to a MySQL database using JDBC.
-- Apply basic relational database concepts.
-- Create a functional graphical user interface using Java Swing.
-- Manage basic book borrowing and returning activities.
-- Practice teamwork and version control using Git and GitHub.
-
-## 4. Intended Users
-
-The main user of the system is a school librarian who is responsible for managing student records, books, authors, and lending activities.
-
-Students are recorded in the system but do not directly use the application.
-
-## 5. Functional Requirements
-
-### 5.1 Dashboard
-
-- Display basic library statistics.
-- Display active borrowing records.
-- Provide shortcuts for borrowing and returning books.
-
-### 5.2 Student Management
-
-- Add student records.
-- View and search student records.
-- Update student information.
-- Delete student records where allowed.
-- Display student clearance status.
-
-### 5.3 Books and Authors Management
-
-- Add, view, update, and delete book records.
-- Add, view, update, and delete author records.
-- Associate books with their authors.
-- Display book availability status.
-
-#### Catalog identifier and deletion rules
-
-- MySQL assigns integer Author IDs and Book IDs. The forms display **Auto-generated** for a new record and show the assigned ID when a saved record is selected. Both ID fields are read-only.
-- The librarian enters Student IDs and Copy IDs as text. MySQL assigns integer Borrow IDs.
-- A book must have at least one saved author. Creating the book and linking its authors succeeds or rolls back as one operation.
-- An author linked to a book and a book with physical copies are protected from deletion. Deleting a book removes its author links.
-
-### 5.4 Borrower's Card
-
-- Record book borrowing activities.
-- Associate borrowing records with students and books.
-- Record borrowing dates and due dates.
-- Update records when books are returned.
-- Record book conditions and librarian notes.
-- View and search borrowing records.
-- Display borrowing status and history.
-
-### 5.5 Summary Reports
-
-- Display basic library statistics.
-- Display available and unavailable books.
-- Display active and overdue borrowing records.
-- Display students with library clearance holds.
-
-## 6. Non-Functional Requirements
-
-- The application should be simple and easy to use.
-- The interface should be consistent across all screens.
-- User inputs should be validated before saving.
-- Database records should remain accurate and consistent.
-- The application should display understandable error messages.
-- The source code should be organized and readable.
-- The project should be compatible with NetBeans and IntelliJ IDEA.
-
-## 7. Project Scope and Limitations
-
-LibraLends is an academic project focused on demonstrating OOP, CRUD operations, and database connectivity. It is not intended to be a complete library management system for actual school use.
-
-The project focuses on basic library record management and lending activities.
-
-The following features are outside the current scope:
-
-- Online and mobile access
-- Student self-service portal
-- Automated notifications
-- Online payments and fines
-- Barcode scanning
-- Integration with other school systems
-
-Additional features may be considered if required by the instructor or agreed upon by the team.
-
-## 8. Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Java | Main programming language |
-| Java Swing | Graphical user interface |
-| MySQL | Database management |
-| JDBC | Java and MySQL connectivity |
-| Apache Maven | Project and dependency management |
-| Git | Version control |
-| GitHub | Code sharing and team collaboration |
-| Apache NetBeans / IntelliJ IDEA | Development environments |
-
-## 9. Existing Project Materials
-
-The team has already prepared the following:
-
-- Initial project concept
-- Preliminary UI mockups
-- Preliminary Entity Relationship Diagram (ERD)
-- GitHub repository
-- Initialized Maven project
-
-The existing UI mockups and ERD will be reviewed and updated based on the agreed project requirements.
-
-## 10. Pending Decisions
-
-The following still need to be discussed by the team:
-
-- Required information for each record
-- Book borrowing and returning rules
-- Book availability status
-- Student clearance rules
-- Handling the deletion of related records
-- Whether a login system is needed
-- Final database structure
-- Final UI design
-- Instructor requirements and submission deadline
-
-## 11. Success Criteria
-
-The project will be considered complete when:
-
-- OOP concepts are properly applied in the source code.
-- CRUD operations work correctly.
-- The application successfully connects to MySQL.
-- Database relationships work correctly.
-- Basic borrowing and returning operations work.
-- All required screens are functional.
-- The application handles common invalid inputs.
-- Team members can build, run, demonstrate, and explain the application.
-
-## 12. Revision History
+## Revision history
 
 | Version | Description |
-|---|---|
-| 0.1 | Initial draft based on the project concept, UI mockups, and ERD. |
+| --- | --- |
+| 0.1 | Initial project concept, screen mockups, and ERD. |
+| 1.0.0 | Finalized requirements for the implemented desktop application. |
