@@ -1,40 +1,32 @@
 # LibraLends
 
-LibraLends is a desktop app in development for school librarians. The goal is to give them one place to manage student records, keep track of books and authors, and see which books are out on loan.
-
-The project is built by seven trainees as part of TESDA Java Programming NC III.
+LibraLends is a Java desktop application for managing school library inventory and lending. Seven trainees built it as a group project for TESDA Java Programming NC III. The app opens directly to the Dashboard without a librarian login.
 
 ## Features
 
-- A dashboard for library activity at a glance
-- Student records and clearance status
-- A catalog of books and authors
-- A borrower's card for loans, due dates, and returns
-- Summary reports for availability, overdue books, and clearance holds
+- **Dashboard** shows total copies, available copies, current loans, and overdue loans, with shortcuts for borrowing and returns.
+- **Students** manages student records and shows clearance status.
+- **Books & Authors** manages authors, book titles, and individual physical copies. MySQL assigns Author IDs and Book IDs. Librarians enter Student IDs and Copy IDs.
+- **Borrowers Card** has **Borrow Book**, **Returns**, and **Obligations** tabs for checkout, returns, lost copies, and damage or loss follow-up. A student can have up to three active loans, each due in seven calendar days.
+- **Summary Reports** shows active and overdue loans, availability by title, and students with clearance holds.
 
-## How the project is organized
+## Development setup
 
-LibraLends uses Java and Maven, with Swing for the desktop screens and MySQL for storing library records. The code lives under `src/main/java/com/libralends`.
+Use JDK 21, Apache Maven, and MySQL 8.4. The interface uses Java Swing, database access uses JDBC with MySQL Connector/J, and tests use JUnit 5.
 
-| Package | What goes there |
-| --- | --- |
-| `ui` | The screens librarians interact with |
-| `model` | Java objects for records such as books and students |
-| `dao` | Code that looks up and saves library records |
-| `service` | Borrowing, return, loss, and obligation rules |
-| `database` | The shared helper for opening database connections |
+1. Initialize a fresh local database with [database/schema.sql](database/schema.sql).
+2. Copy [database.properties.example](database.properties.example) to `database.properties` in the repository root and enter your MySQL connection details.
+3. Open the repository as a Maven project and run `com.libralends.ui.MainFrame` with the repository root as the working directory.
 
-## Getting started
+Run `mvn test` for unit tests. The [developer guide](docs/DEVELOPER_GUIDE.md) covers command-line startup and the separate database required for `mvn verify`.
 
-Open the repository as a Maven project in NetBeans or IntelliJ IDEA. Use JDK 21 for both the project and Maven.
+## Documentation
 
-For a fresh local app setup, initialize MySQL with `database/schema.sql`, copy `database.properties.example` to `database.properties`, and fill in your connection details. Run `com.libralends.ui.MainFrame` from the project directory.
+- [User guide](docs/USER_GUIDE.md) for day-to-day library work
+- [Product requirements](docs/PRD.md) and [business rules](docs/BUSINESS_RULES.md)
+- [Architecture](docs/ARCHITECTURE.md) and [database diagram](docs/design/erd.md)
+- [Original screen mockups](docs/mockups), preserved as design references
 
-Run `mvn test` for the unit tests. Run `mvn verify` for unit and integration tests after setting up a separate `libralends_test` database and `database-test.properties`. The developer guide describes the test setup.
+![Original LibraLends dashboard mockup](docs/mockups/dashboard.png)
 
-## Project docs
-
-- [Project requirements](docs/PRD.md)
-- [Screen mockups](docs/mockups)
-- [Database design](docs/design/erd.md)
-- [Architecture](docs/ARCHITECTURE.md) and [developer guide](docs/DEVELOPER_GUIDE.md)
+*Dashboard mockup from the design phase.*
