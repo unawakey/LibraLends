@@ -6,6 +6,7 @@ import com.libralends.dao.BookDao;
 import com.libralends.dao.BorrowingRecordDao;
 import com.libralends.dao.StudentDao;
 import com.libralends.dao.TestDatabase;
+import com.libralends.model.Author;
 import com.libralends.model.Book;
 import com.libralends.model.BookCopy;
 import com.libralends.model.BorrowingRecord;
@@ -46,10 +47,10 @@ class BorrowingServiceIT {
     private final String prefix = TestDatabase.fixtureId();
     private final String studentId = prefix + "S1";
     private final String otherStudentId = prefix + "S2";
-    private final String bookId = prefix + "B";
     private final BorrowingService service = new BorrowingService(TestDatabase::getConnection);
     private final BorrowingRecordDao records = new BorrowingRecordDao();
     private final BookCopyDao copies = new BookCopyDao();
+    private Book book;
 
     @BeforeEach
     void setUp() throws SQLException {
@@ -57,7 +58,7 @@ class BorrowingServiceIT {
             connection.setAutoCommit(false);
             TestDatabase.createStudent(connection, studentId);
             TestDatabase.createStudent(connection, otherStudentId);
-            Book book = TestDatabase.createBook(connection, bookId);
+            book = TestDatabase.createBook(connection, prefix + "B");
             for (int number = 1; number <= 4; number++) {
                 assertTrue(copies.create(connection, new BookCopy(copyId(number), book)));
             }
@@ -82,10 +83,13 @@ class BorrowingServiceIT {
             for (int number = 1; number <= 4; number++) {
                 copies.delete(connection, copyId(number));
             }
-            new BookDao().delete(connection, bookId);
-            AuthorDao authors = new AuthorDao();
-            authors.delete(connection, bookId + "A");
-            authors.delete(connection, bookId + "B");
+            if (book != null) {
+                new BookDao().delete(connection, book.getBookId());
+                AuthorDao authors = new AuthorDao();
+                for (Author author : book.getAuthors()) {
+                    authors.delete(connection, author.getAuthorId());
+                }
+            }
             StudentDao students = new StudentDao();
             students.delete(connection, studentId);
             students.delete(connection, otherStudentId);

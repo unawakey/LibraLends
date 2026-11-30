@@ -14,6 +14,7 @@ import com.libralends.model.enums.ReturnCondition;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -94,7 +95,12 @@ class ReportDaoIT {
         borrow(student, borrowed, FUTURE);
 
         var result = reports.loadSummaryReports(connection);
-        var inventory = result.bookAvailability().stream().filter(row -> row.bookId().startsWith(prefix)).toList();
+        List<BookAvailabilityRow> inventory = new ArrayList<>();
+        for (BookAvailabilityRow row : result.bookAvailability()) {
+            if (row.bookTitle().startsWith("Library " + prefix)) {
+                inventory.add(row);
+            }
+        }
         assertEquals(List.of(new BookAvailabilityRow(stock.getBookId(), stock.getTitle(), 5, 1, 1),
                 new BookAvailabilityRow(empty.getBookId(), empty.getTitle(), 0, 0, 0)), inventory);
         assertEquals(3, inventory.getFirst().unavailableCopies());

@@ -199,7 +199,7 @@ public class BookCopiesPanel extends javax.swing.JPanel {
             public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
                 BookCopy copy = copies.get(entry.getIdentifier()).copy();
                 return pattern.matcher(copy.getCopyId()).find()
-                        || pattern.matcher(copy.getBook().getBookId()).find()
+                        || pattern.matcher(copy.getBook().getBookId().toString()).find()
                         || pattern.matcher(copy.getBook().getTitle()).find();
             }
         });

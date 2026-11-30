@@ -105,7 +105,7 @@ public class AuthorsPanel extends javax.swing.JPanel {
 
     private void showSelectedAuthor() {
         Author author = selectedAuthor();
-        authorIdField.setText(author == null ? "" : author.getAuthorId());
+        authorIdField.setText(author == null ? "Auto-generated" : author.getAuthorId().toString());
         firstNameField.setText(author == null ? "" : author.getFirstName());
         lastNameField.setText(author == null ? "" : author.getLastName());
         updateControls();
@@ -122,15 +122,10 @@ public class AuthorsPanel extends javax.swing.JPanel {
             return;
         }
 
-        String authorId = updating ? selected.getAuthorId() : authorIdField.getText().strip();
         String firstName = firstNameField.getText().strip();
         String lastName = lastNameField.getText().strip();
-        if (authorId.isBlank() || firstName.isBlank() || lastName.isBlank()) {
-            showError("Enter an author ID, first name, and last name.");
-            return;
-        }
-        if (authorId.codePointCount(0, authorId.length()) > 20) {
-            showError("Author ID must be 20 characters or fewer.");
+        if (firstName.isBlank() || lastName.isBlank()) {
+            showError("Enter a first name and last name.");
             return;
         }
         if (firstName.codePointCount(0, firstName.length()) > 50
@@ -139,11 +134,15 @@ public class AuthorsPanel extends javax.swing.JPanel {
             return;
         }
 
-        Author author = new Author(authorId, firstName, lastName);
         if (updating) {
+            Author author = new Author(selected.getAuthorId(), firstName, lastName);
             loadAuthors(() -> authorDao.update(author), "Author updated.", "Could not update the author.");
         } else {
-            loadAuthors(() -> authorDao.create(author), "Author saved.", "Could not save the author.");
+            Author author = new Author(firstName, lastName);
+            loadAuthors(() -> {
+                authorDao.create(author);
+                return true;
+            }, "Author saved.", "Could not save the author.");
         }
     }
 
@@ -233,8 +232,6 @@ public class AuthorsPanel extends javax.swing.JPanel {
     private static String databaseErrorMessage(Throwable cause, String failureMessage) {
         if (cause instanceof SQLException exception) {
             return switch (exception.getErrorCode()) {
-                // MySQL duplicate key, restricted parent deletion, and value too long.
-                case 1062 -> "An author with that ID already exists.";
                 case 1451 -> "This author is associated with existing books and cannot be deleted.";
                 case 1406 -> "One or more fields are too long. Shorten the values and try again.";
                 default -> failureMessage;
@@ -249,7 +246,6 @@ public class AuthorsPanel extends javax.swing.JPanel {
 
     private void updateControls() {
         boolean selected = authorsTable.getSelectedRow() >= 0;
-        authorIdField.setEditable(!selected);
         authorIdField.setEnabled(!busy);
         firstNameField.setEnabled(!busy);
         lastNameField.setEnabled(!busy);
@@ -295,6 +291,8 @@ public class AuthorsPanel extends javax.swing.JPanel {
         lastNameField.setForeground(new java.awt.Color(20, 35, 55));
         firstNameField.setFont(new java.awt.Font("Serif", 0, 14));
         firstNameField.setForeground(new java.awt.Color(20, 35, 55));
+        authorIdField.setEditable(false);
+        authorIdField.setText("Auto-generated");
         authorIdField.setFont(new java.awt.Font("Serif", 0, 14));
         authorIdField.setForeground(new java.awt.Color(20, 35, 55));
         authorInformationLabel.setText("Author Information");

@@ -167,7 +167,7 @@ public class BooksPanel extends javax.swing.JPanel {
 
     private void showSelectedBook() {
         Book book = selectedBook();
-        bookIdField.setText(book == null ? "" : book.getBookId());
+        bookIdField.setText(book == null ? "Auto-generated" : book.getBookId().toString());
         bookTitleField.setText(book == null ? "" : book.getTitle());
         isbnField.setText(book == null ? "" : book.getIsbn());
         genreComboBox.setSelectedItem(book == null ? null : book.getGenre());
@@ -213,31 +213,33 @@ public class BooksPanel extends javax.swing.JPanel {
             return;
         }
 
-        String bookId = updating ? selected.getBookId() : bookIdField.getText().strip();
         String title = bookTitleField.getText().strip();
         String isbn = isbnField.getText().strip();
         String genre = ((String) genreComboBox.getEditor().getItem()).strip();
-        if (bookId.isEmpty() || title.isEmpty() || genre.isEmpty()) {
-            showError("Enter a book ID, title, and genre.");
+        if (title.isEmpty() || genre.isEmpty()) {
+            showError("Enter a title and genre.");
             return;
         }
         if (selectedAuthors.isEmpty()) {
             showError("Add at least one author to the book.");
             return;
         }
-        if (exceedsLength(bookId, 20) || exceedsLength(title, 150)
-                || exceedsLength(isbn, 17) || exceedsLength(genre, 50)) {
-            showError("Maximum lengths are 20 characters for Book ID, 150 for Title, "
-                    + "17 for ISBN, and 50 for Genre.");
+        if (exceedsLength(title, 150) || exceedsLength(isbn, 17) || exceedsLength(genre, 50)) {
+            showError("Maximum lengths are 150 characters for Title, 17 for ISBN, and 50 for Genre.");
             return;
         }
 
-        Book book = new Book(bookId, title, isbn.isEmpty() ? null : isbn, genre,
-                Collections.list(selectedAuthors.elements()));
+        List<Author> authors = Collections.list(selectedAuthors.elements());
+        String optionalIsbn = isbn.isEmpty() ? null : isbn;
         if (updating) {
+            Book book = new Book(selected.getBookId(), title, optionalIsbn, genre, authors);
             loadBooks(() -> bookDao.update(book), "Book updated.", "Could not update the book.");
         } else {
-            loadBooks(() -> bookDao.create(book), "Book saved.", "Could not save the book.");
+            Book book = new Book(title, optionalIsbn, genre, authors);
+            loadBooks(() -> {
+                bookDao.create(book);
+                return true;
+            }, "Book saved.", "Could not save the book.");
         }
     }
 
@@ -331,7 +333,6 @@ public class BooksPanel extends javax.swing.JPanel {
     private static String databaseErrorMessage(Throwable cause, String failureMessage) {
         if (cause instanceof SQLException exception) {
             return switch (exception.getErrorCode()) {
-                case 1062 -> "A book with that ID already exists.";
                 case 1451 -> "This book has physical copies and cannot be deleted.";
                 case 1452 -> "A selected author is no longer available. Refresh and select the authors again.";
                 case 1406 -> "One or more fields are too long. Shorten the values and try again.";
@@ -348,7 +349,6 @@ public class BooksPanel extends javax.swing.JPanel {
     private void updateControls() {
         boolean selected = booksTable.getSelectedRow() >= 0;
         Author author = availableAuthor();
-        bookIdField.setEditable(!selected);
         bookIdField.setEnabled(!busy);
         bookTitleField.setEnabled(!busy);
         isbnField.setEnabled(!busy);
@@ -405,6 +405,8 @@ public class BooksPanel extends javax.swing.JPanel {
         isbnField.setForeground(new java.awt.Color(20, 35, 55));
         bookTitleField.setFont(new java.awt.Font("Serif", 0, 14));
         bookTitleField.setForeground(new java.awt.Color(20, 35, 55));
+        bookIdField.setEditable(false);
+        bookIdField.setText("Auto-generated");
         bookIdField.setFont(new java.awt.Font("Serif", 0, 14));
         bookIdField.setForeground(new java.awt.Color(20, 35, 55));
         selectedAuthorsList.setFont(new java.awt.Font("Serif", 0, 14));

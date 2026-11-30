@@ -49,7 +49,7 @@ public final class BookCopyDao {
                 + "(copy_id, book_id, circulation_policy, physical_condition) VALUES (?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, copy.getCopyId());
-            statement.setString(2, copy.getBook().getBookId());
+            statement.setInt(2, copy.getBook().getBookId());
             statement.setString(3, copy.getCirculationPolicy().name());
             statement.setString(4, copy.getPhysicalCondition().name());
             return statement.executeUpdate() == 1;
@@ -128,17 +128,17 @@ public final class BookCopyDao {
         }
     }
 
-    public List<BookCopy> findByBookId(String bookId) throws SQLException {
+    public List<BookCopy> findByBookId(int bookId) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return findByBookId(connection, bookId);
         }
     }
 
-    public List<BookCopy> findByBookId(Connection connection, String bookId) throws SQLException {
+    public List<BookCopy> findByBookId(Connection connection, int bookId) throws SQLException {
         String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + COPY_WITH_BOOK_JOINS
                 + "WHERE bc.book_id = ? ORDER BY bc.copy_id, a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, bookId);
+            statement.setInt(1, bookId);
             return readCopies(statement);
         }
     }
@@ -204,7 +204,7 @@ public final class BookCopyDao {
                 PhysicalCondition currentCondition = PhysicalCondition.valueOf(results.getString("physical_condition"));
                 if (currentPolicy != expected.getCirculationPolicy()
                         || currentCondition != expected.getPhysicalCondition()
-                        || !expected.getBook().getBookId().equals(results.getString("book_id"))) {
+                        || results.getInt("book_id") != expected.getBook().getBookId()) {
                     return InventoryUpdateResult.CHANGED;
                 }
                 if (condition != currentCondition) {

@@ -16,7 +16,7 @@ public class ReportDao {
             String copyId, String bookTitle, LocalDateTime borrowDate, LocalDateTime dueDate, boolean overdue) {
     }
 
-    public record BookAvailabilityRow(String bookId, String bookTitle, long totalCopies,
+    public record BookAvailabilityRow(int bookId, String bookTitle, long totalCopies,
             long availableCopies, long borrowedCopies) {
 
         public long unavailableCopies() {
@@ -118,7 +118,7 @@ public class ReportDao {
              ResultSet results = statement.executeQuery()) {
             List<BookAvailabilityRow> rows = new ArrayList<>();
             while (results.next()) {
-                rows.add(new BookAvailabilityRow(results.getString("book_id"), results.getString("title"),
+                rows.add(new BookAvailabilityRow(results.getInt("book_id"), results.getString("title"),
                         results.getLong("total_copies"), results.getLong("available_copies"),
                         results.getLong("borrowed_copies")));
             }

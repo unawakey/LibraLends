@@ -1,6 +1,7 @@
 package com.libralends.dao;
 
 import com.libralends.dao.BookCopyDao.InventoryUpdateResult;
+import com.libralends.model.Author;
 import com.libralends.model.Book;
 import com.libralends.model.BookCopy;
 import com.libralends.model.BorrowingRecord;
@@ -198,8 +199,10 @@ class BookCopyDaoIT {
             }
             dao.delete(connection, copy.getCopyId());
             new BookDao().delete(connection, book.getBookId());
-            new AuthorDao().delete(connection, book.getBookId() + "A");
-            new AuthorDao().delete(connection, book.getBookId() + "B");
+            AuthorDao authors = new AuthorDao();
+            for (Author author : book.getAuthors()) {
+                authors.delete(connection, author.getAuthorId());
+            }
             new StudentDao().delete(connection, copy.getCopyId());
             connection.commit();
         }

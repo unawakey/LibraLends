@@ -16,8 +16,8 @@ class BookCopyTest {
 
     @BeforeEach
     void setUp() {
-        Author author = new Author("A001", "Ursula", "Le Guin");
-        book = new Book("B001", "A Wizard of Earthsea", null, "Fantasy", List.of(author));
+        Author author = new Author(101, "Ursula", "Le Guin");
+        book = new Book(201, "A Wizard of Earthsea", null, "Fantasy", List.of(author));
         bookCopy = new BookCopy("C001", book);
     }
 

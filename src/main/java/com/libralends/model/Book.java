@@ -7,21 +7,25 @@ import java.util.Objects;
 
 public final class Book {
 
-    private final String bookId;
+    private final Integer bookId;
     private String title;
     private String isbn;
     private String genre;
     private List<Author> authors;
 
-    public Book(String bookId, String title, String isbn, String genre, List<Author> authors) {
-        this.bookId = requireNonBlank(bookId, "bookId");
+    public Book(String title, String isbn, String genre, List<Author> authors) {
+        this(null, title, isbn, genre, authors);
+    }
+
+    public Book(Integer bookId, String title, String isbn, String genre, List<Author> authors) {
+        this.bookId = bookId;
         this.title = requireNonBlank(title, "title");
         this.isbn = isbn;
         this.genre = requireNonBlank(genre, "genre");
         setAuthors(authors);
     }
 
-    public String getBookId() {
+    public Integer getBookId() {
         return bookId;
     }
 
@@ -62,6 +66,9 @@ public final class Book {
         Set<Author> uniqueAuthors = new HashSet<>();
         for (Author author : authors) {
             Objects.requireNonNull(author, "authors must not contain null entries");
+            if (author.getAuthorId() == null) {
+                throw new IllegalArgumentException("Save each author before adding them to a book");
+            }
             if (!uniqueAuthors.add(author)) {
                 throw new IllegalArgumentException("Duplicate author ID: " + author.getAuthorId());
             }
@@ -90,17 +97,17 @@ public final class Book {
 
         Book other = (Book) obj;
 
-        return bookId.equals(other.bookId);
+        return bookId != null && bookId.equals(other.bookId);
     }
 
     @Override
     public int hashCode() {
-        return bookId.hashCode();
+        return Objects.hashCode(bookId);
     }
 
     @Override
     public String toString() {
-        return bookId + " - " + title;
+        return (bookId == null ? "Auto-generated" : bookId) + " - " + title;
     }
 
 }

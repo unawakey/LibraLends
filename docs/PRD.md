@@ -58,6 +58,13 @@ Students are recorded in the system but do not directly use the application.
 - Associate books with their authors.
 - Display book availability status.
 
+#### Catalog identifier and deletion rules
+
+- MySQL assigns integer Author IDs and Book IDs. The forms display **Auto-generated** for a new record and show the assigned ID when a saved record is selected. Both ID fields are read-only.
+- The librarian enters Student IDs and Copy IDs as text. MySQL assigns integer Borrow IDs.
+- A book must have at least one saved author. Creating the book and linking its authors succeeds or rolls back as one operation.
+- An author linked to a book and a book with physical copies are protected from deletion. Deleting a book removes its author links.
+
 ### 5.4 Borrower's Card
 
 - Record book borrowing activities.

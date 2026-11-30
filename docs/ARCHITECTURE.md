@@ -17,10 +17,14 @@ LibraLends is a small Java Swing application for practicing object-oriented prog
 ## Save an author
 
 1. The Save button calls `AuthorsPanel.saveAuthor`, which reads and validates the fields and creates an `Author`.
-2. The worker's `doInBackground` calls `AuthorDao.create`. The DAO opens a connection, binds the fields to a prepared `INSERT`, checks the affected row count, and closes the JDBC resources with try-with-resources.
+2. The worker's `doInBackground` calls `AuthorDao.create`. The DAO inserts the names with a prepared statement and asks JDBC for the generated ID. It returns an `Author` with that ID and closes the JDBC resources with try-with-resources.
 3. The same worker loads the updated list after a successful write. Swing calls `done` on the Event Dispatch Thread, where the panel replaces the table rows and shows the result. If the write succeeds and the reload fails, the message reports both outcomes.
 
 DAO methods that open their own connection are convenient for standalone calls. Methods that accept a `Connection` allow the service or integration tests to keep several calls in the same transaction. The caller owns that connection and decides when to commit, roll back, and close it.
+
+## Save a book
+
+`BookDao.create` inserts the book, reads its generated ID, and uses that ID in the `book_author` rows. The book and its author links are saved in one transaction. If an author link fails, the transaction rolls back the book insert too.
 
 ## Return a damaged copy
 
@@ -38,8 +42,8 @@ The catalog, inventory, and borrowing queries return one SQL row per author. Kee
 
 | Book ID | Author | What the loop does |
 |---|---|---|
-| B1 | Ada | Starts B1 and remembers Ada. |
-| B1 | Grace | Adds Grace to B1's author list. |
-| B2 | Mary | Stores both authors on B1, then starts B2 and remembers Mary. |
+| 1 | Ada | Starts book 1 and remembers Ada. |
+| 1 | Grace | Adds Grace to book 1's author list. |
+| 2 | Mary | Stores both authors on book 1, then starts book 2 and remembers Mary. |
 
-After the loop, store Mary's author list on B2. The end of the results finishes the last book. Copy and borrowing queries follow the same steps using the copy ID or borrowing ID to detect the next group.
+After the loop, store Mary's author list on book 2. The end of the results finishes the last book. Copy and borrowing queries follow the same steps using the copy ID or borrowing ID to detect the next group.

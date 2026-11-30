@@ -4,17 +4,21 @@ import java.util.Objects;
 
 public final class Author {
 
-    private final String authorId;
+    private final Integer authorId;
     private String firstName;
     private String lastName;
 
-    public Author(String authorId, String firstName, String lastName) {
-        this.authorId = requireNonBlank(authorId, "authorId");
+    public Author(String firstName, String lastName) {
+        this(null, firstName, lastName);
+    }
+
+    public Author(Integer authorId, String firstName, String lastName) {
+        this.authorId = authorId;
         this.firstName = requireNonBlank(firstName, "firstName");
         this.lastName = requireNonBlank(lastName, "lastName");
     }
 
-    public String getAuthorId() {
+    public Integer getAuthorId() {
         return authorId;
     }
 
@@ -58,17 +62,17 @@ public final class Author {
 
         Author other = (Author) obj;
 
-        return authorId.equals(other.authorId);
+        return authorId != null && authorId.equals(other.authorId);
     }
 
     @Override
     public int hashCode() {
-        return authorId.hashCode();
+        return Objects.hashCode(authorId);
     }
 
     @Override
     public String toString() {
-        return authorId + " - " + getFullName();
+        return (authorId == null ? "Auto-generated" : authorId) + " - " + getFullName();
     }
 
 }

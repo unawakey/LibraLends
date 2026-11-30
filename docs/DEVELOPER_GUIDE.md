@@ -63,9 +63,9 @@ Start each feature with its model and SQL. Run the DAO or service tests before w
 | Feature | Where to start | What to learn and try |
 |---|---|---|
 | Database setup | `DatabaseConfig`, `DatabaseConnection`, and `database/schema.sql` | Load connection settings from a properties file. Open a JDBC connection and close it with try-with-resources. Run the tests with the dedicated test configuration. |
-| Authors | `AuthorDao` and `AuthorsPanel` | Bind form values to a prepared statement, use the affected row count for a write, and loop over a `ResultSet` for a read. Add an author, then try saving the same ID again. Try deleting an author linked to a book and see how the foreign key protects the link. |
+| Authors | `AuthorDao` and `AuthorsPanel` | Bind the names to a prepared statement and read the generated ID after the insert. Add an author and select the saved row to see its ID. Try deleting an author linked to a book and see how the foreign key protects the link. |
 | Students and clearance | `StudentDao`, `StudentsPanel`, and `BorrowingRecordDao.findStudentIdsWithPendingObligations` | Reuse the author workflow for students. Use a set of student IDs to display clearance from existing pending obligations. Check what happens when the last obligation is resolved. |
-| Books and authors | `BookDao` and `BooksPanel` | Use the `book_author` table to link books to authors. Assemble joined rows into complete books. Wrap the book write and the author links in the same transaction, then try saving a link to an author that no longer exists. |
+| Books and authors | `BookDao` and `BooksPanel` | Use the generated book ID to link the book to its authors in `book_author`. Save the book and its links in the same transaction, then try saving a link to an author that no longer exists. Assemble joined rows into complete books. |
 | Physical copies | `BookCopyDao.updateInventory` and `BookCopiesPanel` | Use the book ID as a foreign key. Work out availability from the policy, condition, and active loan. Recheck the copy in a transaction when the user saves. Load a copy, change it in a second session, and see how the first session rejects the stale edit and refreshes the table. |
 | Borrowing | `BorrowingService.borrowBook` and `BorrowingServiceIT` | Use `SELECT … FOR UPDATE` to make requests that share a student or copy wait for one another. Run the existing tests for two requests on the same copy and two requests near a student's limit. The unique index in the schema also protects the copy. |
 | Returns and losses | `BorrowingService.returnBook` and `markAsLost` | Use the model's lifecycle methods to set the loan status, then save the loan, notes, and copy condition on one connection. Trace the commit for a damaged return and the rollback test when saving the copy fails. |
@@ -74,6 +74,8 @@ Start each feature with its model and SQL. Run the DAO or service tests before w
 | Navigation and refresh | `MainFrame` and `AuthorsPanel` | Use `CardLayout` for screen navigation and listeners for button clicks. Read the form on the Event Dispatch Thread, run JDBC in `doInBackground()`, and call `get()` in `done()` before updating the table. Sort the table and confirm that editing a displayed row updates the right record. |
 
 The DAO methods use `Optional` for lookups that may find no row. Some workers return a Java record to carry several related values back to the screen. When reading the tests for rollback and concurrency, start with the test assertions. `BorrowingService.ConnectionFactory` lets those tests open their own connections and simulate failures.
+
+Author, book, and borrowing IDs come from MySQL `AUTO_INCREMENT` columns. Java uses `Integer` for these model fields so a new object can have a `null` ID before saving. `Statement.RETURN_GENERATED_KEYS` tells JDBC to make the assigned ID available after `executeUpdate()`. `getGeneratedKeys()` returns a result set. Call `next()` and then `getInt(1)` to read the ID from its first column. The DAO returns a new object with that ID. Student and copy IDs are strings entered by the librarian.
 
 ### Run the tests
 
