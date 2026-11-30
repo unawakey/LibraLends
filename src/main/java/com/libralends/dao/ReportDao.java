@@ -1,5 +1,6 @@
 package com.libralends.dao;
 
+import com.libralends.dao.BorrowingRecordDao.ActiveLoanCounts;
 import com.libralends.database.DatabaseConnection;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -55,13 +56,18 @@ public class ReportDao {
 
     /** Uses the caller's transaction. Use repeatable read for a consistent snapshot across queries. */
     public SummaryReports loadSummaryReports(Connection connection) throws SQLException {
-        var loanCounts = new BorrowingRecordDao().countActiveLoans(connection);
+        ActiveLoanCounts loanCounts = new BorrowingRecordDao().countActiveLoans(connection);
         List<ActiveBorrowingRow> activeBorrowings = findActiveBorrowings(connection, loanCounts.asOf());
         List<BookAvailabilityRow> bookAvailability = findBookAvailability(connection);
         List<ClearanceRow> clearance = findClearance(connection, loanCounts.asOf());
 
         // Clearance already contains one row per student, including every student with a pending obligation.
-        long studentsOnHold = clearance.stream().filter(ClearanceRow::onHold).count();
+        long studentsOnHold = 0;
+        for (ClearanceRow student : clearance) {
+            if (student.onHold()) {
+                studentsOnHold++;
+            }
+        }
         return new SummaryReports(loanCounts.active(), loanCounts.overdue(), studentsOnHold,
                 activeBorrowings, bookAvailability, clearance);
     }

@@ -13,7 +13,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import javax.swing.JOptionPane;
 import javax.swing.ListSelectionModel;
@@ -23,6 +22,8 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class AuthorsPanel extends javax.swing.JPanel {
+
+    private static final String LOAD_FAILURE = "Could not load authors. Try Refresh again.";
 
     private final AuthorDao authorDao = new AuthorDao();
     private final DefaultTableModel authorTableModel;
@@ -62,33 +63,24 @@ public class AuthorsPanel extends javax.swing.JPanel {
         refreshButton.addActionListener(event -> {
             searchField.setText("");
             searchAuthors();
-            refreshAuthors(null);
+            refreshAuthors();
         });
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && isShowing() && !Beans.isDesignTime()) {
-                refreshAuthors(null);
+                refreshAuthors();
             }
         });
         updateControls();
     }
 
-    private void refreshAuthors(String successMessage) {
+    private void refreshAuthors() {
         if (busy) {
             refreshRequested = true;
             return;
         }
         refreshRequested = false;
-        String failureMessage = "Could not load authors. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
-        }
-        runDatabaseTask(authorDao::findAll, loadedAuthors -> {
-            showAuthors(loadedAuthors);
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Authors", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
+        loadAuthors(null, null, null);
     }
 
     private void showAuthors(List<Author> loadedAuthors) {
@@ -148,9 +140,11 @@ public class AuthorsPanel extends javax.swing.JPanel {
         }
 
         Author author = new Author(authorId, firstName, lastName);
-        changeAuthor(() -> updating ? authorDao.update(author) : authorDao.create(author),
-                updating ? "Author updated." : "Author saved.",
-                updating ? "Could not update the author." : "Could not save the author.");
+        if (updating) {
+            loadAuthors(() -> authorDao.update(author), "Author updated.", "Could not update the author.");
+        } else {
+            loadAuthors(() -> authorDao.create(author), "Author saved.", "Could not save the author.");
+        }
     }
 
     private void deleteAuthor() {
@@ -166,7 +160,7 @@ public class AuthorsPanel extends javax.swing.JPanel {
                 "Delete Author", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         busy = false;
         if (choice == JOptionPane.YES_OPTION) {
-            changeAuthor(() -> authorDao.delete(author.getAuthorId()),
+            loadAuthors(() -> authorDao.delete(author.getAuthorId()),
                     "Author deleted.", "Could not delete the author.");
         } else {
             updateControls();
@@ -174,42 +168,57 @@ public class AuthorsPanel extends javax.swing.JPanel {
         }
     }
 
-    private void changeAuthor(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                showAuthors(List.of());
-                refreshAuthors(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the author still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
+    // A refresh only reads the list. Save, Update and Delete write before reading it.
+    private void loadAuthors(Callable<Boolean> change, String successMessage, String failureMessage) {
         busy = true;
         updateControls();
-        new SwingWorker<T, Void>() {
+        new SwingWorker<List<Author>, Void>() {
+            private boolean changed;
+
             @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
+            protected List<Author> doInBackground() throws Exception {
+                if (change != null) {
+                    changed = change.call();
+                    if (!changed) {
+                        return null;
+                    }
+                }
+                return authorDao.findAll();
             }
 
             @Override
             protected void done() {
                 try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
+                    List<Author> loadedAuthors = get();
+                    if (change != null && !changed) {
+                        showError(failureMessage + " Refresh the list and check whether the author still exists.");
+                        return;
+                    }
+                    showAuthors(loadedAuthors);
+                    if (changed) {
+                        JOptionPane.showMessageDialog(AuthorsPanel.this, successMessage,
+                                "Authors", JOptionPane.INFORMATION_MESSAGE);
+                    }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    showError(failureMessage);
-                    busy = false;
+                    showTaskError(exception);
                 } catch (ExecutionException exception) {
-                    showError(databaseErrorMessage(exception.getCause(), failureMessage));
-                    busy = false;
+                    showTaskError(exception.getCause());
                 } finally {
+                    busy = false;
                     updateControls();
                     refreshIfRequested();
+                }
+            }
+
+            private void showTaskError(Throwable cause) {
+                if (changed) {
+                    showAuthors(List.of());
+                    showError(successMessage + " " + LOAD_FAILURE);
+                } else if (change == null) {
+                    showError(LOAD_FAILURE);
+                } else {
+                    showError(databaseErrorMessage(cause, failureMessage));
                 }
             }
         }.execute();
@@ -217,7 +226,7 @@ public class AuthorsPanel extends javax.swing.JPanel {
 
     private void refreshIfRequested() {
         if (!busy && refreshRequested && isShowing()) {
-            refreshAuthors(null);
+            refreshAuthors();
         }
     }
 

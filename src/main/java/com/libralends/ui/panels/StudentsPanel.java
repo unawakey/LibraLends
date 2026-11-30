@@ -12,11 +12,12 @@ import com.libralends.ui.UiStyle;
 import java.awt.event.HierarchyEvent;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JOptionPane;
@@ -31,6 +32,8 @@ import javax.swing.table.TableRowSorter;
  * @author marcp
  */
 public class StudentsPanel extends javax.swing.JPanel {
+
+    private static final String LOAD_FAILURE = "Could not load students and clearance statuses. Try Refresh again.";
 
     private final StudentDao studentDao = new StudentDao();
     private final BorrowingRecordDao borrowingRecordDao = new BorrowingRecordDao();
@@ -72,10 +75,10 @@ public class StudentsPanel extends javax.swing.JPanel {
         clearButton.addActionListener(event -> clearForm());
         searchButton.addActionListener(event -> searchStudents());
         searchField.addActionListener(event -> searchStudents());
-        refreshButton.addActionListener(event -> refreshStudents(null));
+        refreshButton.addActionListener(event -> refreshStudents());
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
-                refreshStudents(null);
+                refreshStudents();
             }
         });
         updateControls();
@@ -94,37 +97,30 @@ public class StudentsPanel extends javax.swing.JPanel {
         }
     }
 
-    private void refreshStudents(String successMessage) {
+    private void refreshStudents() {
         if (busy) {
             refreshRequested = true;
             return;
         }
         refreshRequested = false;
-        String failureMessage = "Could not load students and clearance statuses. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
-        }
-        runDatabaseTask(this::loadStudents, data -> {
-            showStudents(data);
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Students", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
+        loadStudents(null, null, null);
     }
 
     private void showStudents(StudentData data) {
         clearForm();
         studentData = data;
         studentTableModel.setRowCount(0);
+        Set<String> courses = new LinkedHashSet<>();
         for (Student student : data.students()) {
+            courses.add(student.getCourse());
             studentTableModel.addRow(new Object[] {
                 student.getStudentId(), student.getFullName(), student.getCourse(),
                 student.getContactNo(), data.clearanceFor(student)
             });
         }
-        String[] courses = data.students().stream().map(Student::getCourse)
-                .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toArray(String[]::new);
-        courseComboBox.setModel(new DefaultComboBoxModel<>(courses));
+        List<String> sortedCourses = new ArrayList<>(courses);
+        sortedCourses.sort(String.CASE_INSENSITIVE_ORDER);
+        courseComboBox.setModel(new DefaultComboBoxModel<>(sortedCourses.toArray(new String[0])));
         courseComboBox.setSelectedItem(null);
     }
 
@@ -172,9 +168,11 @@ public class StudentsPanel extends javax.swing.JPanel {
             return;
         }
 
-        changeStudent(() -> updating ? studentDao.update(student) : studentDao.create(student),
-                updating ? "Student updated." : "Student added.",
-                updating ? "Could not update the student." : "Could not add the student.");
+        if (updating) {
+            loadStudents(() -> studentDao.update(student), "Student updated.", "Could not update the student.");
+        } else {
+            loadStudents(() -> studentDao.create(student), "Student added.", "Could not add the student.");
+        }
     }
 
     private void deleteStudent() {
@@ -182,57 +180,82 @@ public class StudentsPanel extends javax.swing.JPanel {
         if (busy || student == null) {
             return;
         }
+        busy = true;
+        updateControls();
         int choice = JOptionPane.showConfirmDialog(this,
                 "Delete " + student.getFullName() + " (" + student.getStudentId() + ")?",
                 "Delete Student", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        busy = false;
         if (choice == JOptionPane.YES_OPTION) {
-            changeStudent(() -> studentDao.delete(student.getStudentId()),
+            loadStudents(() -> studentDao.delete(student.getStudentId()),
                     "Student deleted.", "Could not delete the student.");
+        } else {
+            updateControls();
+            refreshIfRequested();
         }
     }
 
-    private void changeStudent(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                clearForm();
-                studentTableModel.setRowCount(0);
-                refreshStudents(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the student record still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
+    // A refresh only reads the list. Save, Update and Delete write before reading it.
+    private void loadStudents(Callable<Boolean> change, String successMessage, String failureMessage) {
         busy = true;
         updateControls();
-        new SwingWorker<T, Void>() {
+        new SwingWorker<StudentData, Void>() {
+            private boolean changed;
+
             @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
+            protected StudentData doInBackground() throws Exception {
+                if (change != null) {
+                    changed = change.call();
+                    if (!changed) {
+                        return null;
+                    }
+                }
+                return loadStudents();
             }
 
             @Override
             protected void done() {
                 try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
+                    StudentData loadedStudents = get();
+                    if (change != null && !changed) {
+                        showError(failureMessage + " Refresh the list and check whether the student record still exists.");
+                        return;
+                    }
+                    showStudents(loadedStudents);
+                    if (changed) {
+                        JOptionPane.showMessageDialog(StudentsPanel.this, successMessage,
+                                "Students", JOptionPane.INFORMATION_MESSAGE);
+                    }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    busy = false;
-                    showError(failureMessage);
+                    showTaskError(exception);
                 } catch (ExecutionException exception) {
-                    busy = false;
-                    showError(databaseErrorMessage(exception.getCause(), failureMessage));
+                    showTaskError(exception.getCause());
                 } finally {
+                    busy = false;
                     updateControls();
-                    if (!busy && refreshRequested && isShowing()) {
-                        refreshStudents(null);
-                    }
+                    refreshIfRequested();
+                }
+            }
+
+            private void showTaskError(Throwable cause) {
+                if (changed) {
+                    clearForm();
+                    studentTableModel.setRowCount(0);
+                    showError(successMessage + " " + LOAD_FAILURE);
+                } else if (change == null) {
+                    showError(LOAD_FAILURE);
+                } else {
+                    showError(databaseErrorMessage(cause, failureMessage));
                 }
             }
         }.execute();
+    }
+
+    private void refreshIfRequested() {
+        if (!busy && refreshRequested && isShowing()) {
+            refreshStudents();
+        }
     }
 
     private static String databaseErrorMessage(Throwable cause, String failureMessage) {

@@ -26,7 +26,11 @@ public final class StudentDao {
         String sql = "INSERT INTO student (student_id, first_name, last_name, course, contact_no) "
                 + "VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            setStudentFields(statement, student);
+            statement.setString(1, student.getStudentId());
+            statement.setString(2, student.getFirstName());
+            statement.setString(3, student.getLastName());
+            statement.setString(4, student.getCourse());
+            statement.setString(5, student.getContactNo());
             return statement.executeUpdate() == 1;
         }
     }
@@ -38,15 +42,15 @@ public final class StudentDao {
     }
 
     public Optional<Student> findById(Connection connection, String studentId) throws SQLException {
-        return findById(connection, studentId, "");
+        return readStudentById(connection, studentId, "");
     }
 
     /** Locks the student row for the duration of the caller's transaction. */
     public Optional<Student> findByIdForUpdate(Connection connection, String studentId) throws SQLException {
-        return findById(connection, studentId, " FOR UPDATE");
+        return readStudentById(connection, studentId, " FOR UPDATE");
     }
 
-    private Optional<Student> findById(Connection connection, String studentId, String lockClause)
+    private Optional<Student> readStudentById(Connection connection, String studentId, String lockClause)
             throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM student WHERE student_id = ?" + lockClause;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -123,14 +127,6 @@ public final class StudentDao {
                 return mapStudents(results);
             }
         }
-    }
-
-    private static void setStudentFields(PreparedStatement statement, Student student) throws SQLException {
-        statement.setString(1, student.getStudentId());
-        statement.setString(2, student.getFirstName());
-        statement.setString(3, student.getLastName());
-        statement.setString(4, student.getCourse());
-        statement.setString(5, student.getContactNo());
     }
 
     private static List<Student> mapStudents(ResultSet results) throws SQLException {

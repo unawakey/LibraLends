@@ -2,14 +2,11 @@ package com.libralends.dao;
 
 import com.libralends.database.DatabaseConnection;
 import com.libralends.model.Author;
-import com.libralends.model.Book;
 import com.libralends.model.BookCopy;
 import com.libralends.model.BorrowingRecord;
 import com.libralends.model.Student;
 import com.libralends.model.enums.BorrowingStatus;
-import com.libralends.model.enums.CirculationPolicy;
 import com.libralends.model.enums.ObligationStatus;
-import com.libralends.model.enums.PhysicalCondition;
 import com.libralends.model.enums.ReturnCondition;
 
 import java.sql.Connection;
@@ -22,9 +19,7 @@ import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -65,7 +60,7 @@ public final class BorrowingRecordDao {
             statement.setTimestamp(3, Timestamp.valueOf(record.getBorrowDate()));
             statement.setTimestamp(4, Timestamp.valueOf(record.getDueDate()));
             setNullableTimestamp(statement, 5, record.getReturnDate());
-            setNullableEnum(statement, 6, record.getReturnCondition());
+            setReturnCondition(statement, 6, record.getReturnCondition());
             statement.setString(7, record.getBorrowingStatus().name());
             statement.setString(8, record.getObligationStatus().name());
             statement.setString(9, record.getLibrarianNotes());
@@ -90,8 +85,11 @@ public final class BorrowingRecordDao {
     public Optional<BorrowingRecord> findById(Connection connection, int borrowId) throws SQLException {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrow_id = ? ORDER BY a.author_id";
-        List<BorrowingRecord> records = queryRecords(connection, sql, statement -> statement.setInt(1, borrowId));
-        return records.isEmpty() ? Optional.empty() : Optional.of(records.getFirst());
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, borrowId);
+            List<BorrowingRecord> records = readRecords(statement);
+            return records.isEmpty() ? Optional.empty() : Optional.of(records.getFirst());
+        }
     }
 
     /** Locks the borrowing record in the caller's transaction and returns its immutable copy ID. */
@@ -114,7 +112,9 @@ public final class BorrowingRecordDao {
     public List<BorrowingRecord> findAll(Connection connection) throws SQLException {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "ORDER BY br.borrow_id, a.author_id";
-        return queryRecords(connection, sql, statement -> { });
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            return readRecords(statement);
+        }
     }
 
     /** Finds damage and loss obligations. A null status includes both pending and resolved records. */
@@ -125,11 +125,12 @@ public final class BorrowingRecordDao {
                 + "OR (br.borrowing_status = 'RETURNED' AND br.return_condition = 'DAMAGED')) "
                 + (status == null ? "" : "AND br.obligation_status = ? ")
                 + "ORDER BY br.borrow_id DESC, a.author_id";
-        return queryRecords(connection, sql, statement -> {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             if (status != null) {
                 statement.setString(1, status.name());
             }
-        });
+            return readRecords(statement);
+        }
     }
 
     public List<BorrowingRecord> findByStudentId(String studentId) throws SQLException {
@@ -141,7 +142,10 @@ public final class BorrowingRecordDao {
     public List<BorrowingRecord> findByStudentId(Connection connection, String studentId) throws SQLException {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.student_id = ? ORDER BY br.borrow_date DESC, br.borrow_id DESC, a.author_id";
-        return queryRecords(connection, sql, statement -> statement.setString(1, studentId));
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentId);
+            return readRecords(statement);
+        }
     }
 
     public List<BorrowingRecord> findActive() throws SQLException {
@@ -153,7 +157,9 @@ public final class BorrowingRecordDao {
     public List<BorrowingRecord> findActive(Connection connection) throws SQLException {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrowing_status = 'ACTIVE' ORDER BY br.due_date, br.borrow_id, a.author_id";
-        return queryRecords(connection, sql, statement -> { });
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            return readRecords(statement);
+        }
     }
 
     public ActiveLoanCounts countActiveLoans(Connection connection) throws SQLException {
@@ -209,7 +215,10 @@ public final class BorrowingRecordDao {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrowing_status = 'ACTIVE' AND br.student_id = ? "
                 + "ORDER BY br.due_date, br.borrow_id, a.author_id";
-        return queryRecords(connection, sql, statement -> statement.setString(1, studentId));
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentId);
+            return readRecords(statement);
+        }
     }
 
     public Optional<BorrowingRecord> findActiveByCopyId(String copyId) throws SQLException {
@@ -223,8 +232,21 @@ public final class BorrowingRecordDao {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrowing_status = 'ACTIVE' AND br.copy_id = ? "
                 + "ORDER BY br.borrow_id, a.author_id";
-        List<BorrowingRecord> records = queryRecords(connection, sql, statement -> statement.setString(1, copyId));
-        return records.isEmpty() ? Optional.empty() : Optional.of(records.getFirst());
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copyId);
+            List<BorrowingRecord> records = readRecords(statement);
+            return records.isEmpty() ? Optional.empty() : Optional.of(records.getFirst());
+        }
+    }
+
+    public boolean hasActiveLoanForCopy(Connection connection, String copyId) throws SQLException {
+        String sql = "SELECT 1 FROM borrowing_record WHERE active_copy_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, copyId);
+            try (ResultSet results = statement.executeQuery()) {
+                return results.next();
+            }
+        }
     }
 
     public List<BorrowingRecord> findOverdue() throws SQLException {
@@ -237,7 +259,22 @@ public final class BorrowingRecordDao {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrowing_status = 'ACTIVE' AND br.due_date < CURRENT_TIMESTAMP "
                 + "ORDER BY br.due_date, br.borrow_id, a.author_id";
-        return queryRecords(connection, sql, statement -> { });
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            return readRecords(statement);
+        }
+    }
+
+    public Set<Integer> findOverdueIds(Connection connection) throws SQLException {
+        String sql = "SELECT borrow_id FROM borrowing_record "
+                + "WHERE borrowing_status = 'ACTIVE' AND due_date < CURRENT_TIMESTAMP";
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            Set<Integer> overdueIds = new HashSet<>();
+            while (results.next()) {
+                overdueIds.add(results.getInt("borrow_id"));
+            }
+            return overdueIds;
+        }
     }
 
     public int countActiveByStudentId(String studentId) throws SQLException {
@@ -312,7 +349,7 @@ public final class BorrowingRecordDao {
                 + "borrowing_status = ?, obligation_status = ?, librarian_notes = ? WHERE borrow_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             setNullableTimestamp(statement, 1, record.getReturnDate());
-            setNullableEnum(statement, 2, record.getReturnCondition());
+            setReturnCondition(statement, 2, record.getReturnCondition());
             statement.setString(3, record.getBorrowingStatus().name());
             statement.setString(4, record.getObligationStatus().name());
             statement.setString(5, record.getLibrarianNotes());
@@ -336,13 +373,30 @@ public final class BorrowingRecordDao {
         }
     }
 
-    private static List<BorrowingRecord> queryRecords(Connection connection, String sql,
-                                                       StatementBinder binder) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            binder.bind(statement);
-            try (ResultSet results = statement.executeQuery()) {
-                return mapRecords(results);
+    private static List<BorrowingRecord> readRecords(PreparedStatement statement) throws SQLException {
+        try (ResultSet results = statement.executeQuery()) {
+            List<BorrowingRecord> records = new ArrayList<>();
+            BorrowingRecord record = null;
+            List<Author> authors = new ArrayList<>();
+
+            // Each loan's rows are together, with one row per author.
+            while (results.next()) {
+                int borrowId = results.getInt("borrow_id");
+                Author author = AuthorDao.mapAuthor(results);
+                if (record == null || borrowId != record.getBorrowId()) {
+                    if (record != null) {
+                        record.getBookCopy().getBook().setAuthors(authors);
+                    }
+                    record = mapRecord(results, author);
+                    records.add(record);
+                    authors = new ArrayList<>();
+                }
+                authors.add(author);
             }
+            if (record != null) {
+                record.getBookCopy().getBook().setAuthors(authors);
+            }
+            return records;
         }
     }
 
@@ -357,47 +411,20 @@ public final class BorrowingRecordDao {
         }
     }
 
-    private static List<BorrowingRecord> mapRecords(ResultSet results) throws SQLException {
-        Map<Integer, RecordRow> rows = new LinkedHashMap<>();
-        while (results.next()) {
-            int borrowId = results.getInt("borrow_id");
-            RecordRow row = rows.get(borrowId);
-            if (row == null) {
-                Timestamp returnTimestamp = results.getTimestamp("return_date");
-                String returnCondition = results.getString("return_condition");
-                row = new RecordRow(
-                        borrowId,
-                        StudentDao.mapStudent(results),
-                        results.getString("copy_id"),
-                        CirculationPolicy.valueOf(results.getString("circulation_policy")),
-                        PhysicalCondition.valueOf(results.getString("physical_condition")),
-                        results.getString("book_id"),
-                        results.getString("title"),
-                        results.getString("isbn"),
-                        results.getString("genre"),
-                        results.getTimestamp("borrow_date").toLocalDateTime(),
-                        results.getTimestamp("due_date").toLocalDateTime(),
-                        returnTimestamp == null ? null : returnTimestamp.toLocalDateTime(),
-                        returnCondition == null ? null : ReturnCondition.valueOf(returnCondition),
-                        BorrowingStatus.valueOf(results.getString("borrowing_status")),
-                        ObligationStatus.valueOf(results.getString("obligation_status")),
-                        results.getString("librarian_notes")
-                );
-                rows.put(borrowId, row);
-            }
-            row.authors().add(AuthorDao.mapAuthor(results));
-        }
-
-        List<BorrowingRecord> records = new ArrayList<>(rows.size());
-        for (RecordRow row : rows.values()) {
-            Book book = new Book(row.bookId(), row.title(), row.isbn(), row.genre(), row.authors());
-            BookCopy copy = new BookCopy(row.copyId(), book, row.policy(), row.condition());
-            records.add(new BorrowingRecord(
-                    row.borrowId(), row.student(), copy, row.borrowDate(), row.dueDate(),
-                    row.returnDate(), row.returnCondition(), row.status(), row.obligationStatus(), row.notes()
-            ));
-        }
-        return records;
+    private static BorrowingRecord mapRecord(ResultSet results, Author firstAuthor) throws SQLException {
+        int borrowId = results.getInt("borrow_id");
+        Student student = StudentDao.mapStudent(results);
+        BookCopy copy = BookCopyDao.mapCopy(results, firstAuthor);
+        LocalDateTime borrowDate = results.getTimestamp("borrow_date").toLocalDateTime();
+        LocalDateTime dueDate = results.getTimestamp("due_date").toLocalDateTime();
+        Timestamp returned = results.getTimestamp("return_date");
+        LocalDateTime returnDate = returned == null ? null : returned.toLocalDateTime();
+        String condition = results.getString("return_condition");
+        ReturnCondition returnCondition = condition == null ? null : ReturnCondition.valueOf(condition);
+        BorrowingStatus status = BorrowingStatus.valueOf(results.getString("borrowing_status"));
+        ObligationStatus obligation = ObligationStatus.valueOf(results.getString("obligation_status"));
+        return new BorrowingRecord(borrowId, student, copy, borrowDate, dueDate, returnDate,
+                returnCondition, status, obligation, results.getString("librarian_notes"));
     }
 
     private static BorrowingRecord copyWithId(BorrowingRecord record, int borrowId) {
@@ -409,7 +436,7 @@ public final class BorrowingRecordDao {
     }
 
     private static void setNullableTimestamp(PreparedStatement statement, int index,
-                                             java.time.LocalDateTime value) throws SQLException {
+                                             LocalDateTime value) throws SQLException {
         if (value == null) {
             statement.setNull(index, Types.TIMESTAMP);
         } else {
@@ -417,7 +444,7 @@ public final class BorrowingRecordDao {
         }
     }
 
-    private static void setNullableEnum(PreparedStatement statement, int index, Enum<?> value)
+    private static void setReturnCondition(PreparedStatement statement, int index, ReturnCondition value)
             throws SQLException {
         if (value == null) {
             statement.setNull(index, Types.VARCHAR);
@@ -426,27 +453,4 @@ public final class BorrowingRecordDao {
         }
     }
 
-    @FunctionalInterface
-    private interface StatementBinder {
-        void bind(PreparedStatement statement) throws SQLException;
-    }
-
-    private record RecordRow(int borrowId, Student student, String copyId,
-                             CirculationPolicy policy, PhysicalCondition condition,
-                             String bookId, String title, String isbn, String genre,
-                             java.time.LocalDateTime borrowDate, java.time.LocalDateTime dueDate,
-                             java.time.LocalDateTime returnDate, ReturnCondition returnCondition,
-                             BorrowingStatus status, ObligationStatus obligationStatus,
-                             String notes, List<Author> authors) {
-        private RecordRow(int borrowId, Student student, String copyId,
-                          CirculationPolicy policy, PhysicalCondition condition,
-                          String bookId, String title, String isbn, String genre,
-                          java.time.LocalDateTime borrowDate, java.time.LocalDateTime dueDate,
-                          java.time.LocalDateTime returnDate, ReturnCondition returnCondition,
-                          BorrowingStatus status, ObligationStatus obligationStatus, String notes) {
-            this(borrowId, student, copyId, policy, condition, bookId, title, isbn, genre,
-                    borrowDate, dueDate, returnDate, returnCondition, status, obligationStatus,
-                    notes, new ArrayList<>());
-        }
-    }
 }

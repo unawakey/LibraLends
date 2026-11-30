@@ -4,7 +4,7 @@ LibraLends is a desktop app in development for school librarians. The goal is to
 
 The project is built by seven trainees as part of TESDA Java Programming NC III.
 
-## What we're building
+## Features
 
 - A dashboard for library activity at a glance
 - Student records and clearance status
@@ -12,22 +12,25 @@ The project is built by seven trainees as part of TESDA Java Programming NC III.
 - A borrower's card for loans, due dates, and returns
 - Summary reports for availability, overdue books, and clearance holds
 
-The Java project and a shared database connection helper are in place. The app currently prints a greeting when you run it. The library screens and MySQL integration are planned.
-
 ## How the project is organized
 
-LibraLends uses Java and Maven, with Swing planned for the desktop screens and MySQL for storing library records. The code lives under `src/main/java/com/libralends` and is organized around four roles:
+LibraLends uses Java and Maven, with Swing for the desktop screens and MySQL for storing library records. The code lives under `src/main/java/com/libralends`.
 
 | Package | What goes there |
 | --- | --- |
 | `ui` | The screens librarians interact with |
 | `model` | Java objects for records such as books and students |
 | `dao` | Code that looks up and saves library records |
+| `service` | Borrowing, return, loss, and obligation rules |
 | `database` | The shared helper for opening database connections |
 
 ## Getting started
 
-Open the repository as a Maven project in NetBeans or IntelliJ IDEA. Use JDK 27 for the project and Maven, then run the `LibraLends` class from your IDE. You can also run `mvn verify` from the project folder to check the build. The current project runs without a MySQL server.
+Open the repository as a Maven project in NetBeans or IntelliJ IDEA. Use JDK 21 for both the project and Maven.
+
+For a fresh local app setup, initialize MySQL with `database/schema.sql`, copy `database.properties.example` to `database.properties`, and fill in your connection details. Run `com.libralends.ui.MainFrame` from the project directory.
+
+Run `mvn test` for the unit tests. Run `mvn verify` for unit and integration tests after setting up a separate `libralends_test` database and `database-test.properties`. The developer guide describes the test setup.
 
 ## Project docs
 
