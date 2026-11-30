@@ -21,8 +21,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
-import java.util.stream.Collectors;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -65,9 +63,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
             List<Student> students = studentDao.findAll(connection);
             List<BookCopy> availableCopies = copyDao.findAvailable(connection);
             List<BorrowingRecord> borrowings = recordDao.findAll(connection);
-            Set<Integer> overdueIds = recordDao.findOverdue(connection).stream()
-                    .map(BorrowingRecord::getBorrowId)
-                    .collect(Collectors.toUnmodifiableSet());
+            Set<Integer> overdueIds = recordDao.findOverdueIds(connection);
             return new CardData(students, availableCopies, borrowings, overdueIds,
                     recordDao.findObligations(connection, null));
         }
@@ -84,49 +80,69 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
     private void refresh(Integer borrowingId, Integer obligationId, String success) {
         refreshRequested = false;
         dataCurrent = false;
-        runDatabaseTask(this::loadCardData, loaded -> {
-            borrowingPanel.showRecords(loaded.students(), loaded.availableCopies(), loaded.borrowings(),
-                    loaded.overdueIds(), borrowingId);
-            obligationsPanel.showRecords(loaded.obligations(), obligationId);
-            dataCurrent = true;
-            if (success != null && isShowing()) {
-                JOptionPane.showMessageDialog(this, success, DIALOG_TITLE, JOptionPane.INFORMATION_MESSAGE);
+        setBusy(true);
+        String failure = success == null ? LOAD_FAILURE : success + "\n" + LOAD_FAILURE;
+        new SwingWorker<CardData, Void>() {
+            @Override
+            protected CardData doInBackground() throws SQLException {
+                return loadCardData();
             }
-            finishTask();
-        }, success == null ? LOAD_FAILURE : success + "\n" + LOAD_FAILURE);
+
+            @Override
+            protected void done() {
+                try {
+                    CardData loaded = get();
+                    borrowingPanel.showRecords(loaded.students(), loaded.availableCopies(), loaded.borrowings(),
+                            loaded.overdueIds(), borrowingId);
+                    obligationsPanel.showRecords(loaded.obligations(), obligationId);
+                    dataCurrent = true;
+                    if (success != null && isShowing()) {
+                        JOptionPane.showMessageDialog(BorrowersCardPanel.this,
+                                success, DIALOG_TITLE, JOptionPane.INFORMATION_MESSAGE);
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    showError(failure);
+                } catch (ExecutionException exception) {
+                    showError(errorMessage(exception.getCause(), failure));
+                } finally {
+                    finishTask();
+                }
+            }
+        }.execute();
     }
 
     void runTransaction(Component source, Callable<Integer> operation, String success, String failure) {
         if (busy || !dataCurrent) {
             return;
         }
-        runDatabaseTask(operation, id -> {
-            Integer borrowingId = source == borrowingPanel ? id : borrowingPanel.selectedId();
-            Integer obligationId = source == obligationsPanel ? id : obligationsPanel.selectedId();
-            refresh(borrowingId, obligationId, success);
-        }, failure + " Try refreshing the records before retrying.");
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failure) {
         setBusy(true);
-        new SwingWorker<T, Void>() {
+        String retryMessage = failure + " Try refreshing the records before retrying.";
+        new SwingWorker<Integer, Void>() {
             @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
+            protected Integer doInBackground() throws Exception {
+                return operation.call();
             }
 
             @Override
             protected void done() {
+                Integer id;
                 try {
-                    onSuccess.accept(get());
+                    id = get();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    showError(failure);
+                    showError(retryMessage);
                     finishTask();
+                    return;
                 } catch (ExecutionException exception) {
-                    showError(errorMessage(exception.getCause(), failure));
+                    showError(errorMessage(exception.getCause(), retryMessage));
                     finishTask();
+                    return;
                 }
+                // The transaction committed. Reload both tabs before enabling their controls.
+                Integer borrowingId = source == borrowingPanel ? id : borrowingPanel.selectedId();
+                Integer obligationId = source == obligationsPanel ? id : obligationsPanel.selectedId();
+                refresh(borrowingId, obligationId, success);
             }
         }.execute();
     }

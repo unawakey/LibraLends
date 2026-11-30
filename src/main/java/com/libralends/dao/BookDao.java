@@ -9,9 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public final class BookDao {
@@ -24,17 +22,15 @@ public final class BookDao {
 
     public boolean create(Book book) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
-            boolean originalAutoCommit = connection.getAutoCommit();
+            // The book and its author links are one change.
             connection.setAutoCommit(false);
             try {
                 boolean created = create(connection, book);
                 connection.commit();
                 return created;
             } catch (SQLException | RuntimeException exception) {
-                rollbackWithSuppressedException(connection, exception);
+                DatabaseConnection.rollback(connection, exception);
                 throw exception;
-            } finally {
-                connection.setAutoCommit(originalAutoCommit);
             }
         }
     }
@@ -46,7 +42,10 @@ public final class BookDao {
         requireCallerTransaction(connection);
         String bookSql = "INSERT INTO book (book_id, title, isbn, genre) VALUES (?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(bookSql)) {
-            setBookFields(statement, book);
+            statement.setString(1, book.getBookId());
+            statement.setString(2, book.getTitle());
+            statement.setString(3, book.getIsbn());
+            statement.setString(4, book.getGenre());
             if (statement.executeUpdate() != 1) {
                 return false;
             }
@@ -90,17 +89,15 @@ public final class BookDao {
 
     public boolean update(Book book) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
-            boolean originalAutoCommit = connection.getAutoCommit();
+            // Replacing the author links must succeed together with the book update.
             connection.setAutoCommit(false);
             try {
                 boolean updated = update(connection, book);
                 connection.commit();
                 return updated;
             } catch (SQLException | RuntimeException exception) {
-                rollbackWithSuppressedException(connection, exception);
+                DatabaseConnection.rollback(connection, exception);
                 throw exception;
-            } finally {
-                connection.setAutoCommit(originalAutoCommit);
             }
         }
     }
@@ -172,13 +169,6 @@ public final class BookDao {
         }
     }
 
-    private static void setBookFields(PreparedStatement statement, Book book) throws SQLException {
-        statement.setString(1, book.getBookId());
-        statement.setString(2, book.getTitle());
-        statement.setString(3, book.getIsbn());
-        statement.setString(4, book.getGenre());
-    }
-
     private static void insertAuthorAssociations(Connection connection, Book book) throws SQLException {
         String sql = "INSERT INTO book_author (book_id, author_id) VALUES (?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -191,47 +181,40 @@ public final class BookDao {
         }
     }
 
-    static List<Book> mapBooks(ResultSet results) throws SQLException {
-        Map<String, BookRow> rows = new LinkedHashMap<>();
+    private static List<Book> mapBooks(ResultSet results) throws SQLException {
+        List<Book> books = new ArrayList<>();
+        Book book = null;
+        List<Author> authors = new ArrayList<>();
+
+        // The query puts all rows for each book next to each other.
         while (results.next()) {
             String bookId = results.getString("book_id");
-            BookRow row = rows.get(bookId);
-            if (row == null) {
-                row = new BookRow(
-                        bookId,
-                        results.getString("title"),
-                        results.getString("isbn"),
-                        results.getString("genre")
-                );
-                rows.put(bookId, row);
+            Author author = AuthorDao.mapAuthor(results);
+            if (book == null || !bookId.equals(book.getBookId())) {
+                if (book != null) {
+                    book.setAuthors(authors);
+                }
+                book = mapBook(results, author);
+                books.add(book);
+                authors = new ArrayList<>();
             }
-            row.authors().add(AuthorDao.mapAuthor(results));
+            authors.add(author);
         }
-
-        List<Book> books = new ArrayList<>(rows.size());
-        for (BookRow row : rows.values()) {
-            books.add(new Book(row.bookId(), row.title(), row.isbn(), row.genre(), row.authors()));
+        // There is no next row to finish the last book.
+        if (book != null) {
+            book.setAuthors(authors);
         }
         return books;
+    }
+
+    static Book mapBook(ResultSet results, Author firstAuthor) throws SQLException {
+        return new Book(results.getString("book_id"), results.getString("title"),
+                results.getString("isbn"), results.getString("genre"), List.of(firstAuthor));
     }
 
     private static void requireCallerTransaction(Connection connection) throws SQLException {
         if (connection.getAutoCommit()) {
             throw new SQLException("Creating or updating a book requires a connection with auto-commit disabled.");
-        }
-    }
-
-    private static void rollbackWithSuppressedException(Connection connection, Exception original) {
-        try {
-            connection.rollback();
-        } catch (SQLException rollbackException) {
-            original.addSuppressed(rollbackException);
-        }
-    }
-
-    private record BookRow(String bookId, String title, String isbn, String genre, List<Author> authors) {
-        private BookRow(String bookId, String title, String isbn, String genre) {
-            this(bookId, title, isbn, genre, new ArrayList<>());
         }
     }
 }

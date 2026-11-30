@@ -21,7 +21,6 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import javax.swing.DefaultComboBoxModel;
@@ -35,6 +34,8 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class BookCopiesPanel extends javax.swing.JPanel {
+
+    private static final String LOAD_FAILURE = "Could not load copies and book options. Try Refresh again.";
 
     private final BookCopyDao copyDao = new BookCopyDao();
     private final BookDao bookDao = new BookDao();
@@ -86,12 +87,12 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         refreshButton.addActionListener(event -> {
             searchField.setText("");
             searchCopies();
-            refreshCopies(null);
+            refreshCopies();
         });
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && isShowing() && !Beans.isDesignTime()) {
-                refreshCopies(null);
+                refreshCopies();
             }
         });
         clearForm();
@@ -132,34 +133,59 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         }
     }
 
+    private void refreshCopies() {
+        refreshCopies(null);
+    }
+
     private void refreshCopies(String successMessage) {
         if (busy) {
             refreshRequested = true;
             return;
         }
         refreshRequested = false;
-        String failureMessage = "Could not load copies and book options. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
+        busy = true;
+        updateControls();
+        String failureMessage = successMessage == null ? LOAD_FAILURE : successMessage + " " + LOAD_FAILURE;
+        new SwingWorker<CopyData, Void>() {
+            @Override
+            protected CopyData doInBackground() throws SQLException {
+                return loadCopies();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    showCopies(get());
+                    if (successMessage != null) {
+                        JOptionPane.showMessageDialog(BookCopiesPanel.this, successMessage,
+                                "Book Copies", JOptionPane.INFORMATION_MESSAGE);
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    showError(failureMessage);
+                } catch (ExecutionException exception) {
+                    showError(failureMessage);
+                } finally {
+                    finishTask();
+                }
+            }
+        }.execute();
+    }
+
+    private void showCopies(CopyData data) {
+        clearForm();
+        copyTableModel.setRowCount(0);
+        copies = data.copies();
+        for (InventoryEntry entry : copies) {
+            BookCopy copy = entry.copy();
+            copyTableModel.addRow(new Object[] {
+                copy.getCopyId(), copy.getBook().getTitle(), label(copy.getCirculationPolicy()),
+                label(copy.getPhysicalCondition()), availability(copy.getCirculationPolicy(),
+                        copy.getPhysicalCondition(), entry.activelyBorrowed())
+            });
         }
-        runDatabaseTask(this::loadCopies, data -> {
-            clearForm();
-            copyTableModel.setRowCount(0);
-            copies = data.copies();
-            for (InventoryEntry entry : copies) {
-                BookCopy copy = entry.copy();
-                copyTableModel.addRow(new Object[] {
-                    copy.getCopyId(), copy.getBook().getTitle(), label(copy.getCirculationPolicy()),
-                    label(copy.getPhysicalCondition()), availability(copy.getCirculationPolicy(),
-                            copy.getPhysicalCondition(), entry.activelyBorrowed())
-                });
-            }
-            bookComboBox.setModel(new DefaultComboBoxModel<>(data.books().toArray(Book[]::new)));
-            clearForm();
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Book Copies", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
+        bookComboBox.setModel(new DefaultComboBoxModel<>(data.books().toArray(new Book[0])));
+        clearForm();
     }
 
     private void searchCopies() {
@@ -233,8 +259,7 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         CirculationPolicy policy = (CirculationPolicy) policyComboBox.getSelectedItem();
         PhysicalCondition condition = (PhysicalCondition) conditionComboBox.getSelectedItem();
         if (updating) {
-            runDatabaseTask(() -> copyDao.updateInventory(entry.copy(), policy, condition),
-                    this::finishUpdate, "Could not update the book copy.");
+            updateInventory(entry.copy(), policy, condition);
             return;
         }
 
@@ -249,23 +274,55 @@ public class BookCopiesPanel extends javax.swing.JPanel {
             return;
         }
         BookCopy copy = new BookCopy(copyId, book, policy, condition);
-        changeCopy(() -> copyDao.create(copy), "Book copy saved.", "Could not save the book copy.");
+        saveCopyChange(() -> copyDao.create(copy), "Book copy saved.", "Could not save the book copy.");
     }
 
-    private void finishUpdate(InventoryUpdateResult result) {
-        if (result == InventoryUpdateResult.UPDATED) {
-            reloadAfterChange("Book copy updated.");
-            return;
-        }
-        showError(switch (result) {
+    private void updateInventory(BookCopy copy, CirculationPolicy policy, PhysicalCondition condition) {
+        busy = true;
+        updateControls();
+        String failure = "Could not update the book copy.";
+        new SwingWorker<InventoryUpdateResult, Void>() {
+            @Override
+            protected InventoryUpdateResult doInBackground() throws SQLException {
+                return copyDao.updateInventory(copy, policy, condition);
+            }
+
+            @Override
+            protected void done() {
+                InventoryUpdateResult result;
+                try {
+                    result = get();
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    showError(failure);
+                    finishTask();
+                    return;
+                } catch (ExecutionException exception) {
+                    showError(databaseErrorMessage(exception.getCause(), failure));
+                    finishTask();
+                    return;
+                }
+
+                if (result == InventoryUpdateResult.UPDATED) {
+                    reloadAfterChange("Book copy updated.");
+                } else {
+                    showError(inventoryRejection(result));
+                    busy = false;
+                    refreshCopies();
+                }
+            }
+        }.execute();
+    }
+
+    private static String inventoryRejection(InventoryUpdateResult result) {
+        return switch (result) {
+            case UPDATED -> throw new IllegalArgumentException("The inventory update succeeded.");
             case MISSING -> "This copy no longer exists.";
             case BORROWED -> "This copy is currently borrowed. Use the circulation workflow to process its loan.";
             case CHANGED -> "This copy changed after the list was loaded. Select it again to see the latest details.";
             case LOSS_WORKFLOW_REQUIRED -> "Use the loss or recovery workflow to change the condition of a lost copy.";
             case PENDING_OBLIGATION -> "Resolve the pending borrowing obligation before changing this copy's condition.";
-            case UPDATED -> throw new IllegalStateException("The update already succeeded.");
-        });
-        refreshCopies(null);
+        };
     }
 
     private void deleteCopy() {
@@ -281,7 +338,7 @@ public class BookCopiesPanel extends javax.swing.JPanel {
                 "Delete Book Copy", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         busy = false;
         if (choice == JOptionPane.YES_OPTION) {
-            changeCopy(() -> copyDao.delete(copy.getCopyId()),
+            saveCopyChange(() -> copyDao.delete(copy.getCopyId()),
                     "Book copy deleted.", "Could not delete the book copy.");
         } else {
             updateControls();
@@ -289,56 +346,52 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         }
     }
 
-    private void changeCopy(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                reloadAfterChange(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the copy still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private void reloadAfterChange(String successMessage) {
-        clearForm();
-        copyTableModel.setRowCount(0);
-        copies = List.of();
-        refreshCopies(successMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
+    private void saveCopyChange(Callable<Boolean> change, String successMessage, String failureMessage) {
         busy = true;
         updateControls();
-        new SwingWorker<T, Void>() {
+        new SwingWorker<Boolean, Void>() {
             @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
+            protected Boolean doInBackground() throws Exception {
+                return change.call();
             }
 
             @Override
             protected void done() {
                 try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
+                    if (get()) {
+                        reloadAfterChange(successMessage);
+                        return;
+                    }
+                    showError(failureMessage + " Refresh the list and check whether the copy still exists.");
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showError(failureMessage);
-                    busy = false;
                 } catch (ExecutionException exception) {
                     showError(databaseErrorMessage(exception.getCause(), failureMessage));
-                    busy = false;
-                } finally {
-                    updateControls();
-                    refreshIfRequested();
                 }
+                finishTask();
             }
         }.execute();
     }
 
+    private void reloadAfterChange(String successMessage) {
+        // A successful write makes the old table rows stale, even if the reload fails.
+        clearForm();
+        copyTableModel.setRowCount(0);
+        copies = List.of();
+        busy = false;
+        refreshCopies(successMessage);
+    }
+
+    private void finishTask() {
+        busy = false;
+        updateControls();
+        refreshIfRequested();
+    }
+
     private void refreshIfRequested() {
         if (!busy && refreshRequested && isShowing()) {
-            refreshCopies(null);
+            refreshCopies();
         }
     }
 

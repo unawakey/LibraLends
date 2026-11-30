@@ -18,6 +18,7 @@ The application follows a simple layered architecture.
 | `dao` | Handles SQL queries and database operations. |
 | `database` | Manages database connections. |
 | `ui` | Contains Swing forms and user interface components. |
+| `service` | Applies rules that span multiple database changes in circulation. |
 
 ### Model
 
@@ -33,7 +34,7 @@ DAO stands for Data Access Object.
 
 DAO classes are responsible for communicating with the database and performing CRUD operations.
 
-For example, a `StudentDAO` may contain methods for adding, retrieving, updating, and deleting student records.
+For example, `StudentDao` contains methods for adding, retrieving, updating, and deleting student records.
 
 ### Database
 
@@ -51,17 +52,33 @@ SQL queries should not be written directly inside Swing forms.
 
 ## 3. How the Packages Work Together
 
-Using student registration as an example:
+When a librarian adds a student, `StudentsPanel` reads the form and constructs a `Student`. A `SwingWorker` saves the student and loads the updated students and clearance statuses in `doInBackground`. Its `done` method calls `get()` for the result and updates the table on Swing's Event Dispatch Thread. Keeping JDBC off this thread allows Swing to keep responding while MySQL works. When debugging a failed worker, inspect the cause of the `ExecutionException` to see the underlying database error.
 
-1. The librarian enters information into a Swing form.
-2. The form validates the input.
-3. The information is stored in a `Student` object.
-4. The form passes the object to `StudentDAO`.
-5. The DAO obtains a connection through `DatabaseConnection`.
-6. The DAO executes the SQL operation.
-7. The UI displays the result.
+Edit screen layouts in the NetBeans GUI Builder and keep the `.form` file with its Java class. Put event handling and database-worker logic outside the generated layout blocks.
 
-Each class has its own responsibility but works together with other classes.
+### Build the project one feature at a time
+
+Start each feature with its model and SQL. Run the DAO or service tests before wiring up the buttons. For each feature, implement a successful action and reproduce one failure with the test database.
+
+| Feature | Where to start | What to learn and try |
+|---|---|---|
+| Database setup | `DatabaseConfig`, `DatabaseConnection`, and `database/schema.sql` | Load connection settings from a properties file. Open a JDBC connection and close it with try-with-resources. Run the tests with the dedicated test configuration. |
+| Authors | `AuthorDao` and `AuthorsPanel` | Bind form values to a prepared statement, use the affected row count for a write, and loop over a `ResultSet` for a read. Add an author, then try saving the same ID again. Try deleting an author linked to a book and see how the foreign key protects the link. |
+| Students and clearance | `StudentDao`, `StudentsPanel`, and `BorrowingRecordDao.findStudentIdsWithPendingObligations` | Reuse the author workflow for students. Use a set of student IDs to display clearance from existing pending obligations. Check what happens when the last obligation is resolved. |
+| Books and authors | `BookDao` and `BooksPanel` | Use the `book_author` table to link books to authors. Assemble joined rows into complete books. Wrap the book write and the author links in the same transaction, then try saving a link to an author that no longer exists. |
+| Physical copies | `BookCopyDao.updateInventory` and `BookCopiesPanel` | Use the book ID as a foreign key. Work out availability from the policy, condition, and active loan. Recheck the copy in a transaction when the user saves. Load a copy, change it in a second session, and see how the first session rejects the stale edit and refreshes the table. |
+| Borrowing | `BorrowingService.borrowBook` and `BorrowingServiceIT` | Use `SELECT … FOR UPDATE` to make requests that share a student or copy wait for one another. Run the existing tests for two requests on the same copy and two requests near a student's limit. The unique index in the schema also protects the copy. |
+| Returns and losses | `BorrowingService.returnBook` and `markAsLost` | Use the model's lifecycle methods to set the loan status, then save the loan, notes, and copy condition on one connection. Trace the commit for a damaged return and the rollback test when saving the copy fails. |
+| Obligation resolution | `BorrowingService.resolveObligation` and `ObligationsPanel` | Lock the loan before checking whether its obligation is pending. Save the new status and appended notes together. Try resolving the same obligation twice. |
+| Dashboard and reports | `DashboardPanel` and `ReportDao` | Use joins, `COUNT`, and `GROUP BY` for totals and lists. Use a read transaction so queries on the same screen can see one snapshot of the database while other sessions make changes. Compare the totals with the rows on screen. |
+| Navigation and refresh | `MainFrame` and `AuthorsPanel` | Use `CardLayout` for screen navigation and listeners for button clicks. Read the form on the Event Dispatch Thread, run JDBC in `doInBackground()`, and call `get()` in `done()` before updating the table. Sort the table and confirm that editing a displayed row updates the right record. |
+
+The DAO methods use `Optional` for lookups that may find no row. Some workers return a Java record to carry several related values back to the screen. When reading the tests for rollback and concurrency, start with the test assertions. `BorrowingService.ConnectionFactory` lets those tests open their own connections and simulate failures.
+
+### Run the tests
+
+- `mvn test` runs the unit tests without MySQL.
+- `mvn verify` also runs the DAO and borrowing-service integration tests. Create a dedicated `libralends_test` database using a copy of `database/schema.sql` with its `CREATE DATABASE` and `USE` statements pointed at `libralends_test`. Copy `database-test.properties.example` to `database-test.properties` and fill in credentials for the test database. The test connection helper checks both the URL and the connected database name.
 
 ## 4. Before Starting a Task
 

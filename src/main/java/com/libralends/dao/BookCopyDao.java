@@ -12,9 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 public final class BookCopyDao {
@@ -69,10 +67,8 @@ public final class BookCopyDao {
                 + "WHERE bc.copy_id = ? ORDER BY a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, copyId);
-            try (ResultSet results = statement.executeQuery()) {
-                List<BookCopy> copies = mapCopies(results);
-                return copies.isEmpty() ? Optional.empty() : Optional.of(copies.getFirst());
-            }
+            List<BookCopy> copies = readCopies(statement);
+            return copies.isEmpty() ? Optional.empty() : Optional.of(copies.getFirst());
         }
     }
 
@@ -96,7 +92,9 @@ public final class BookCopyDao {
     public List<BookCopy> findAll(Connection connection) throws SQLException {
         String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + COPY_WITH_BOOK_JOINS
                 + "ORDER BY bc.copy_id, a.author_id";
-        return queryCopies(connection, sql, null);
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            return readCopies(statement);
+        }
     }
 
     public List<InventoryEntry> findInventory(Connection connection) throws SQLException {
@@ -104,9 +102,29 @@ public final class BookCopyDao {
                 + "ORDER BY bc.copy_id, a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet results = statement.executeQuery()) {
-            return mapCopyRows(results, true).stream()
-                    .map(row -> new InventoryEntry(row.toCopy(), row.activelyBorrowed(), row.pendingObligation()))
-                    .toList();
+            List<InventoryEntry> inventory = new ArrayList<>();
+            BookCopy copy = null;
+            List<Author> authors = new ArrayList<>();
+
+            // Each copy's rows are together, with one row per author.
+            while (results.next()) {
+                String copyId = results.getString("copy_id");
+                Author author = AuthorDao.mapAuthor(results);
+                if (copy == null || !copyId.equals(copy.getCopyId())) {
+                    if (copy != null) {
+                        copy.getBook().setAuthors(authors);
+                    }
+                    copy = mapCopy(results, author);
+                    inventory.add(new InventoryEntry(copy, results.getBoolean("actively_borrowed"),
+                            results.getBoolean("pending_obligation")));
+                    authors = new ArrayList<>();
+                }
+                authors.add(author);
+            }
+            if (copy != null) {
+                copy.getBook().setAuthors(authors);
+            }
+            return List.copyOf(inventory);
         }
     }
 
@@ -119,7 +137,10 @@ public final class BookCopyDao {
     public List<BookCopy> findByBookId(Connection connection, String bookId) throws SQLException {
         String sql = "SELECT " + COPY_WITH_BOOK_COLUMNS + COPY_WITH_BOOK_JOINS
                 + "WHERE bc.book_id = ? ORDER BY bc.copy_id, a.author_id";
-        return queryCopies(connection, sql, bookId);
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, bookId);
+            return readCopies(statement);
+        }
     }
 
     public boolean update(BookCopy copy) throws SQLException {
@@ -149,11 +170,7 @@ public final class BookCopyDao {
                 connection.commit();
                 return result;
             } catch (SQLException | RuntimeException exception) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackFailure) {
-                    exception.addSuppressed(rollbackFailure);
-                }
+                DatabaseConnection.rollback(connection, exception);
                 throw exception;
             }
         }
@@ -235,7 +252,9 @@ public final class BookCopyDao {
                 + "AND NOT EXISTS (SELECT 1 FROM borrowing_record br "
                 + "WHERE br.copy_id = bc.copy_id AND br.borrowing_status = 'ACTIVE') "
                 + "ORDER BY bc.copy_id, a.author_id";
-        return queryCopies(connection, sql, null);
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            return readCopies(statement);
+        }
     }
 
     public CopyCounts countInventory(Connection connection) throws SQLException {
@@ -254,58 +273,38 @@ public final class BookCopyDao {
         }
     }
 
-    private static List<BookCopy> queryCopies(Connection connection, String sql, String parameter)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            if (parameter != null) {
-                statement.setString(1, parameter);
+    private static List<BookCopy> readCopies(PreparedStatement statement) throws SQLException {
+        try (ResultSet results = statement.executeQuery()) {
+            List<BookCopy> copies = new ArrayList<>();
+            BookCopy copy = null;
+            List<Author> authors = new ArrayList<>();
+
+            // Each copy's rows are together, with one row per author.
+            while (results.next()) {
+                String copyId = results.getString("copy_id");
+                Author author = AuthorDao.mapAuthor(results);
+                if (copy == null || !copyId.equals(copy.getCopyId())) {
+                    if (copy != null) {
+                        copy.getBook().setAuthors(authors);
+                    }
+                    copy = mapCopy(results, author);
+                    copies.add(copy);
+                    authors = new ArrayList<>();
+                }
+                authors.add(author);
             }
-            try (ResultSet results = statement.executeQuery()) {
-                return mapCopies(results);
+            if (copy != null) {
+                copy.getBook().setAuthors(authors);
             }
+            return copies;
         }
     }
 
-    static List<BookCopy> mapCopies(ResultSet results) throws SQLException {
-        List<CopyRow> rows = mapCopyRows(results, false);
-        List<BookCopy> copies = new ArrayList<>(rows.size());
-        for (CopyRow row : rows) {
-            copies.add(row.toCopy());
-        }
-        return copies;
-    }
-
-    private static List<CopyRow> mapCopyRows(ResultSet results, boolean withLoanState) throws SQLException {
-        Map<String, CopyRow> rows = new LinkedHashMap<>();
-        while (results.next()) {
-            String copyId = results.getString("copy_id");
-            CopyRow row = rows.get(copyId);
-            if (row == null) {
-                row = new CopyRow(
-                        copyId,
-                        CirculationPolicy.valueOf(results.getString("circulation_policy")),
-                        PhysicalCondition.valueOf(results.getString("physical_condition")),
-                        results.getString("book_id"),
-                        results.getString("title"),
-                        results.getString("isbn"),
-                        results.getString("genre"),
-                        withLoanState && results.getBoolean("actively_borrowed"),
-                        withLoanState && results.getBoolean("pending_obligation"),
-                        new ArrayList<>()
-                );
-                rows.put(copyId, row);
-            }
-            row.authors().add(AuthorDao.mapAuthor(results));
-        }
-
-        return new ArrayList<>(rows.values());
-    }
-
-    private record CopyRow(String copyId, CirculationPolicy policy, PhysicalCondition condition,
-                           String bookId, String title, String isbn, String genre,
-                           boolean activelyBorrowed, boolean pendingObligation, List<Author> authors) {
-        private BookCopy toCopy() {
-            return new BookCopy(copyId, new Book(bookId, title, isbn, genre, authors), policy, condition);
-        }
+    static BookCopy mapCopy(ResultSet results, Author firstAuthor) throws SQLException {
+        String copyId = results.getString("copy_id");
+        Book book = BookDao.mapBook(results, firstAuthor);
+        CirculationPolicy policy = CirculationPolicy.valueOf(results.getString("circulation_policy"));
+        PhysicalCondition condition = PhysicalCondition.valueOf(results.getString("physical_condition"));
+        return new BookCopy(copyId, book, policy, condition);
     }
 }

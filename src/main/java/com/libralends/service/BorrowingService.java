@@ -45,36 +45,46 @@ public final class BorrowingService {
 
     public BorrowingRecord borrowBook(String studentId, String copyId, String notes)
             throws SQLException, BorrowingException {
-        return inTransaction(connection -> {
-            Student student = students.findByIdForUpdate(connection, studentId)
-                    .orElseThrow(() -> studentNotFound(studentId));
-            lockCopy(connection, copyId);
+        try (Connection connection = connections.open()) {
+            connection.setAutoCommit(false);
+            try {
+                // The student lock serializes loan-limit checks. The copy lock serializes
+                // availability checks with other loans, returns and inventory changes.
+                Student student = students.findByIdForUpdate(connection, studentId)
+                        .orElseThrow(() -> studentNotFound(studentId));
+                lockCopy(connection, copyId);
 
-            // InnoDB establishes the repeatable-read snapshot at the first ordinary read.
-            // Both single-row locking reads must happen before any eligibility query.
-            BookCopy copy = copies.findById(connection, copyId).orElseThrow(() -> copyNotFound(copyId));
-            if (records.countActiveByStudentId(connection, studentId) >= MAX_ACTIVE_LOANS) {
-                throw new BorrowingException("The student already has the maximum of three active loans.");
-            }
-            if (records.hasOverdue(connection, studentId)) {
-                throw new BorrowingException("The student has an overdue loan.");
-            }
-            if (copy.getCirculationPolicy() != CirculationPolicy.BORROWABLE) {
-                throw new BorrowingException("This book copy is for reference only.");
-            }
-            if (copy.getPhysicalCondition() != PhysicalCondition.GOOD) {
-                String condition = copy.getPhysicalCondition().name().toLowerCase(Locale.ROOT);
-                throw new BorrowingException("This book copy is " + condition + " and cannot be borrowed.");
-            }
-            if (records.findActiveByCopyId(connection, copyId).isPresent()) {
-                throw new BorrowingException("This book copy is already on loan.");
-            }
+                // Start the repeatable-read snapshot after both locks, so these checks
+                // include changes committed by transactions we waited for.
+                BookCopy copy = copies.findById(connection, copyId).orElseThrow(() -> copyNotFound(copyId));
+                if (records.countActiveByStudentId(connection, studentId) >= MAX_ACTIVE_LOANS) {
+                    throw new BorrowingException("The student already has the maximum of three active loans.");
+                }
+                if (records.hasOverdue(connection, studentId)) {
+                    throw new BorrowingException("The student has an overdue loan.");
+                }
+                if (copy.getCirculationPolicy() != CirculationPolicy.BORROWABLE) {
+                    throw new BorrowingException("This book copy is for reference only.");
+                }
+                if (copy.getPhysicalCondition() != PhysicalCondition.GOOD) {
+                    String condition = copy.getPhysicalCondition().name().toLowerCase(Locale.ROOT);
+                    throw new BorrowingException("This book copy is " + condition + " and cannot be borrowed.");
+                }
+                if (records.hasActiveLoanForCopy(connection, copyId)) {
+                    throw new BorrowingException("This book copy is already on loan.");
+                }
 
-            LocalDateTime borrowedAt = currentTime();
-            BorrowingRecord record = new BorrowingRecord(student, copy, borrowedAt, borrowedAt.plusDays(LOAN_DAYS));
-            appendNotes(record, notes);
-            return records.create(connection, record);
-        });
+                LocalDateTime borrowedAt = currentTime();
+                BorrowingRecord record = new BorrowingRecord(student, copy, borrowedAt, borrowedAt.plusDays(LOAN_DAYS));
+                appendNotes(record, notes);
+                BorrowingRecord savedRecord = records.create(connection, record);
+                connection.commit();
+                return savedRecord;
+            } catch (SQLException | BorrowingException | RuntimeException exception) {
+                DatabaseConnection.rollback(connection, exception);
+                throw exception;
+            }
+        }
     }
 
     public void returnBook(int borrowId, ReturnCondition condition) throws SQLException, BorrowingException {
@@ -83,24 +93,30 @@ public final class BorrowingService {
 
     public void returnBook(int borrowId, ReturnCondition condition, String notes)
             throws SQLException, BorrowingException {
-        inTransaction(connection -> {
-            BorrowingRecord record = lockActiveRecordAndCopy(connection, borrowId);
-            if (condition == null) {
-                throw new BorrowingException("Select a condition for the returned book copy.");
+        try (Connection connection = connections.open()) {
+            connection.setAutoCommit(false);
+            try {
+                BorrowingRecord record = lockActiveRecordAndCopy(connection, borrowId);
+                if (condition == null) {
+                    throw new BorrowingException("Select a condition for the returned book copy.");
+                }
+                LocalDateTime returnedAt = currentTime();
+                if (returnedAt.isBefore(record.getBorrowDate())) {
+                    throw new BorrowingException("The return date cannot be before the borrowing date.");
+                }
+                record.processReturn(returnedAt, condition);
+                appendNotes(record, notes);
+                PhysicalCondition physicalCondition = switch (condition) {
+                    case GOOD -> PhysicalCondition.GOOD;
+                    case DAMAGED -> PhysicalCondition.DAMAGED;
+                };
+                saveRecordAndCopyCondition(connection, record, physicalCondition);
+                connection.commit();
+            } catch (SQLException | BorrowingException | RuntimeException exception) {
+                DatabaseConnection.rollback(connection, exception);
+                throw exception;
             }
-            LocalDateTime returnedAt = currentTime();
-            if (returnedAt.isBefore(record.getBorrowDate())) {
-                throw new BorrowingException("The return date cannot be before the borrowing date.");
-            }
-            record.processReturn(returnedAt, condition);
-            appendNotes(record, notes);
-            PhysicalCondition physicalCondition = switch (condition) {
-                case GOOD -> PhysicalCondition.GOOD;
-                case DAMAGED -> PhysicalCondition.DAMAGED;
-            };
-            saveRecordAndCondition(connection, record, physicalCondition);
-            return null;
-        });
+        }
     }
 
     public void markAsLost(int borrowId) throws SQLException, BorrowingException {
@@ -108,13 +124,19 @@ public final class BorrowingService {
     }
 
     public void markAsLost(int borrowId, String notes) throws SQLException, BorrowingException {
-        inTransaction(connection -> {
-            BorrowingRecord record = lockActiveRecordAndCopy(connection, borrowId);
-            record.markAsLost();
-            appendNotes(record, notes);
-            saveRecordAndCondition(connection, record, PhysicalCondition.LOST);
-            return null;
-        });
+        try (Connection connection = connections.open()) {
+            connection.setAutoCommit(false);
+            try {
+                BorrowingRecord record = lockActiveRecordAndCopy(connection, borrowId);
+                record.markAsLost();
+                appendNotes(record, notes);
+                saveRecordAndCopyCondition(connection, record, PhysicalCondition.LOST);
+                connection.commit();
+            } catch (SQLException | BorrowingException | RuntimeException exception) {
+                DatabaseConnection.rollback(connection, exception);
+                throw exception;
+            }
+        }
     }
 
     public void resolveObligation(int borrowId) throws SQLException, BorrowingException {
@@ -128,21 +150,32 @@ public final class BorrowingService {
 
     private void resolveObligation(int borrowId, String notes, boolean requirePending)
             throws SQLException, BorrowingException {
-        inTransaction(connection -> {
-            lockRecord(connection, borrowId);
-            BorrowingRecord record = findRecord(connection, borrowId);
-            if (record.getBorrowingStatus() == BorrowingStatus.ACTIVE) {
-                throw new BorrowingException("An active loan's obligation cannot be resolved.");
-            }
-            if (record.getObligationStatus() == ObligationStatus.PENDING) {
+        try (Connection connection = connections.open()) {
+            connection.setAutoCommit(false);
+            try {
+                // Only one transaction may read and settle this obligation at a time.
+                lockRecord(connection, borrowId);
+                BorrowingRecord record = findRecord(connection, borrowId);
+                if (record.getBorrowingStatus() == BorrowingStatus.ACTIVE) {
+                    throw new BorrowingException("An active loan's obligation cannot be resolved.");
+                }
+                if (record.getObligationStatus() == ObligationStatus.RESOLVED) {
+                    if (requirePending) {
+                        throw new BorrowingException("Borrowing record " + borrowId
+                                + " has no pending damage or loss obligation.");
+                    }
+                    connection.commit();
+                    return;
+                }
                 record.resolveObligation();
                 appendNotes(record, notes);
                 saveRecord(connection, record);
-            } else if (requirePending) {
-                throw new BorrowingException("Borrowing record " + borrowId + " has no pending damage or loss obligation.");
+                connection.commit();
+            } catch (SQLException | BorrowingException | RuntimeException exception) {
+                DatabaseConnection.rollback(connection, exception);
+                throw exception;
             }
-            return null;
-        });
+        }
     }
 
     private static void appendNotes(BorrowingRecord record, String notes) {
@@ -154,10 +187,18 @@ public final class BorrowingService {
     }
 
     public boolean isCleared(String studentId) throws SQLException, BorrowingException {
-        return inTransaction(connection -> {
-            students.findById(connection, studentId).orElseThrow(() -> studentNotFound(studentId));
-            return !records.hasPendingObligations(connection, studentId);
-        });
+        try (Connection connection = connections.open()) {
+            connection.setAutoCommit(false);
+            try {
+                students.findById(connection, studentId).orElseThrow(() -> studentNotFound(studentId));
+                boolean cleared = !records.hasPendingObligations(connection, studentId);
+                connection.commit();
+                return cleared;
+            } catch (SQLException | BorrowingException | RuntimeException exception) {
+                DatabaseConnection.rollback(connection, exception);
+                throw exception;
+            }
+        }
     }
 
     private BorrowingRecord lockActiveRecordAndCopy(Connection connection, int borrowId)
@@ -186,8 +227,10 @@ public final class BorrowingService {
         }
     }
 
-    private void saveRecordAndCondition(Connection connection, BorrowingRecord record, PhysicalCondition condition)
+    private void saveRecordAndCopyCondition(Connection connection, BorrowingRecord record, PhysicalCondition condition)
             throws SQLException {
+        // The same transaction saves the loan status, notes and physical condition.
+        // If either update fails, the copy and its loan keep their previous state.
         saveRecord(connection, record);
         BookCopy copy = record.getBookCopy();
         if (copy.getPhysicalCondition() != condition) {
@@ -221,31 +264,8 @@ public final class BorrowingService {
         return new BorrowingException("Borrowing record " + borrowId + " was not found.");
     }
 
-    private <T> T inTransaction(Transaction<T> transaction) throws SQLException, BorrowingException {
-        try (Connection connection = connections.open()) {
-            connection.setAutoCommit(false);
-            try {
-                T result = transaction.execute(connection);
-                connection.commit();
-                return result;
-            } catch (SQLException | BorrowingException | RuntimeException exception) {
-                try {
-                    connection.rollback();
-                } catch (SQLException rollbackFailure) {
-                    exception.addSuppressed(rollbackFailure);
-                }
-                throw exception;
-            }
-        }
-    }
-
     @FunctionalInterface
     public interface ConnectionFactory {
         Connection open() throws SQLException;
-    }
-
-    @FunctionalInterface
-    private interface Transaction<T> {
-        T execute(Connection connection) throws SQLException, BorrowingException;
     }
 }

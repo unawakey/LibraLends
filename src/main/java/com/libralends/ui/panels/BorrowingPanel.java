@@ -8,7 +8,6 @@ import com.libralends.model.enums.ReturnCondition;
 import com.libralends.service.BorrowingService;
 import com.libralends.ui.UiStyle;
 
-import java.awt.Component;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -19,7 +18,6 @@ import java.util.function.Predicate;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
-import javax.swing.JList;
 import javax.swing.RowFilter;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
@@ -64,10 +62,10 @@ public class BorrowingPanel extends javax.swing.JPanel {
             }
         });
 
-        studentIdComboBox.setRenderer(optionRenderer(Student::getStudentId, "Select student"));
-        copyIdComboBox.setRenderer(optionRenderer(BookCopy::getCopyId, "Select available copy"));
+        setOptionRenderer(studentIdComboBox, Student::getStudentId, "Select student");
+        setOptionRenderer(copyIdComboBox, BookCopy::getCopyId, "Select available copy");
         outcomeComboBox.setModel(new DefaultComboBoxModel<>(TransactionOutcome.values()));
-        outcomeComboBox.setRenderer(optionRenderer(TransactionOutcome::toString, "Select outcome"));
+        setOptionRenderer(outcomeComboBox, TransactionOutcome::toString, "Select outcome");
         filterComboBox.setModel(new DefaultComboBoxModel<>(RecordFilter.values()));
 
         studentIdComboBox.addActionListener(event -> updateBorrowDetails());
@@ -220,8 +218,8 @@ public class BorrowingPanel extends javax.swing.JPanel {
         savedNotesArea.setText(record == null ? null : record.getLibrarianNotes());
         savedNotesArea.setCaretPosition(0);
         if (record == null) {
-            showOptions(studentIdComboBox, students.toArray(Student[]::new));
-            showOptions(copyIdComboBox, availableCopies.toArray(BookCopy[]::new));
+            showOptions(studentIdComboBox, students);
+            showOptions(copyIdComboBox, availableCopies);
             borrowIdField.setText("Auto-generated");
             borrowDateField.setText("Automatic");
             dueDateField.setText("Automatic");
@@ -241,9 +239,9 @@ public class BorrowingPanel extends javax.swing.JPanel {
         updateBorrowDetails();
     }
 
-    private static <T> void showOptions(JComboBox<T> comboBox, T[] options) {
-        DefaultComboBoxModel<T> model = new DefaultComboBoxModel<>(options);
-        model.setSelectedItem(null);
+    private static <T> void showOptions(JComboBox<T> comboBox, List<T> options) {
+        DefaultComboBoxModel<T> model = new DefaultComboBoxModel<>();
+        model.addAll(options);
         comboBox.setModel(model);
     }
 
@@ -295,7 +293,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
         boolean selected = selectedRecord != null;
         boolean active = isActive(selectedRecord);
         boolean canBorrow = ready && !selected;
-        var outcome = (TransactionOutcome) outcomeComboBox.getSelectedItem();
+        TransactionOutcome outcome = (TransactionOutcome) outcomeComboBox.getSelectedItem();
         studentIdComboBox.setEnabled(canBorrow && studentIdComboBox.getItemCount() > 0);
         copyIdComboBox.setEnabled(canBorrow && copyIdComboBox.getItemCount() > 0);
         copyIdComboBox.setToolTipText(!selected && dataCurrent && availableCopies.isEmpty()
@@ -329,16 +327,10 @@ public class BorrowingPanel extends javax.swing.JPanel {
         return record != null && record.getBorrowingStatus() == BorrowingStatus.ACTIVE;
     }
 
-    private static <T> DefaultListCellRenderer optionRenderer(Function<T, String> label, String emptyText) {
-        return new DefaultListCellRenderer() {
-            @Override
-            @SuppressWarnings("unchecked")
-            public Component getListCellRendererComponent(JList<?> list, Object value,
-                    int index, boolean selected, boolean focused) {
-                return super.getListCellRendererComponent(list, value == null ? emptyText : label.apply((T) value),
-                        index, selected, focused);
-            }
-        };
+    private static <T> void setOptionRenderer(JComboBox<T> comboBox, Function<T, String> label, String emptyText) {
+        DefaultListCellRenderer renderer = new DefaultListCellRenderer();
+        comboBox.setRenderer((list, value, index, selected, focused) -> renderer.getListCellRendererComponent(
+                list, value == null ? emptyText : label.apply(value), index, selected, focused));
     }
 
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents

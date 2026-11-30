@@ -5,6 +5,9 @@
 package com.libralends.ui.panels;
 
 import com.libralends.dao.ReportDao;
+import com.libralends.dao.ReportDao.ActiveBorrowingRow;
+import com.libralends.dao.ReportDao.BookAvailabilityRow;
+import com.libralends.dao.ReportDao.ClearanceRow;
 import com.libralends.dao.ReportDao.SummaryReports;
 import com.libralends.ui.UiStyle;
 import java.awt.event.HierarchyEvent;
@@ -101,18 +104,18 @@ public class ReportsPanel extends javax.swing.JPanel {
         studentsOnHoldValueLabel.setText(Long.toString(reports.studentsOnHold()));
 
         DefaultTableModel activeModel = clearTable(activeBorrowingsTable);
-        for (var row : reports.activeBorrowings()) {
+        for (ActiveBorrowingRow row : reports.activeBorrowings()) {
             activeModel.addRow(new Object[] {row.borrowId(), row.studentId(), row.studentName(), row.course(),
                 row.copyId(), row.bookTitle(), row.borrowDate().format(DATE_FORMAT),
                 row.dueDate().format(DATE_FORMAT), row.overdue() ? "Overdue" : "Active"});
         }
         DefaultTableModel availabilityModel = clearTable(bookAvailabilityTable);
-        for (var row : reports.bookAvailability()) {
+        for (BookAvailabilityRow row : reports.bookAvailability()) {
             availabilityModel.addRow(new Object[] {row.bookId(), row.bookTitle(), row.totalCopies(),
                 row.availableCopies(), row.borrowedCopies(), row.unavailableCopies()});
         }
         DefaultTableModel clearanceModel = clearTable(clearanceTable);
-        for (var row : reports.clearance()) {
+        for (ClearanceRow row : reports.clearance()) {
             clearanceModel.addRow(new Object[] {row.studentId(), row.studentName(), row.course(),
                 row.activeBorrowings(), row.overdueBorrowings(), row.pendingObligations(),
                 row.onHold() ? "On Hold" : "Cleared"});

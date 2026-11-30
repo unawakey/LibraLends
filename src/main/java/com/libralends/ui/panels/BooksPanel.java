@@ -14,13 +14,15 @@ import java.awt.event.HierarchyEvent;
 import java.beans.Beans;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.StringJoiner;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
-import java.util.function.Consumer;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListModel;
 import javax.swing.JOptionPane;
@@ -32,6 +34,8 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class BooksPanel extends javax.swing.JPanel {
+
+    private static final String LOAD_FAILURE = "Could not load books and author options. Try Refresh again.";
 
     private final BookDao bookDao = new BookDao();
     private final AuthorDao authorDao = new AuthorDao();
@@ -90,11 +94,11 @@ public class BooksPanel extends javax.swing.JPanel {
         clearButton.addActionListener(event -> clearForm());
         searchButton.addActionListener(event -> searchBooks());
         searchField.addActionListener(event -> searchBooks());
-        refreshButton.addActionListener(event -> refreshBooks(null));
+        refreshButton.addActionListener(event -> refreshBooks());
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && isShowing() && !Beans.isDesignTime()) {
-                refreshBooks(null);
+                refreshBooks();
             }
         });
         updateControls();
@@ -109,29 +113,27 @@ public class BooksPanel extends javax.swing.JPanel {
         }
     }
 
-    private void refreshBooks(String successMessage) {
+    private void refreshBooks() {
         if (busy) {
             refreshRequested = true;
             return;
         }
-
         refreshRequested = false;
-        String failureMessage = "Could not load books and author options. Try Refresh again.";
-        if (successMessage != null) {
-            failureMessage = successMessage + " " + failureMessage;
+        loadBooks(null, null, null);
+    }
+
+    private void showBookData(BookData data) {
+        showBooks(data.books());
+        Set<String> genres = new LinkedHashSet<>();
+        for (Book book : books) {
+            genres.add(book.getGenre());
         }
-        runDatabaseTask(this::loadBooks, data -> {
-            showBooks(data.books());
-            String[] genres = books.stream().map(Book::getGenre).distinct()
-                    .sorted(String.CASE_INSENSITIVE_ORDER).toArray(String[]::new);
-            genreComboBox.setModel(new DefaultComboBoxModel<>(genres));
-            genreComboBox.setSelectedItem(null);
-            authorComboBox.setModel(new DefaultComboBoxModel<>(data.authors().toArray(Author[]::new)));
-            authorComboBox.setSelectedItem(null);
-            if (successMessage != null) {
-                JOptionPane.showMessageDialog(this, successMessage, "Books", JOptionPane.INFORMATION_MESSAGE);
-            }
-        }, failureMessage);
+        List<String> sortedGenres = new ArrayList<>(genres);
+        sortedGenres.sort(String.CASE_INSENSITIVE_ORDER);
+        genreComboBox.setModel(new DefaultComboBoxModel<>(sortedGenres.toArray(new String[0])));
+        genreComboBox.setSelectedItem(null);
+        authorComboBox.setModel(new DefaultComboBoxModel<>(data.authors().toArray(new Author[0])));
+        authorComboBox.setSelectedItem(null);
     }
 
     private void showBooks(List<Book> loadedBooks) {
@@ -139,10 +141,12 @@ public class BooksPanel extends javax.swing.JPanel {
         bookTableModel.setRowCount(0);
         books = loadedBooks;
         for (Book book : books) {
-            String authorNames = book.getAuthors().stream().map(Author::getFullName)
-                    .collect(Collectors.joining(", "));
+            StringJoiner authorNames = new StringJoiner(", ");
+            for (Author author : book.getAuthors()) {
+                authorNames.add(author.getFullName());
+            }
             bookTableModel.addRow(new Object[] {
-                book.getBookId(), book.getTitle(), authorNames, book.getIsbn(), book.getGenre()
+                book.getBookId(), book.getTitle(), authorNames.toString(), book.getIsbn(), book.getGenre()
             });
         }
     }
@@ -230,9 +234,11 @@ public class BooksPanel extends javax.swing.JPanel {
 
         Book book = new Book(bookId, title, isbn.isEmpty() ? null : isbn, genre,
                 Collections.list(selectedAuthors.elements()));
-        changeBook(() -> updating ? bookDao.update(book) : bookDao.create(book),
-                updating ? "Book updated." : "Book saved.",
-                updating ? "Could not update the book." : "Could not save the book.");
+        if (updating) {
+            loadBooks(() -> bookDao.update(book), "Book updated.", "Could not update the book.");
+        } else {
+            loadBooks(() -> bookDao.create(book), "Book saved.", "Could not save the book.");
+        }
     }
 
     private static boolean exceedsLength(String value, int maximum) {
@@ -252,7 +258,7 @@ public class BooksPanel extends javax.swing.JPanel {
                 "Delete Book", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         busy = false;
         if (choice == JOptionPane.YES_OPTION) {
-            changeBook(() -> bookDao.delete(book.getBookId()),
+            loadBooks(() -> bookDao.delete(book.getBookId()),
                     "Book deleted.", "Could not delete the book.");
         } else {
             updateControls();
@@ -260,42 +266,57 @@ public class BooksPanel extends javax.swing.JPanel {
         }
     }
 
-    private void changeBook(Callable<Boolean> change, String successMessage, String failureMessage) {
-        runDatabaseTask(change, changed -> {
-            if (changed) {
-                showBooks(List.of());
-                refreshBooks(successMessage);
-            } else {
-                showError(failureMessage + " Refresh the list and check whether the book still exists.");
-            }
-        }, failureMessage);
-    }
-
-    private <T> void runDatabaseTask(Callable<T> task, Consumer<T> onSuccess, String failureMessage) {
+    // A refresh only reads the list. Save, Update and Delete write before reading it.
+    private void loadBooks(Callable<Boolean> change, String successMessage, String failureMessage) {
         busy = true;
         updateControls();
-        new SwingWorker<T, Void>() {
+        new SwingWorker<BookData, Void>() {
+            private boolean changed;
+
             @Override
-            protected T doInBackground() throws Exception {
-                return task.call();
+            protected BookData doInBackground() throws Exception {
+                if (change != null) {
+                    changed = change.call();
+                    if (!changed) {
+                        return null;
+                    }
+                }
+                return loadBooks();
             }
 
             @Override
             protected void done() {
                 try {
-                    T result = get();
-                    busy = false;
-                    onSuccess.accept(result);
+                    BookData loadedBooks = get();
+                    if (change != null && !changed) {
+                        showError(failureMessage + " Refresh the list and check whether the book still exists.");
+                        return;
+                    }
+                    showBookData(loadedBooks);
+                    if (changed) {
+                        JOptionPane.showMessageDialog(BooksPanel.this, successMessage,
+                                "Books", JOptionPane.INFORMATION_MESSAGE);
+                    }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
-                    showError(failureMessage);
-                    busy = false;
+                    showTaskError(exception);
                 } catch (ExecutionException exception) {
-                    showError(databaseErrorMessage(exception.getCause(), failureMessage));
-                    busy = false;
+                    showTaskError(exception.getCause());
                 } finally {
+                    busy = false;
                     updateControls();
                     refreshIfRequested();
+                }
+            }
+
+            private void showTaskError(Throwable cause) {
+                if (changed) {
+                    showBooks(List.of());
+                    showError(successMessage + " " + LOAD_FAILURE);
+                } else if (change == null) {
+                    showError(LOAD_FAILURE);
+                } else {
+                    showError(databaseErrorMessage(cause, failureMessage));
                 }
             }
         }.execute();
@@ -303,7 +324,7 @@ public class BooksPanel extends javax.swing.JPanel {
 
     private void refreshIfRequested() {
         if (!busy && refreshRequested && isShowing()) {
-            refreshBooks(null);
+            refreshBooks();
         }
     }
 

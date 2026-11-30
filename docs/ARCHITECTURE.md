@@ -9,16 +9,37 @@ LibraLends is a small Java Swing application for practicing object-oriented prog
 | `model` | Holds Java objects that represent library records such as books and students. These objects are shared by the UI and DAOs. |
 | `dao` | Uses JDBC connections to run SQL and maps query results to model objects. |
 | `database` | Opens JDBC connections through `DatabaseConnection` using database settings supplied by the application. |
-| `ui` | Holds Swing forms and components. These display data and call DAOs in response to user actions. |
+| `service` | Applies circulation rules and manages the transaction for each lending operation. |
+| `ui` | Holds Swing forms and components. These read input, call DAOs or the borrowing service, and display the result. |
 
-`com.libralends.LibraLends` is the application entry point.
+`com.libralends.ui.MainFrame` starts the Swing application on the Event Dispatch Thread.
 
-## How the packages will work together
+## Save an author
 
-For a future book search, a Swing form in `ui` will pass the search term to a DAO. The DAO will open a connection through `DatabaseConnection`, run the query, and return book objects from `model`. The form will display those objects. The DAO will close the connection and other JDBC resources with try-with-resources.
+1. The Save button calls `AuthorsPanel.saveAuthor`, which reads and validates the fields and creates an `Author`.
+2. The worker's `doInBackground` calls `AuthorDao.create`. The DAO opens a connection, binds the fields to a prepared `INSERT`, checks the affected row count, and closes the JDBC resources with try-with-resources.
+3. The same worker loads the updated list after a successful write. Swing calls `done` on the Event Dispatch Thread, where the panel replaces the table rows and shows the result. If the write succeeds and the reload fails, the message reports both outcomes.
 
-`DatabaseConnection.open` accepts a JDBC URL, username, and password. When MySQL integration begins, the team will need to supply those settings from outside the source code and add the MySQL JDBC driver to the Maven project.
+DAO methods that open their own connection are convenient for standalone calls. Methods that accept a `Connection` allow the service or integration tests to keep several calls in the same transaction. The caller owns that connection and decides when to commit, roll back, and close it.
 
-## Building in NetBeans or IntelliJ IDEA
+## Return a damaged copy
 
-Open the repository as a Maven project using its root `pom.xml`. Configure both the project and the Maven runner to use JDK 27, as specified by the POM. Run `mvn verify` to check the skeleton. The build does not require a running database.
+1. The Borrower's Card runs `BorrowingService.returnBook` in a worker. The service opens one connection and starts a transaction.
+2. The service locks the borrowing record and then the physical copy. It checks that the loan is active, records the damage and notes, and saves the updated loan and copy on that connection.
+3. The service commits when both updates succeed and rolls back on failure. A second worker reloads the Borrowing and Obligations tabs, then the card enables their actions.
+
+Read the transaction from top to bottom in each service operation. Turning off auto-commit lets every write on that connection wait for one `commit()`. If a write or the commit throws, the catch block rolls back. Try-with-resources closes the connection when the method exits.
+
+Borrowing locks the student before the copy and checks eligibility after acquiring both locks. Waiting for the student lock makes the three-loan limit hold during concurrent requests. The copy lock coordinates availability with other loans, returns, and inventory edits. The unique active-copy index in MySQL also enforces that each copy has at most one active loan. Obligation resolution locks the loan so concurrent requests cannot both append settlement notes.
+
+## Reading books with multiple authors
+
+The catalog, inventory, and borrowing queries return one SQL row per author. Keep each book, copy, or loan together in the `ORDER BY` when editing these queries. Each DAO uses a regular `while (results.next())` loop.
+
+| Book ID | Author | What the loop does |
+|---|---|---|
+| B1 | Ada | Starts B1 and remembers Ada. |
+| B1 | Grace | Adds Grace to B1's author list. |
+| B2 | Mary | Stores both authors on B1, then starts B2 and remembers Mary. |
+
+After the loop, store Mary's author list on B2. The end of the results finishes the last book. Copy and borrowing queries follow the same steps using the copy ID or borrowing ID to detect the next group.

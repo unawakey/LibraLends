@@ -25,4 +25,13 @@ public final class DatabaseConnection {
             );
         }
     }
+
+    public static void rollback(Connection connection, Exception failure) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackFailure) {
+            // Keep the original error and attach the rollback error for debugging.
+            failure.addSuppressed(rollbackFailure);
+        }
+    }
 }
