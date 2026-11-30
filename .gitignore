@@ -39,3 +39,6 @@ desktop.ini
 /database-test.properties
 /database-test.properties.*
 !/database-test.properties.example
+
+# Installer dependencies
+installer/prerequisites/*.exe
