@@ -23,7 +23,7 @@ import java.util.Objects;
 public final class BorrowingService {
 
     public static final int MAX_ACTIVE_LOANS = 3;
-    public static final int LOAN_DAYS = 8;
+    public static final int LOAN_DAYS = 7;
 
     private final StudentDao students = new StudentDao();
     private final BookCopyDao copies = new BookCopyDao();
