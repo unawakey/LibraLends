@@ -53,9 +53,9 @@ public class DashboardPanel extends javax.swing.JPanel {
         });
     }
 
-    public void setCirculationShortcut(Runnable showCirculation) {
-        newBorrowButton.addActionListener(event -> showCirculation.run());
-        processReturnsButton.addActionListener(event -> showCirculation.run());
+    public void setCirculationShortcuts(Runnable showBorrowBook, Runnable showReturns) {
+        newBorrowButton.addActionListener(event -> showBorrowBook.run());
+        processReturnsButton.addActionListener(event -> showReturns.run());
     }
 
     private void refreshDashboard() {

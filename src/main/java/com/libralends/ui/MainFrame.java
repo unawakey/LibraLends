@@ -23,6 +23,7 @@ public class MainFrame extends javax.swing.JFrame {
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(MainFrame.class.getName());
 
     private final Map<String, JButton> navigation;
+    private final BorrowersCardPanel borrowersCardPanel;
 
     /**
      * Creates new form MainFrame
@@ -32,18 +33,29 @@ public class MainFrame extends javax.swing.JFrame {
         navigation = Map.of("dashboard", dashboardButton, "students", studentsButton,
                 "books", booksAndAuthorsButton, "borrowing", borrowersCardButton, "reports", reportsButton);
         UiStyle.navigationButtons(navigation.values());
+        borrowersCardPanel = new BorrowersCardPanel();
         initializePanels();
         showPanel("dashboard");
     }
 
     private void initializePanels() {
         DashboardPanel dashboard = new DashboardPanel();
-        dashboard.setCirculationShortcut(() -> showPanel("borrowing"));
+        dashboard.setCirculationShortcuts(this::showBorrowBook, this::showReturns);
         contentPanel.add(dashboard, "dashboard");
         contentPanel.add(new StudentsPanel(), "students");
         contentPanel.add(new BooksAndAuthorsPanel(), "books");
-        contentPanel.add(new BorrowersCardPanel(), "borrowing");
+        contentPanel.add(borrowersCardPanel, "borrowing");
         contentPanel.add(new ReportsPanel(), "reports");
+    }
+
+    private void showBorrowBook() {
+        borrowersCardPanel.selectBorrowBookTab();
+        showPanel("borrowing");
+    }
+
+    private void showReturns() {
+        borrowersCardPanel.selectReturnsTab();
+        showPanel("borrowing");
     }
 
     private void showPanel(String panelName) {
@@ -187,7 +199,7 @@ public class MainFrame extends javax.swing.JFrame {
     }//GEN-LAST:event_booksAndAuthorsButtonActionPerformed
 
     private void borrowersCardButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_borrowersCardButtonActionPerformed
-        showPanel("borrowing");
+        showBorrowBook();
     }//GEN-LAST:event_borrowersCardButtonActionPerformed
 
     private void reportsButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_reportsButtonActionPerformed

@@ -94,8 +94,17 @@
         <Component class="com.libralends.ui.panels.BorrowingPanel" name="borrowingPanel">
           <Constraints>
             <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
-              <JTabbedPaneConstraints tabName="Borrowing &amp; Returns">
-                <Property name="tabTitle" type="java.lang.String" value="Borrowing &amp; Returns" />
+              <JTabbedPaneConstraints tabName="Borrow Book">
+                <Property name="tabTitle" type="java.lang.String" value="Borrow Book" />
+              </JTabbedPaneConstraints>
+            </Constraint>
+          </Constraints>
+        </Component>
+        <Component class="com.libralends.ui.panels.ReturnsPanel" name="returnsPanel">
+          <Constraints>
+            <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" value="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout$JTabbedPaneConstraintsDescription">
+              <JTabbedPaneConstraints tabName="Returns">
+                <Property name="tabTitle" type="java.lang.String" value="Returns" />
               </JTabbedPaneConstraints>
             </Constraint>
           </Constraints>
