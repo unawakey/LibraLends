@@ -1,12 +1,16 @@
 package com.libralends.ui.panels;
 
 import com.libralends.dao.BookCopyDao;
+import com.libralends.dao.BookDao;
 import com.libralends.dao.BorrowingRecordDao;
 import com.libralends.dao.StudentDao;
 import com.libralends.database.DatabaseConnection;
+import com.libralends.model.Book;
 import com.libralends.model.BookCopy;
 import com.libralends.model.BorrowingRecord;
 import com.libralends.model.Student;
+import com.libralends.model.enums.BorrowingStatus;
+import com.libralends.model.enums.ReturnCondition;
 import com.libralends.service.BorrowingException;
 import com.libralends.ui.UiStyle;
 
@@ -16,6 +20,8 @@ import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -26,15 +32,19 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingWorker;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 public class BorrowersCardPanel extends javax.swing.JPanel {
 
+    static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     private static final String DIALOG_TITLE = "Borrower's Card";
     private static final String LOAD_FAILURE = "Could not load the Borrower's Card. Try Refresh again.";
 
     private final StudentDao studentDao = new StudentDao();
+    private final BookDao bookDao = new BookDao();
     private final BookCopyDao copyDao = new BookCopyDao();
     private final BorrowingRecordDao recordDao = new BorrowingRecordDao();
     private boolean busy;
@@ -45,7 +55,13 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         initComponents();
         UiStyle.tabs(borrowingTabs);
         borrowingPanel.setCard(this);
+        returnsPanel.setCard(this);
         obligationsPanel.setCard(this);
+        borrowingTabs.addChangeListener(event -> {
+            if (isShowing()) {
+                refresh();
+            }
+        });
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
                 refresh();
@@ -53,19 +69,33 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         });
     }
 
-    private record CardData(List<Student> students, List<BookCopy> availableCopies,
+    public void selectBorrowBookTab() {
+        borrowingTabs.setSelectedComponent(borrowingPanel);
+    }
+
+    public void selectReturnsTab() {
+        borrowingTabs.setSelectedComponent(returnsPanel);
+    }
+
+    private record CardData(List<Student> students, List<Book> books, List<BookCopy> copies,
+                            List<BookCopy> availableCopies,
                             List<BorrowingRecord> borrowings, Set<Integer> overdueIds,
                             List<BorrowingRecord> obligations) {
     }
 
     private CardData loadCardData() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
+            connection.setReadOnly(true);
+            connection.setAutoCommit(false);
             List<Student> students = studentDao.findAll(connection);
+            List<Book> books = bookDao.findAll(connection);
+            List<BookCopy> copies = copyDao.findAll(connection);
             List<BookCopy> availableCopies = copyDao.findAvailable(connection);
             List<BorrowingRecord> borrowings = recordDao.findAll(connection);
             Set<Integer> overdueIds = recordDao.findOverdueIds(connection);
-            return new CardData(students, availableCopies, borrowings, overdueIds,
-                    recordDao.findObligations(connection, null));
+            List<BorrowingRecord> obligations = recordDao.findObligations(connection, null);
+            connection.commit();
+            return new CardData(students, books, copies, availableCopies, borrowings, overdueIds, obligations);
         }
     }
 
@@ -74,10 +104,11 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
             refreshRequested = true;
             return;
         }
-        refresh(borrowingPanel.selectedId(), obligationsPanel.selectedId(), null);
+        refresh(null);
     }
 
-    private void refresh(Integer borrowingId, Integer obligationId, String success) {
+    private void refresh(String success) {
+        Integer obligationId = obligationsPanel.selectedId();
         refreshRequested = false;
         dataCurrent = false;
         setBusy(true);
@@ -92,8 +123,9 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
             protected void done() {
                 try {
                     CardData loaded = get();
-                    borrowingPanel.showRecords(loaded.students(), loaded.availableCopies(), loaded.borrowings(),
-                            loaded.overdueIds(), borrowingId);
+                    borrowingPanel.showRecords(loaded.students(), loaded.books(), loaded.copies(),
+                            loaded.availableCopies(), loaded.borrowings(), loaded.overdueIds());
+                    returnsPanel.showRecords(loaded.borrowings(), loaded.overdueIds());
                     obligationsPanel.showRecords(loaded.obligations(), obligationId);
                     dataCurrent = true;
                     if (success != null && isShowing()) {
@@ -112,23 +144,23 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         }.execute();
     }
 
-    void runTransaction(Component source, Callable<Integer> operation, String success, String failure) {
+    void runTransaction(Callable<String> operation, Runnable onSuccess, String failure) {
         if (busy || !dataCurrent) {
             return;
         }
         setBusy(true);
         String retryMessage = failure + " Try refreshing the records before retrying.";
-        new SwingWorker<Integer, Void>() {
+        new SwingWorker<String, Void>() {
             @Override
-            protected Integer doInBackground() throws Exception {
+            protected String doInBackground() throws Exception {
                 return operation.call();
             }
 
             @Override
             protected void done() {
-                Integer id;
+                String success;
                 try {
-                    id = get();
+                    success = get();
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showError(retryMessage);
@@ -139,17 +171,15 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
                     finishTask();
                     return;
                 }
-                // The transaction committed. Reload both tabs before enabling their controls.
-                Integer borrowingId = source == borrowingPanel ? id : borrowingPanel.selectedId();
-                Integer obligationId = source == obligationsPanel ? id : obligationsPanel.selectedId();
-                refresh(borrowingId, obligationId, success);
+                onSuccess.run();
+                refresh(success);
             }
         }.execute();
     }
 
     private void finishTask() {
         if (refreshRequested && isShowing()) {
-            refresh(borrowingPanel.selectedId(), obligationsPanel.selectedId(), null);
+            refresh(null);
         } else {
             setBusy(false);
         }
@@ -158,6 +188,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
     private void setBusy(boolean busy) {
         this.busy = busy;
         borrowingPanel.setAvailability(busy, dataCurrent);
+        returnsPanel.setAvailability(busy, dataCurrent);
         obligationsPanel.setAvailability(busy, dataCurrent);
     }
 
@@ -178,6 +209,51 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
     static boolean confirm(Component parent, String title, String message) {
         return JOptionPane.showConfirmDialog(parent, message, title,
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION;
+    }
+
+    enum TransactionOutcome {
+        GOOD("Returned in good condition"),
+        DAMAGED("Returned damaged"),
+        LOST("Reported lost");
+
+        private final String label;
+
+        TransactionOutcome(String label) {
+            this.label = label;
+        }
+
+        static TransactionOutcome recorded(BorrowingRecord record) {
+            return switch (record.getBorrowingStatus()) {
+                case ACTIVE -> null;
+                case RETURNED -> record.getReturnCondition() == ReturnCondition.GOOD ? GOOD : DAMAGED;
+                case LOST -> LOST;
+            };
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    static boolean isActive(BorrowingRecord record) {
+        return record.getBorrowingStatus() == BorrowingStatus.ACTIVE;
+    }
+
+    static String borrowingStatus(BorrowingRecord record, Set<Integer> overdueIds) {
+        return isActive(record) && overdueIds.contains(record.getBorrowId())
+                ? "Overdue" : statusName(record.getBorrowingStatus());
+    }
+
+    static void showDateColumns(JTable table) {
+        table.setDefaultRenderer(LocalDateTime.class, new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                LocalDateTime date = (LocalDateTime) value;
+                setText(date == null ? "" : date.toLocalDate().toString());
+                setToolTipText(date == null ? null : DATE_FORMAT.format(date));
+            }
+        });
     }
 
     static String statusName(Enum<?> status) {
@@ -242,6 +318,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         titleLabel = new javax.swing.JLabel();
         borrowingTabs = new javax.swing.JTabbedPane();
         borrowingPanel = new com.libralends.ui.panels.BorrowingPanel();
+        returnsPanel = new com.libralends.ui.panels.ReturnsPanel();
         obligationsPanel = new com.libralends.ui.panels.ObligationsPanel();
 
         borrowingTabs.setFont(new java.awt.Font("Serif", 1, 14));
@@ -257,7 +334,8 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         titleLabel.setForeground(new java.awt.Color(255, 255, 255));
         titleLabel.setText("Borrower's Card");
 
-        borrowingTabs.addTab("Borrowing & Returns", borrowingPanel);
+        borrowingTabs.addTab("Borrow Book", borrowingPanel);
+        borrowingTabs.addTab("Returns", returnsPanel);
         borrowingTabs.addTab("Obligations", obligationsPanel);
 
         javax.swing.GroupLayout headerPanelLayout = new javax.swing.GroupLayout(headerPanel);
@@ -292,6 +370,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
     private javax.swing.JTabbedPane borrowingTabs;
     private javax.swing.JPanel headerPanel;
     private com.libralends.ui.panels.ObligationsPanel obligationsPanel;
+    private com.libralends.ui.panels.ReturnsPanel returnsPanel;
     private javax.swing.JLabel titleLabel;
     // End of variables declaration//GEN-END:variables
 }

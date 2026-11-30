@@ -90,6 +90,7 @@ public class ObligationsPanel extends javax.swing.JPanel {
     }
 
     void showRecords(List<BorrowingRecord> records, Integer borrowId) {
+        String draftNotes = notesArea.getText();
         obligationsTable.clearSelection();
         recordsModel.setRowCount(0);
         this.records = records;
@@ -107,6 +108,10 @@ public class ObligationsPanel extends javax.swing.JPanel {
         }
         BorrowersCardPanel.selectModelRow(obligationsTable, selectedModelRow);
         showRecord(recordAtSelection());
+        if (selectedRecord != null && selectedRecord.getBorrowId().equals(borrowId)
+                && selectedRecord.getObligationStatus() == ObligationStatus.PENDING) {
+            notesArea.setText(draftNotes);
+        }
     }
 
     private BorrowingRecord recordAtSelection() {
@@ -163,10 +168,10 @@ public class ObligationsPanel extends javax.swing.JPanel {
         String message = "Resolve the pending obligation for borrowing " + borrowId + " (copy " + copyId + ")?\n"
                 + "The copy will keep its current inventory condition.";
         if (BorrowersCardPanel.confirm(this, "Resolve Obligation", message)) {
-            card.runTransaction(this, () -> {
+            card.runTransaction(() -> {
                 service.resolveObligation(borrowId, notes);
-                return borrowId;
-            }, "Obligation resolved.", "Could not resolve the obligation.");
+                return "Obligation resolved.";
+            }, () -> notesArea.setText(""), "Could not resolve the obligation.");
         }
     }
 

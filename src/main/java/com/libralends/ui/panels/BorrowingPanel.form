@@ -3,7 +3,7 @@
 <Form version="1.3" maxVersion="1.9" type="org.netbeans.modules.form.forminfo.JPanelFormInfo">
   <Properties>
     <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-      <Color red="f4" green="ef" blue="e2" type="rgb" />
+      <Color type="rgb" red="f4" green="ef" blue="e2" />
     </Property>
     <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
       <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
@@ -24,529 +24,349 @@
   </AuxValues>
   <Layout>
     <DimensionLayout dim="0">
-      <Group type="103" groupAlignment="0" attributes="0">
-          <Group type="102" attributes="0">
-              <Component id="borrowingInformationPanel" min="-1" pref="-1" max="32767" attributes="0"/>
-              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-              <Component id="completionInformationPanel" min="-1" pref="-1" max="32767" attributes="0"/>
-          </Group>
-          <Component id="actionsPanel" min="0" pref="-1" max="32767" attributes="0"/>
-          <Component id="searchPanel" min="0" pref="-1" max="32767" attributes="0"/>
-          <Component id="recordsScrollPane" min="0" pref="-1" max="32767" attributes="0"/>
+      <Group type="103" attributes="0" groupAlignment="0">
+        <Group type="102" attributes="0">
+          <Component id="studentPanel" min="0" pref="340" max="32767" attributes="0" />
+          <EmptySpace min="8" pref="8" max="8" attributes="0" />
+          <Component id="bookPanel" min="0" pref="340" max="32767" attributes="0" />
+        </Group>
+        <Component id="borrowActions" min="0" pref="-1" max="32767" attributes="0" />
+        <Component id="historyToolbar" min="0" pref="-1" max="32767" attributes="0" />
+        <Component id="recordsScrollPane" min="0" pref="-1" max="32767" attributes="0" />
       </Group>
     </DimensionLayout>
     <DimensionLayout dim="1">
-      <Group type="103" groupAlignment="0" attributes="0">
-          <Group type="102" attributes="0">
-              <Group type="103" groupAlignment="0" resizable="false" attributes="0">
-                  <Component id="borrowingInformationPanel" min="-2" pref="-1" max="32767" attributes="0"/>
-                  <Component id="completionInformationPanel" min="-2" pref="-1" max="32767" attributes="0"/>
-              </Group>
-              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-              <Component id="actionsPanel" min="-2" pref="-1" max="-2" attributes="0"/>
-              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-              <Component id="searchPanel" min="-2" pref="-1" max="-2" attributes="0"/>
-              <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-              <Component id="recordsScrollPane" min="65" pref="165" max="32767" attributes="0"/>
+      <Group type="103" attributes="0" groupAlignment="0">
+        <Group type="102" attributes="0">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Component id="studentPanel" min="-2" pref="195" max="-2" attributes="0" />
+            <Component id="bookPanel" min="-2" pref="195" max="-2" attributes="0" />
           </Group>
+          <EmptySpace min="8" pref="8" max="8" attributes="0" />
+          <Component id="borrowActions" min="-2" pref="-1" max="-2" attributes="0" />
+          <EmptySpace min="8" pref="8" max="8" attributes="0" />
+          <Component id="historyToolbar" min="-2" pref="-1" max="-2" attributes="0" />
+          <EmptySpace min="6" pref="6" max="6" attributes="0" />
+          <Component id="recordsScrollPane" min="85" pref="180" max="32767" attributes="0" />
+        </Group>
       </Group>
     </DimensionLayout>
   </Layout>
   <SubComponents>
-    <Container class="javax.swing.JPanel" name="borrowingInformationPanel">
+    <Container class="javax.swing.JPanel" name="studentPanel">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="e8" green="f1" red="f5" type="rgb"/>
+          <Color type="rgb" red="f5" green="f1" blue="e8" />
         </Property>
         <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
           <Border info="org.netbeans.modules.form.compat2.border.LineBorderInfo">
             <LineBorder>
-              <Color PropertyName="color" blue="df" green="e5" red="e7" type="rgb"/>
+              <Color PropertyName="color" type="rgb" red="e7" green="e5" blue="df" />
             </LineBorder>
           </Border>
         </Property>
       </Properties>
       <Layout>
         <DimensionLayout dim="0">
-          <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="0" attributes="0">
-                      <Component id="borrowingInformationLabel" attributes="0"/>
-                      <Group type="102" attributes="0">
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="borrowIdLabel" attributes="0"/>
-                              <Component id="studentIdLabel" attributes="0"/>
-                              <Component id="studentNameLabel" attributes="0"/>
-                              <Component id="copyIdLabel" attributes="0"/>
-                              <Component id="bookTitleLabel" attributes="0"/>
-                              <Component id="borrowDateLabel" attributes="0"/>
-                              <Component id="dueDateLabel" attributes="0"/>
-                          </Group>
-                          <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="borrowIdField" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="studentIdComboBox" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="studentNameField" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="copyIdComboBox" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="bookTitleField" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="borrowDateField" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="dueDateField" min="105" pref="160" max="32767" attributes="0"/>
-                          </Group>
-                      </Group>
-                  </Group>
-                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace min="9" pref="9" max="9" attributes="0" />
+              <Group type="103" attributes="0" groupAlignment="0">
+                <Component id="studentHeading" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="studentSearchLabel" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="studentSearchField" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="studentComboBox" min="0" pref="210" max="32767" attributes="0" />
+                <Component id="studentLabel" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="courseLabel" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="loanCountsLabel" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="eligibilityLabel" min="0" pref="-1" max="32767" attributes="0" />
               </Group>
+              <EmptySpace min="9" pref="9" max="9" attributes="0" />
+            </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
-          <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <EmptySpace min="-2" pref="7" max="-2" attributes="0"/>
-                  <Component id="borrowingInformationLabel" attributes="0"/>
-                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="borrowIdLabel" attributes="0"/>
-                      <Component id="borrowIdField" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="studentIdLabel" attributes="0"/>
-                      <Component id="studentIdComboBox" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="studentNameLabel" attributes="0"/>
-                      <Component id="studentNameField" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="copyIdLabel" attributes="0"/>
-                      <Component id="copyIdComboBox" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="bookTitleLabel" attributes="0"/>
-                      <Component id="bookTitleField" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="borrowDateLabel" attributes="0"/>
-                      <Component id="borrowDateField" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="dueDateLabel" attributes="0"/>
-                      <Component id="dueDateField" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-              </Group>
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace min="8" pref="8" max="8" attributes="0" />
+              <Component id="studentHeading" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="studentSearchLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="studentSearchField" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="studentComboBox" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="studentLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="courseLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="loanCountsLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="eligibilityLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="8" pref="8" max="8" attributes="0" />
+            </Group>
           </Group>
         </DimensionLayout>
       </Layout>
       <SubComponents>
-        <Component class="javax.swing.JLabel" name="borrowingInformationLabel">
+        <Component class="javax.swing.JLabel" name="studentHeading">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Borrowing Information"/>
+            <Property name="text" type="java.lang.String" value="Student Information" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" size="16" style="1"/>
+              <Font name="Serif" size="16" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color blue="53" green="34" red="e" type="rgb"/>
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JLabel" name="borrowIdLabel">
+        <Component class="javax.swing.JLabel" name="studentSearchLabel">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Search by name or Student ID" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Borrow ID" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="borrowIdField" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JTextField" name="borrowIdField">
+        <Component class="javax.swing.JTextField" name="studentSearchField">
           <Properties>
-            <Property name="editable" type="boolean" value="false" />
+            <Property name="columns" type="int" value="14" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e7" green="e5" blue="df" type="rgb" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Auto-generated" />
+            <Property name="toolTipText" type="java.lang.String" value="Student name or Student ID" />
           </Properties>
         </Component>
-        <Component class="javax.swing.JLabel" name="studentIdLabel">
+        <Component class="javax.swing.JComboBox" name="studentComboBox">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Student ID" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="studentIdComboBox" />
-            </Property>
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JComboBox" name="studentIdComboBox">
-          <Properties>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
+            <Property name="toolTipText" type="java.lang.String" value="Matching students" />
           </Properties>
           <AuxValues>
             <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;Student&gt;" />
           </AuxValues>
         </Component>
-        <Component class="javax.swing.JLabel" name="studentNameLabel">
+        <Component class="javax.swing.JLabel" name="studentLabel">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Select a student to see their details." />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Student Name" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="studentNameField" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JTextField" name="studentNameField">
+        <Component class="javax.swing.JLabel" name="courseLabel">
           <Properties>
-            <Property name="editable" type="boolean" value="false" />
+            <Property name="text" type="java.lang.String" value="Course —" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e7" green="e5" blue="df" type="rgb" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JLabel" name="copyIdLabel">
+        <Component class="javax.swing.JLabel" name="loanCountsLabel">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Active borrowings —    Overdue —" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Copy ID" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="copyIdComboBox" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JComboBox" name="copyIdComboBox">
+        <Component class="javax.swing.JLabel" name="eligibilityLabel">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Eligibility —" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
-          </Properties>
-          <AuxValues>
-            <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;BookCopy&gt;" />
-          </AuxValues>
-        </Component>
-        <Component class="javax.swing.JLabel" name="bookTitleLabel">
-          <Properties>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
-            <Property name="text" type="java.lang.String" value="Book Title" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="bookTitleField" />
-            </Property>
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JTextField" name="bookTitleField">
-          <Properties>
-            <Property name="editable" type="boolean" value="false" />
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e7" green="e5" blue="df" type="rgb" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JLabel" name="borrowDateLabel">
-          <Properties>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Borrow Date" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="borrowDateField" />
-            </Property>
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JTextField" name="borrowDateField">
-          <Properties>
-            <Property name="editable" type="boolean" value="false" />
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e7" green="e5" blue="df" type="rgb" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Automatic" />
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JLabel" name="dueDateLabel">
-          <Properties>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Due Date" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="dueDateField" />
-            </Property>
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JTextField" name="dueDateField">
-          <Properties>
-            <Property name="editable" type="boolean" value="false" />
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e7" green="e5" blue="df" type="rgb" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Automatic" />
           </Properties>
         </Component>
       </SubComponents>
     </Container>
-    <Container class="javax.swing.JPanel" name="completionInformationPanel">
+    <Container class="javax.swing.JPanel" name="bookPanel">
       <Properties>
         <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-          <Color blue="e8" green="f1" red="f5" type="rgb"/>
+          <Color type="rgb" red="f5" green="f1" blue="e8" />
         </Property>
         <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
           <Border info="org.netbeans.modules.form.compat2.border.LineBorderInfo">
             <LineBorder>
-              <Color PropertyName="color" blue="df" green="e5" red="e7" type="rgb"/>
+              <Color PropertyName="color" type="rgb" red="e7" green="e5" blue="df" />
             </LineBorder>
           </Border>
         </Property>
       </Properties>
       <Layout>
         <DimensionLayout dim="0">
-          <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="0" attributes="0">
-                      <Component id="completionInformationLabel" attributes="0"/>
-                      <Group type="102" attributes="0">
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="returnDateLabel" attributes="0"/>
-                              <Component id="outcomeLabel" attributes="0"/>
-                              <Component id="borrowingStatusLabel" attributes="0"/>
-                              <Component id="savedNotesLabel" attributes="0"/>
-                              <Component id="notesLabel" attributes="0"/>
-                          </Group>
-                          <EmptySpace min="-2" pref="10" max="-2" attributes="0"/>
-                          <Group type="103" groupAlignment="0" attributes="0">
-                              <Component id="returnDateField" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="outcomeComboBox" min="105" pref="190" max="32767" attributes="0"/>
-                              <Component id="borrowingStatusField" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="savedNotesScrollPane" min="105" pref="160" max="32767" attributes="0"/>
-                              <Component id="notesScrollPane" min="105" pref="160" max="32767" attributes="0"/>
-                          </Group>
-                      </Group>
-                      <Component id="outcomeMessageLabel" min="0" pref="-1" max="32767" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace min="9" pref="9" max="9" attributes="0" />
+              <Group type="103" attributes="0" groupAlignment="0">
+                <Component id="bookHeading" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="bookSearchLabel" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="bookSearchField" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="bookComboBox" min="0" pref="210" max="32767" attributes="0" />
+                <Component id="copyComboBox" min="0" pref="210" max="32767" attributes="0" />
+                <Component id="availabilityLabel" min="0" pref="-1" max="32767" attributes="0" />
+                <Component id="periodLabel" min="0" pref="-1" max="32767" attributes="0" />
               </Group>
+              <EmptySpace min="9" pref="9" max="9" attributes="0" />
+            </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
-          <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <EmptySpace min="-2" pref="7" max="-2" attributes="0"/>
-                  <Component id="completionInformationLabel" attributes="0"/>
-                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="returnDateLabel" attributes="0"/>
-                      <Component id="returnDateField" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="outcomeLabel" attributes="0"/>
-                      <Component id="outcomeComboBox" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="3" attributes="0">
-                      <Component id="borrowingStatusLabel" attributes="0"/>
-                      <Component id="borrowingStatusField" min="-2" pref="28" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="0" attributes="0">
-                      <Component id="savedNotesLabel" attributes="0"/>
-                      <Component id="savedNotesScrollPane" min="-2" pref="36" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Group type="103" groupAlignment="0" attributes="0">
-                      <Component id="notesLabel" attributes="0"/>
-                      <Component id="notesScrollPane" min="-2" pref="36" max="-2" attributes="0"/>
-                  </Group>
-                  <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
-                  <Component id="outcomeMessageLabel" min="-2" pref="38" max="-2" attributes="0"/>
-                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-              </Group>
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <EmptySpace min="8" pref="8" max="8" attributes="0" />
+              <Component id="bookHeading" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="bookSearchLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="bookSearchField" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="bookComboBox" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="copyComboBox" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="availabilityLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="3" pref="3" max="3" attributes="0" />
+              <Component id="periodLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <EmptySpace min="8" pref="8" max="8" attributes="0" />
+            </Group>
           </Group>
         </DimensionLayout>
       </Layout>
       <SubComponents>
-        <Component class="javax.swing.JLabel" name="completionInformationLabel">
+        <Component class="javax.swing.JLabel" name="bookHeading">
           <Properties>
-            <Property name="text" type="java.lang.String" value="Completion Information"/>
+            <Property name="text" type="java.lang.String" value="Book Information" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" size="16" style="1"/>
+              <Font name="Serif" size="16" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color blue="53" green="34" red="e" type="rgb"/>
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JLabel" name="returnDateLabel">
+        <Component class="javax.swing.JLabel" name="bookSearchLabel">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Search by title, ISBN, or Copy ID" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Date Returned" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="returnDateField" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JTextField" name="returnDateField">
+        <Component class="javax.swing.JTextField" name="bookSearchField">
           <Properties>
-            <Property name="editable" type="boolean" value="false" />
+            <Property name="columns" type="int" value="14" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e7" green="e5" blue="df" type="rgb" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="—" />
+            <Property name="toolTipText" type="java.lang.String" value="Book title, ISBN, or Copy ID" />
           </Properties>
         </Component>
-        <Component class="javax.swing.JLabel" name="outcomeLabel">
+        <Component class="javax.swing.JComboBox" name="bookComboBox">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Transaction Outcome" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="outcomeComboBox" />
-            </Property>
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JComboBox" name="outcomeComboBox">
-          <Properties>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
+            <Property name="toolTipText" type="java.lang.String" value="Matching books" />
           </Properties>
           <AuxValues>
-            <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;TransactionOutcome&gt;" />
+            <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;Book&gt;" />
           </AuxValues>
         </Component>
-        <Component class="javax.swing.JLabel" name="borrowingStatusLabel">
+        <Component class="javax.swing.JComboBox" name="copyComboBox">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
+            </Property>
+            <Property name="toolTipText" type="java.lang.String" value="Available physical copies" />
+          </Properties>
+          <AuxValues>
+            <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;BookCopy&gt;" />
+          </AuxValues>
+        </Component>
+        <Component class="javax.swing.JLabel" name="availabilityLabel">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="Available copies —" />
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="13" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Borrowing Status" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="borrowingStatusField" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JTextField" name="borrowingStatusField">
+        <Component class="javax.swing.JLabel" name="periodLabel">
           <Properties>
-            <Property name="editable" type="boolean" value="false" />
+            <Property name="text" type="java.lang.String" value="7 calendar days" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e7" green="e5" blue="df" type="rgb" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JLabel" name="savedNotesLabel">
-          <Properties>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Saved Notes" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="savedNotesArea" />
-            </Property>
-          </Properties>
-        </Component>
+      </SubComponents>
+    </Container>
+    <Container class="javax.swing.JPanel" name="borrowActions">
+      <Properties>
+        <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+          <Color type="rgb" red="f4" green="ef" blue="e2" />
+        </Property>
+      </Properties>
+      <Layout>
+        <DimensionLayout dim="0">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <Component id="notesLabel" attributes="0" />
+              <EmptySpace min="8" pref="8" max="8" attributes="0" />
+              <Component id="notesScrollPane" min="0" pref="-1" max="32767" attributes="0" />
+              <EmptySpace min="8" pref="8" max="8" attributes="0" />
+              <Component id="saveBorrowButton" attributes="0" />
+              <EmptySpace min="6" pref="6" max="6" attributes="0" />
+              <Component id="clearButton" attributes="0" />
+            </Group>
+          </Group>
+        </DimensionLayout>
+        <DimensionLayout dim="1">
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Component id="notesLabel" min="-2" pref="-1" max="-2" attributes="0" />
+            <Component id="notesScrollPane" min="-2" pref="42" max="-2" attributes="0" />
+            <Component id="saveBorrowButton" min="-2" pref="-1" max="-2" attributes="0" />
+            <Component id="clearButton" min="-2" pref="-1" max="-2" attributes="0" />
+          </Group>
+        </DimensionLayout>
+      </Layout>
+      <SubComponents>
         <Component class="javax.swing.JLabel" name="notesLabel">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Notes (optional)" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="text" type="java.lang.String" value="Librarian Notes" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="notesArea" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
@@ -555,219 +375,158 @@
           <SubComponents>
             <Component class="javax.swing.JTextArea" name="notesArea">
               <Properties>
-                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                  <Font name="Serif" style="0" size="14" />
-                </Property>
-                <Property name="columns" type="int" value="12" />
                 <Property name="rows" type="int" value="2" />
+                <Property name="columns" type="int" value="18" />
+                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+                  <Font name="Serif" size="13" style="0" />
+                </Property>
+                <Property name="editable" type="boolean" value="true" />
                 <Property name="lineWrap" type="boolean" value="true" />
                 <Property name="wrapStyleWord" type="boolean" value="true" />
-                <Property name="toolTipText" type="java.lang.String" value="Add notes to the borrowing or completion" />
+                <Property name="toolTipText" type="java.lang.String" value="Optional borrowing notes" />
               </Properties>
             </Component>
           </SubComponents>
         </Container>
-        <Component class="javax.swing.JLabel" name="outcomeMessageLabel">
-          <Properties>
-            <Property name="text" type="java.lang.String" value="" />
-            <Property name="opaque" type="boolean" value="true" />
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e1" green="f0" blue="eb" type="rgb" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="14" green="23" blue="37" type="rgb" />
-            </Property>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
-            </Property>
-            <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
-              <Border info="org.netbeans.modules.form.compat2.border.EmptyBorderInfo">
-                <EmptyBorder top="3" left="7" bottom="3" right="7" />
-              </Border>
-            </Property>
-          </Properties>
-        </Component>
-        <Container class="javax.swing.JScrollPane" name="savedNotesScrollPane">
-          <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout" />
-          <SubComponents>
-            <Component class="javax.swing.JTextArea" name="savedNotesArea">
-              <Properties>
-                <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-                  <Font name="Serif" style="0" size="14" />
-                </Property>
-                <Property name="columns" type="int" value="12" />
-                <Property name="rows" type="int" value="2" />
-                <Property name="lineWrap" type="boolean" value="true" />
-                <Property name="wrapStyleWord" type="boolean" value="true" />
-                <Property name="editable" type="boolean" value="false" />
-                <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-                  <Color red="e7" green="e5" blue="df" type="rgb" />
-                </Property>
-              </Properties>
-            </Component>
-          </SubComponents>
-        </Container>
-      </SubComponents>
-    </Container>
-    <Container class="javax.swing.JPanel" name="actionsPanel">
-      <Properties>
-        <Property name="opaque" type="boolean" value="false" />
-      </Properties>
-      <Layout>
-        <DimensionLayout dim="0">
-          <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <Component id="saveBorrowButton" min="-2" pref="-1" max="32767" attributes="0"/>
-                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
-                  <Component id="completeBorrowingButton" min="-2" pref="-1" max="32767" attributes="0"/>
-                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
-                  <Component id="clearButton" min="-2" pref="-1" max="32767" attributes="0"/>
-              </Group>
-          </Group>
-        </DimensionLayout>
-        <DimensionLayout dim="1">
-          <Group type="103" groupAlignment="3" attributes="0">
-              <Component id="saveBorrowButton" min="-2" pref="32" max="-2" attributes="0"/>
-              <Component id="completeBorrowingButton" min="-2" pref="32" max="-2" attributes="0"/>
-              <Component id="clearButton" min="-2" pref="32" max="-2" attributes="0"/>
-          </Group>
-        </DimensionLayout>
-      </Layout>
-      <SubComponents>
         <Component class="javax.swing.JButton" name="saveBorrowButton">
           <Properties>
-            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="1" size="13" />
-            </Property>
-            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="ff" green="ff" blue="ff" type="rgb" />
-            </Property>
-            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="1a" green="70" blue="6b" type="rgb" />
-            </Property>
             <Property name="text" type="java.lang.String" value="Save Borrow" />
-          </Properties>
-        </Component>
-        <Component class="javax.swing.JButton" name="completeBorrowingButton">
-          <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="1" size="13" />
+              <Font name="Serif" size="13" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="ff" green="ff" blue="ff" type="rgb" />
+              <Color type="rgb" red="ff" green="ff" blue="ff" />
             </Property>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e" green="34" blue="53" type="rgb" />
+              <Color type="rgb" red="1a" green="70" blue="6b" />
             </Property>
-            <Property name="text" type="java.lang.String" value="Complete Borrowing" />
           </Properties>
         </Component>
         <Component class="javax.swing.JButton" name="clearButton">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Clear" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="1" size="13" />
+              <Font name="Serif" size="13" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="ff" green="ff" blue="ff" type="rgb" />
+              <Color type="rgb" red="ff" green="ff" blue="ff" />
             </Property>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="e" green="34" blue="53" type="rgb" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
-            <Property name="text" type="java.lang.String" value="Clear" />
           </Properties>
         </Component>
       </SubComponents>
     </Container>
-    <Container class="javax.swing.JPanel" name="searchPanel">
+    <Container class="javax.swing.JPanel" name="historyToolbar">
       <Properties>
-        <Property name="opaque" type="boolean" value="false"/>
+        <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+          <Color type="rgb" red="f4" green="ef" blue="e2" />
+        </Property>
       </Properties>
       <Layout>
         <DimensionLayout dim="0">
-          <Group type="103" groupAlignment="0" attributes="0">
-              <Group type="102" attributes="0">
-                  <Component id="searchLabel" attributes="0"/>
-                  <EmptySpace min="-2" pref="8" max="-2" attributes="0"/>
-                  <Component id="searchField" min="60" pref="170" max="32767" attributes="0"/>
-                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
-                  <Component id="filterComboBox" attributes="0"/>
-                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
-                  <Component id="searchButton" attributes="0"/>
-                  <EmptySpace min="-2" pref="6" max="-2" attributes="0"/>
-                  <Component id="refreshButton" attributes="0"/>
-              </Group>
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="102" attributes="0">
+              <Component id="historyLabel" attributes="0" />
+              <EmptySpace min="6" pref="6" max="6" attributes="0" />
+              <Component id="historySearchField" min="0" pref="-1" max="32767" attributes="0" />
+              <EmptySpace min="6" pref="6" max="6" attributes="0" />
+              <Component id="filterComboBox" attributes="0" />
+              <EmptySpace min="6" pref="6" max="6" attributes="0" />
+              <Component id="historySearchButton" attributes="0" />
+              <EmptySpace min="6" pref="6" max="6" attributes="0" />
+              <Component id="viewNotesButton" attributes="0" />
+              <EmptySpace min="6" pref="6" max="6" attributes="0" />
+              <Component id="refreshButton" attributes="0" />
+            </Group>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
-          <Group type="103" groupAlignment="3" attributes="0">
-              <Component id="searchLabel" attributes="0"/>
-              <Component id="searchField" min="-2" pref="28" max="-2" attributes="0"/>
-              <Component id="filterComboBox" min="-2" pref="28" max="-2" attributes="0"/>
-              <Component id="searchButton" min="-2" pref="32" max="-2" attributes="0"/>
-              <Component id="refreshButton" min="-2" pref="32" max="-2" attributes="0"/>
+          <Group type="103" attributes="0" groupAlignment="0">
+            <Group type="103" attributes="0" groupAlignment="3">
+              <Component id="historyLabel" min="-2" pref="-1" max="-2" attributes="0" />
+              <Component id="historySearchField" min="-2" pref="-1" max="-2" attributes="0" />
+              <Component id="filterComboBox" min="-2" pref="-1" max="-2" attributes="0" />
+              <Component id="historySearchButton" min="-2" pref="-1" max="-2" attributes="0" />
+              <Component id="viewNotesButton" min="-2" pref="-1" max="-2" attributes="0" />
+              <Component id="refreshButton" min="-2" pref="-1" max="-2" attributes="0" />
+            </Group>
           </Group>
         </DimensionLayout>
       </Layout>
       <SubComponents>
-        <Component class="javax.swing.JLabel" name="searchLabel">
+        <Component class="javax.swing.JLabel" name="historyLabel">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Borrowing History" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="15" />
+              <Font name="Serif" size="16" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color blue="37" green="23" red="14" type="rgb"/>
-            </Property>
-            <Property name="text" type="java.lang.String" value="Search Records" />
-            <Property name="labelFor" type="java.awt.Component" editor="org.netbeans.modules.form.ComponentChooserEditor">
-              <ComponentRef name="searchField" />
+              <Color type="rgb" red="e" green="34" blue="53" />
             </Property>
           </Properties>
         </Component>
-        <Component class="javax.swing.JTextField" name="searchField">
+        <Component class="javax.swing.JTextField" name="historySearchField">
           <Properties>
+            <Property name="columns" type="int" value="12" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
-            <Property name="toolTipText" type="java.lang.String" value="Search by borrow ID, student ID, student name, copy ID, or book title" />
+            <Property name="toolTipText" type="java.lang.String" value="Borrow ID, student, book title, or Copy ID" />
           </Properties>
         </Component>
         <Component class="javax.swing.JComboBox" name="filterComboBox">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="14" />
+              <Font name="Serif" size="13" style="0" />
             </Property>
-            <Property name="toolTipText" type="java.lang.String" value="Filter borrowing records" />
+            <Property name="toolTipText" type="java.lang.String" value="Filter borrowing history by status" />
           </Properties>
           <AuxValues>
             <AuxValue name="JavaCodeGenerator_TypeParameters" type="java.lang.String" value="&lt;RecordFilter&gt;" />
           </AuxValues>
         </Component>
-        <Component class="javax.swing.JButton" name="searchButton">
+        <Component class="javax.swing.JButton" name="historySearchButton">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Search" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="1" size="13" />
+              <Font name="Serif" size="13" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="ff" green="ff" blue="ff" type="rgb" />
+              <Color type="rgb" red="ff" green="ff" blue="ff" />
             </Property>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="1a" green="70" blue="6b" type="rgb" />
+              <Color type="rgb" red="1a" green="70" blue="6b" />
             </Property>
-            <Property name="text" type="java.lang.String" value="Search" />
+          </Properties>
+        </Component>
+        <Component class="javax.swing.JButton" name="viewNotesButton">
+          <Properties>
+            <Property name="text" type="java.lang.String" value="View Notes" />
+            <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+              <Font name="Serif" size="13" style="1" />
+            </Property>
+            <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color type="rgb" red="ff" green="ff" blue="ff" />
+            </Property>
+            <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
+              <Color type="rgb" red="1a" green="70" blue="6b" />
+            </Property>
           </Properties>
         </Component>
         <Component class="javax.swing.JButton" name="refreshButton">
           <Properties>
+            <Property name="text" type="java.lang.String" value="Refresh" />
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="1" size="13" />
+              <Font name="Serif" size="13" style="1" />
             </Property>
             <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="ff" green="ff" blue="ff" type="rgb" />
+              <Color type="rgb" red="ff" green="ff" blue="ff" />
             </Property>
             <Property name="background" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
-              <Color red="1a" green="70" blue="6b" type="rgb" />
+              <Color type="rgb" red="1a" green="70" blue="6b" />
             </Property>
-            <Property name="text" type="java.lang.String" value="Refresh" />
           </Properties>
         </Component>
       </SubComponents>
@@ -778,22 +537,23 @@
         <Component class="javax.swing.JTable" name="borrowingTable">
           <Properties>
             <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-              <Font name="Serif" style="0" size="12" />
+              <Font name="Serif" size="12" style="0" />
             </Property>
             <Property name="fillsViewportHeight" type="boolean" value="true" />
             <Property name="autoResizeMode" type="int" value="0" />
             <Property name="rowHeight" type="int" value="25" />
             <Property name="model" type="javax.swing.table.TableModel" editor="org.netbeans.modules.form.editors2.TableModelEditor">
-              <Table columnCount="9" rowCount="0">
-                <Column editable="false" title="Borrow ID" type="java.lang.Integer" />
-                <Column editable="false" title="Student Name" type="java.lang.String" />
-                <Column editable="false" title="Copy ID" type="java.lang.String" />
-                <Column editable="false" title="Book Title" type="java.lang.String" />
-                <Column editable="false" title="Borrow Date" type="java.time.LocalDateTime" />
-                <Column editable="false" title="Due Date" type="java.time.LocalDateTime" />
-                <Column editable="false" title="Return Date" type="java.time.LocalDateTime" />
-                <Column editable="false" title="Borrowing Status" type="java.lang.String" />
-                <Column editable="false" title="Transaction Outcome" type="java.lang.String" />
+              <Table columnCount="10" rowCount="0">
+                <Column title="Borrow ID" type="java.lang.Integer" editable="false" />
+                <Column title="Student ID" type="java.lang.String" editable="false" />
+                <Column title="Student Name" type="java.lang.String" editable="false" />
+                <Column title="Copy ID" type="java.lang.String" editable="false" />
+                <Column title="Book Title" type="java.lang.String" editable="false" />
+                <Column title="Borrow Date" type="java.time.LocalDateTime" editable="false" />
+                <Column title="Due Date" type="java.time.LocalDateTime" editable="false" />
+                <Column title="Return Date" type="java.time.LocalDateTime" editable="false" />
+                <Column title="Borrowing Status" type="java.lang.String" editable="false" />
+                <Column title="Transaction Outcome" type="java.lang.String" editable="false" />
               </Table>
             </Property>
           </Properties>
