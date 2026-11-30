@@ -12,7 +12,7 @@ All application packages are under `src/main/java/com/libralends`.
 | `model` | Java objects for students, authors, titles, physical copies, and loans. Enums represent copy policy, condition, and loan outcomes. `BorrowingRecord` checks and applies loan status changes. |
 | `dao` | Data access objects that run SQL using JDBC prepared statements and turn rows into Java objects. `ReportDao` reads summary reports, while the Dashboard uses copy and borrowing DAOs for its counts and active loan list. |
 | `service` | `BorrowingService` checks borrowing eligibility and manages transactions for checkout, returns, loss, and obligation resolution. |
-| `database` | `DatabaseConfig` reads `database.properties` from the working directory. `DatabaseConnection` opens JDBC connections and provides a shared rollback helper. |
+| `database` | `DatabaseConfig` checks the `libralends.config` JVM property, then the working directory, then the home directory's `.libralends` subdirectory. `DatabaseConnection` opens JDBC connections and provides a shared rollback helper. |
 
 ## How writes stay consistent
 

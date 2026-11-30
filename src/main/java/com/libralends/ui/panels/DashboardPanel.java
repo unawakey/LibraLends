@@ -12,6 +12,7 @@ import com.libralends.dao.BorrowingRecordDao.ActiveLoanRow;
 import com.libralends.database.DatabaseConnection;
 import com.libralends.ui.UiStyle;
 import java.awt.event.HierarchyEvent;
+import java.io.IOException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalTime;
@@ -67,6 +68,7 @@ public class DashboardPanel extends javax.swing.JPanel {
         refreshButton.setEnabled(false);
         timeLabel.setText(LocalTime.now().format(CLOCK_FORMAT));
         loadingStatusLabel.setText("Loading dashboard…");
+        loadingStatusLabel.setToolTipText(null);
 
         new SwingWorker<DashboardData, Void>() {
             @Override
@@ -132,7 +134,12 @@ public class DashboardPanel extends javax.swing.JPanel {
         borrowedCopiesValueLabel.setText("—");
         overdueValueLabel.setText("—");
         ((DefaultTableModel) borrowingRecordsTable.getModel()).setRowCount(0);
-        loadingStatusLabel.setText("Could not load dashboard data. Try Refresh again.");
+        if (failure instanceof SQLException && failure.getCause() instanceof IOException) {
+            loadingStatusLabel.setText(failure.getMessage());
+            loadingStatusLabel.setToolTipText(failure.getMessage());
+        } else {
+            loadingStatusLabel.setText("Could not load dashboard data. Try Refresh again.");
+        }
     }
 
     private record DashboardData(CopyCounts copies, ActiveLoanCounts loans, List<ActiveLoanRow> rows) {

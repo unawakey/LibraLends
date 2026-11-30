@@ -20,9 +20,7 @@ public final class DatabaseConnection {
                     config.getPassword()
             );
         } catch (IOException e) {
-            throw new SQLException(
-                    "Unable to read database configuration.", e
-            );
+            throw new SQLException(e.getMessage(), e);
         }
     }
 
