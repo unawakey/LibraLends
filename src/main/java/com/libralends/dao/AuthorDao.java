@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,32 +17,39 @@ public final class AuthorDao {
     private static final String COLUMNS =
             "author_id, first_name AS author_first_name, last_name AS author_last_name";
 
-    public boolean create(Author author) throws SQLException {
+    public Author create(Author author) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return create(connection, author);
         }
     }
 
-    public boolean create(Connection connection, Author author) throws SQLException {
-        String sql = "INSERT INTO author (author_id, first_name, last_name) VALUES (?, ?, ?)";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, author.getAuthorId());
-            statement.setString(2, author.getFirstName());
-            statement.setString(3, author.getLastName());
-            return statement.executeUpdate() == 1;
+    public Author create(Connection connection, Author author) throws SQLException {
+        String sql = "INSERT INTO author (first_name, last_name) VALUES (?, ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, author.getFirstName());
+            statement.setString(2, author.getLastName());
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Inserting the author did not affect exactly one row.");
+            }
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("The database did not return a generated author ID.");
+                }
+                return new Author(keys.getInt(1), author.getFirstName(), author.getLastName());
+            }
         }
     }
 
-    public Optional<Author> findById(String authorId) throws SQLException {
+    public Optional<Author> findById(int authorId) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return findById(connection, authorId);
         }
     }
 
-    public Optional<Author> findById(Connection connection, String authorId) throws SQLException {
+    public Optional<Author> findById(Connection connection, int authorId) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM author WHERE author_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, authorId);
+            statement.setInt(1, authorId);
             try (ResultSet results = statement.executeQuery()) {
                 return results.next() ? Optional.of(mapAuthor(results)) : Optional.empty();
             }
@@ -73,21 +81,21 @@ public final class AuthorDao {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, author.getFirstName());
             statement.setString(2, author.getLastName());
-            statement.setString(3, author.getAuthorId());
+            statement.setInt(3, author.getAuthorId());
             return statement.executeUpdate() == 1;
         }
     }
 
-    public boolean delete(String authorId) throws SQLException {
+    public boolean delete(int authorId) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return delete(connection, authorId);
         }
     }
 
-    public boolean delete(Connection connection, String authorId) throws SQLException {
+    public boolean delete(Connection connection, int authorId) throws SQLException {
         String sql = "DELETE FROM author WHERE author_id = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, authorId);
+            statement.setInt(1, authorId);
             return statement.executeUpdate() == 1;
         }
     }
@@ -100,7 +108,7 @@ public final class AuthorDao {
 
     public List<Author> search(Connection connection, String searchTerm) throws SQLException {
         String sql = "SELECT " + COLUMNS + " FROM author "
-                + "WHERE author_id LIKE ? OR first_name LIKE ? OR last_name LIKE ? "
+                + "WHERE CAST(author_id AS CHAR) LIKE ? OR first_name LIKE ? OR last_name LIKE ? "
                 + "OR CONCAT(first_name, ' ', last_name) LIKE ? ORDER BY author_id";
         String pattern = "%" + searchTerm + "%";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -123,7 +131,7 @@ public final class AuthorDao {
 
     static Author mapAuthor(ResultSet results) throws SQLException {
         return new Author(
-                results.getString("author_id"),
+                results.getInt("author_id"),
                 results.getString("author_first_name"),
                 results.getString("author_last_name")
         );

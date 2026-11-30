@@ -30,15 +30,12 @@ public final class TestDatabase {
         return student;
     }
 
-    public static Book createBook(Connection connection, String id) throws SQLException {
-        Author author = new Author(id + "A", "Ada", "Lovelace");
-        Author coauthor = new Author(id + "B", "Grace", "Hopper");
+    public static Book createBook(Connection connection, String titleSuffix) throws SQLException {
         AuthorDao authors = new AuthorDao();
-        assertTrue(authors.create(connection, author));
-        assertTrue(authors.create(connection, coauthor));
-        Book book = new Book(id, "Library " + id, null, "History", List.of(author, coauthor));
-        assertTrue(new BookDao().create(connection, book));
-        return book;
+        Author author = authors.create(connection, new Author("Ada", "Lovelace"));
+        Author coauthor = authors.create(connection, new Author("Grace", "Hopper"));
+        Book book = new Book("Library " + titleSuffix, null, "History", List.of(author, coauthor));
+        return new BookDao().create(connection, book);
     }
 
     static void rollbackAndClose(Connection connection) throws SQLException {

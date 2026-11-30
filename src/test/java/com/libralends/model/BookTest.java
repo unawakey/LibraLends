@@ -16,14 +16,14 @@ class BookTest {
 
     @BeforeEach
     void setUp() {
-        author = new Author("A001", "Ursula", "Le Guin");
-        coauthor = new Author("A002", "Octavia", "Butler");
-        book = new Book("B001", "A Wizard of Earthsea", "9780547722023", "Fantasy", List.of(author));
+        author = new Author(101, "Ursula", "Le Guin");
+        coauthor = new Author(102, "Octavia", "Butler");
+        book = new Book(201, "A Wizard of Earthsea", "9780547722023", "Fantasy", List.of(author));
     }
 
     @Test
     void bookIsInitializedCorrectly() {
-        assertEquals("B001", book.getBookId());
+        assertEquals(201, book.getBookId());
         assertEquals("A Wizard of Earthsea", book.getTitle());
         assertEquals("9780547722023", book.getIsbn());
         assertEquals("Fantasy", book.getGenre());
@@ -31,8 +31,16 @@ class BookTest {
     }
 
     @Test
+    void newBooksHaveNoIdAndAreDistinct() {
+        Book newBook = new Book("Kindred", null, "Fiction", List.of(coauthor));
+        assertNull(newBook.getBookId());
+        assertNotEquals(newBook, new Book("Kindred", null, "Fiction", List.of(coauthor)));
+        assertEquals("Auto-generated - Kindred", newBook.toString());
+    }
+
+    @Test
     void isbnIsOptional() {
-        Book withoutIsbn = new Book("B002", "Kindred", null, "Fiction", List.of(coauthor));
+        Book withoutIsbn = new Book(202, "Kindred", null, "Fiction", List.of(coauthor));
         book.setIsbn(null);
 
         assertNull(withoutIsbn.getIsbn());
@@ -70,21 +78,17 @@ class BookTest {
     @Test
     void nullRequiredFieldsAreRejectedDuringConstruction() {
         assertThrows(NullPointerException.class, () ->
-                new Book(null, "Title", null, "Fantasy", List.of(author)));
+                new Book(201, null, null, "Fantasy", List.of(author)));
         assertThrows(NullPointerException.class, () ->
-                new Book("B001", null, null, "Fantasy", List.of(author)));
-        assertThrows(NullPointerException.class, () ->
-                new Book("B001", "Title", null, null, List.of(author)));
+                new Book(201, "Title", null, null, List.of(author)));
     }
 
     @Test
     void blankRequiredFieldsAreRejectedDuringConstruction() {
         assertThrows(IllegalArgumentException.class, () ->
-                new Book(" \t", "Title", null, "Fantasy", List.of(author)));
+                new Book(201, " \t", null, "Fantasy", List.of(author)));
         assertThrows(IllegalArgumentException.class, () ->
-                new Book("B001", " \t", null, "Fantasy", List.of(author)));
-        assertThrows(IllegalArgumentException.class, () ->
-                new Book("B001", "Title", null, " \t", List.of(author)));
+                new Book(201, "Title", null, " \t", List.of(author)));
     }
 
     @Test
@@ -110,7 +114,7 @@ class BookTest {
         List<Author> invalidAuthors = null;
 
         assertThrows(NullPointerException.class, () ->
-                new Book("B002", "Kindred", null, "Fiction", invalidAuthors));
+                new Book(202, "Kindred", null, "Fiction", invalidAuthors));
         assertThrows(NullPointerException.class, () -> book.setAuthors(invalidAuthors));
 
         assertEquals(List.of(author), book.getAuthors());
@@ -121,7 +125,7 @@ class BookTest {
         List<Author> invalidAuthors = List.of();
 
         assertThrows(IllegalArgumentException.class, () ->
-                new Book("B002", "Kindred", null, "Fiction", invalidAuthors));
+                new Book(202, "Kindred", null, "Fiction", invalidAuthors));
         assertThrows(IllegalArgumentException.class, () -> book.setAuthors(invalidAuthors));
 
         assertEquals(List.of(author), book.getAuthors());
@@ -132,7 +136,7 @@ class BookTest {
         List<Author> invalidAuthors = List.of(coauthor, coauthor);
 
         assertThrows(IllegalArgumentException.class, () ->
-                new Book("B002", "Kindred", null, "Fiction", invalidAuthors));
+                new Book(202, "Kindred", null, "Fiction", invalidAuthors));
         assertThrows(IllegalArgumentException.class, () -> book.setAuthors(invalidAuthors));
 
         assertEquals(List.of(author), book.getAuthors());
@@ -140,11 +144,11 @@ class BookTest {
 
     @Test
     void authorsWithTheSameIdRejectedWithoutChangingExistingAuthors() {
-        Author sameId = new Author("A001", "Ursula K.", "Le Guin");
+        Author sameId = new Author(101, "Ursula K.", "Le Guin");
         List<Author> invalidAuthors = List.of(author, sameId);
 
         assertThrows(IllegalArgumentException.class, () ->
-                new Book("B002", "Kindred", null, "Fiction", invalidAuthors));
+                new Book(202, "Kindred", null, "Fiction", invalidAuthors));
         assertThrows(IllegalArgumentException.class, () -> book.setAuthors(invalidAuthors));
 
         assertEquals(List.of(author), book.getAuthors());
@@ -155,16 +159,24 @@ class BookTest {
         List<Author> invalidAuthors = Arrays.asList(coauthor, null);
 
         assertThrows(NullPointerException.class, () ->
-                new Book("B002", "Kindred", null, "Fiction", invalidAuthors));
+                new Book(202, "Kindred", null, "Fiction", invalidAuthors));
         assertThrows(NullPointerException.class, () -> book.setAuthors(invalidAuthors));
 
         assertEquals(List.of(author), book.getAuthors());
     }
 
     @Test
+    void unsavedAuthorRejectedWithoutChangingExistingAuthors() {
+        List<Author> invalidAuthors = List.of(new Author("Octavia", "Butler"));
+
+        assertThrows(IllegalArgumentException.class, () -> book.setAuthors(invalidAuthors));
+        assertEquals(List.of(author), book.getAuthors());
+    }
+
+    @Test
     void constructorMakesDefensiveCopyOfAuthors() {
         List<Author> authors = new ArrayList<>(List.of(author));
-        Book other = new Book("B002", "The Tombs of Atuan", null, "Fantasy", authors);
+        Book other = new Book(202, "The Tombs of Atuan", null, "Fantasy", authors);
 
         authors.add(coauthor);
 
@@ -192,7 +204,7 @@ class BookTest {
 
     @Test
     void booksWithSameIdAreEqual() {
-        Book other = new Book("B001", "Kindred", null, "Fiction", List.of(coauthor));
+        Book other = new Book(201, "Kindred", null, "Fiction", List.of(coauthor));
 
         assertEquals(book, other);
         assertEquals(other, book);
@@ -201,7 +213,7 @@ class BookTest {
 
     @Test
     void booksWithDifferentIdsAreNotEqual() {
-        Book other = new Book("B002", book.getTitle(), book.getIsbn(), book.getGenre(), book.getAuthors());
+        Book other = new Book(202, book.getTitle(), book.getIsbn(), book.getGenre(), book.getAuthors());
 
         assertNotEquals(book, other);
     }

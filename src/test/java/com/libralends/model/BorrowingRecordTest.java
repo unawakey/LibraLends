@@ -24,8 +24,8 @@ class BorrowingRecordTest {
     @BeforeEach
     void setUp() {
         student = new Student("S001", "Juan", "Dela Cruz", "BSIT", "09123456789");
-        Author author = new Author("A001", "Ursula", "Le Guin");
-        Book book = new Book("B001", "A Wizard of Earthsea", null, "Fantasy", List.of(author));
+        Author author = new Author(101, "Ursula", "Le Guin");
+        Book book = new Book(201, "A Wizard of Earthsea", null, "Fantasy", List.of(author));
         bookCopy = new BookCopy("C001", book);
         record = new BorrowingRecord(student, bookCopy, BORROW_DATE, DUE_DATE);
     }

@@ -10,14 +10,22 @@ class AuthorTest {
 
     @BeforeEach
     void setUp() {
-        author = new Author("A001", "Ursula", "Le Guin");
+        author = new Author(101, "Ursula", "Le Guin");
     }
 
     @Test
     void authorIsInitializedCorrectly() {
-        assertEquals("A001", author.getAuthorId());
+        assertEquals(101, author.getAuthorId());
         assertEquals("Ursula", author.getFirstName());
         assertEquals("Le Guin", author.getLastName());
+    }
+
+    @Test
+    void newAuthorsHaveNoIdAndAreDistinct() {
+        Author newAuthor = new Author("Ursula", "Le Guin");
+        assertNull(newAuthor.getAuthorId());
+        assertNotEquals(newAuthor, new Author("Ursula", "Le Guin"));
+        assertEquals("Auto-generated - Ursula Le Guin", newAuthor.toString());
     }
 
     @Test
@@ -43,16 +51,14 @@ class AuthorTest {
 
     @Test
     void nullRequiredFieldsAreRejectedDuringConstruction() {
-        assertThrows(NullPointerException.class, () -> new Author(null, "Ursula", "Le Guin"));
-        assertThrows(NullPointerException.class, () -> new Author("A001", null, "Le Guin"));
-        assertThrows(NullPointerException.class, () -> new Author("A001", "Ursula", null));
+        assertThrows(NullPointerException.class, () -> new Author(101, null, "Le Guin"));
+        assertThrows(NullPointerException.class, () -> new Author(101, "Ursula", null));
     }
 
     @Test
     void blankRequiredFieldsAreRejectedDuringConstruction() {
-        assertThrows(IllegalArgumentException.class, () -> new Author(" \t", "Ursula", "Le Guin"));
-        assertThrows(IllegalArgumentException.class, () -> new Author("A001", " \t", "Le Guin"));
-        assertThrows(IllegalArgumentException.class, () -> new Author("A001", "Ursula", " \t"));
+        assertThrows(IllegalArgumentException.class, () -> new Author(101, " \t", "Le Guin"));
+        assertThrows(IllegalArgumentException.class, () -> new Author(101, "Ursula", " \t"));
     }
 
     @Test
@@ -75,7 +81,7 @@ class AuthorTest {
 
     @Test
     void authorsWithSameIdAreEqual() {
-        Author other = new Author("A001", "Octavia", "Butler");
+        Author other = new Author(101, "Octavia", "Butler");
 
         assertEquals(author, other);
         assertEquals(other, author);
@@ -84,17 +90,17 @@ class AuthorTest {
 
     @Test
     void authorsWithDifferentIdsAreNotEqual() {
-        Author other = new Author("A002", "Ursula", "Le Guin");
+        Author other = new Author(102, "Ursula", "Le Guin");
 
         assertNotEquals(author, other);
     }
 
     @Test
     void toStringContainsIdAndCurrentFullName() {
-        assertEquals("A001 - Ursula Le Guin", author.toString());
+        assertEquals("101 - Ursula Le Guin", author.toString());
 
         author.setFirstName("Ursula K.");
 
-        assertEquals("A001 - Ursula K. Le Guin", author.toString());
+        assertEquals("101 - Ursula K. Le Guin", author.toString());
     }
 }

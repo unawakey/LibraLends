@@ -36,5 +36,5 @@ Run `mvn test` for the unit tests. Run `mvn verify` for unit and integration tes
 
 - [Project requirements](docs/PRD.md)
 - [Screen mockups](docs/mockups)
-- [Database design](docs/design/erd.png)
+- [Database design](docs/design/erd.md)
 - [Architecture](docs/ARCHITECTURE.md) and [developer guide](docs/DEVELOPER_GUIDE.md)

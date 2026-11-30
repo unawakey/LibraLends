@@ -3,9 +3,12 @@ package com.libralends.dao;
 import com.libralends.model.Author;
 import com.libralends.model.Book;
 import com.libralends.model.BookCopy;
-import java.sql.Savepoint;
-import java.util.List;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Savepoint;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,14 +32,21 @@ class BookDaoIT {
 
     @Test
     void createsAndListsBooksWithCompleteAuthorLists() throws Exception {
-        Author first = createAuthor("A", "Ada");
-        Author second = createAuthor("B", "Grace");
+        Author first = createAuthor("Ada");
+        Author second = createAuthor("Grace");
         Book book = createBook("1", List.of(first, second));
         Book other = createBook("2", List.of(first));
 
+        assertTrue(book.getBookId() > 0);
+        assertTrue(other.getBookId() > 0);
+        assertNotEquals(book.getBookId(), other.getBookId());
         assertBook(book, dao.findById(connection, book.getBookId()).orElseThrow());
-        List<Book> results = dao.findAll(connection).stream()
-                .filter(result -> result.getBookId().startsWith(prefix)).toList();
+        List<Book> results = new ArrayList<>();
+        for (Book result : dao.findAll(connection)) {
+            if (result.getTitle().endsWith(prefix)) {
+                results.add(result);
+            }
+        }
         assertEquals(List.of(book, other), results);
         assertBook(book, results.getFirst());
         assertBook(other, results.getLast());
@@ -44,8 +54,8 @@ class BookDaoIT {
 
     @Test
     void updatesBookDetailsAndReplacesAssociations() throws Exception {
-        Author first = createAuthor("A", "Ada");
-        Author second = createAuthor("B", "Grace");
+        Author first = createAuthor("Ada");
+        Author second = createAuthor("Grace");
         Book book = createBook("1", List.of(first));
         book.setTitle("Updated title");
         book.setIsbn(null);
@@ -62,7 +72,7 @@ class BookDaoIT {
 
     @Test
     void deletesBookAndItsAssociations() throws Exception {
-        Author author = createAuthor("A", "Ada");
+        Author author = createAuthor("Ada");
         Book book = createBook("1", List.of(author));
         assertTrue(dao.delete(connection, book.getBookId()));
         assertFalse(bookRowExists(book.getBookId()));
@@ -72,11 +82,12 @@ class BookDaoIT {
 
     @Test
     void searchesByIdTitleIsbnAndAuthorWithoutDuplicatingOrDroppingAuthors() throws Exception {
-        Author first = createAuthor("A", "Ada " + prefix + "Coauthor");
-        Author second = createAuthor("B", "Grace " + prefix + "Coauthor");
+        Author first = createAuthor("Ada " + prefix + "Coauthor");
+        Author second = createAuthor("Grace " + prefix + "Coauthor");
         Book book = createBook("1", List.of(first, second));
-        createBook("2", List.of(createAuthor("C", "Other")));
-        for (String term : List.of(book.getBookId(), book.getTitle(), book.getIsbn(), first.getFullName())) {
+        Book byId = dao.create(connection, new Book("Catalog lookup", null, "History",
+                List.of(createAuthor("Other"), createAuthor("Another"))));
+        for (String term : List.of(book.getTitle(), book.getIsbn(), first.getFullName())) {
             List<Book> results = dao.search(connection, term);
             assertEquals(1, results.size(), term);
             assertBook(book, results.getFirst());
@@ -84,11 +95,19 @@ class BookDaoIT {
         List<Book> bothAuthorsMatch = dao.search(connection, prefix + "Coauthor");
         assertEquals(1, bothAuthorsMatch.size());
         assertBook(book, bothAuthorsMatch.getFirst());
+
+        String id = byId.getBookId().toString();
+        for (String term : List.of(id, id.substring(id.length() - 1))) {
+            List<Book> results = dao.search(connection, term);
+            int index = results.indexOf(byId);
+            assertTrue(index >= 0, term);
+            assertBook(byId, results.get(index));
+        }
     }
 
     @Test
     void rejectsDeletingBookWithPhysicalCopy() throws Exception {
-        Book book = createBook("1", List.of(createAuthor("A", "Ada")));
+        Book book = createBook("1", List.of(createAuthor("Ada")));
         assertTrue(new BookCopyDao().create(connection, new BookCopy(prefix + "C", book)));
         TestDatabase.assertIntegrityViolation(() -> dao.delete(connection, book.getBookId()));
         assertBook(book, dao.findById(connection, book.getBookId()).orElseThrow());
@@ -96,24 +115,29 @@ class BookDaoIT {
 
     @Test
     void rollsBackBookInsertWhenAuthorAssociationFails() throws Exception {
-        Author first = createAuthor("A", "Ada");
-        Author missing = new Author(prefix + "Z", "Missing", "Writer");
-        Book invalid = new Book(prefix + "1", "Invalid book", null, "History", List.of(first, missing));
+        Author first = createAuthor("Ada");
+        Author missing = new Author(-1, "Missing", "Writer");
+        Book invalid = new Book("Invalid book " + prefix, null, "History", List.of(first, missing));
         Savepoint beforeInsert = connection.setSavepoint();
         TestDatabase.assertIntegrityViolation(() -> dao.create(connection, invalid));
         connection.rollback(beforeInsert);
 
         // The DAO's inner join could hide an orphan book row.
-        assertFalse(bookRowExists(invalid.getBookId()));
+        try (PreparedStatement statement = connection.prepareStatement("SELECT book_id FROM book WHERE title = ?")) {
+            statement.setString(1, invalid.getTitle());
+            try (ResultSet results = statement.executeQuery()) {
+                assertFalse(results.next());
+            }
+        }
         assertTrue(new AuthorDao().findById(connection, first.getAuthorId()).isPresent());
     }
 
     @Test
     void rollsBackBookDetailsAndAssociationsWhenReplacementFails() throws Exception {
-        Author first = createAuthor("A", "Ada");
-        Author replacement = createAuthor("B", "Grace");
+        Author first = createAuthor("Ada");
+        Author replacement = createAuthor("Grace");
         Book original = createBook("1", List.of(first));
-        Author missing = new Author(prefix + "Z", "Missing", "Writer");
+        Author missing = new Author(-1, "Missing", "Writer");
         Book invalid = new Book(original.getBookId(), "Changed title", null, "Science",
                 List.of(replacement, missing));
         Savepoint beforeUpdate = connection.setSavepoint();
@@ -123,23 +147,19 @@ class BookDaoIT {
         assertBook(original, dao.findById(connection, original.getBookId()).orElseThrow());
     }
 
-    private Author createAuthor(String suffix, String firstName) throws Exception {
-        Author author = new Author(prefix + suffix, firstName, "Writer");
-        assertTrue(new AuthorDao().create(connection, author));
-        return author;
+    private Author createAuthor(String firstName) throws Exception {
+        return new AuthorDao().create(connection, new Author(firstName, "Writer"));
     }
 
     private Book createBook(String suffix, List<Author> authors) throws Exception {
         String isbn = new StringBuilder(prefix).reverse().toString() + suffix;
-        Book book = new Book(prefix + suffix, "Library " + suffix + " " + prefix,
-                isbn, "History", authors);
-        assertTrue(dao.create(connection, book));
-        return book;
+        Book book = new Book("Library " + suffix + " " + prefix, isbn, "History", authors);
+        return dao.create(connection, book);
     }
 
-    private boolean bookRowExists(String bookId) throws Exception {
+    private boolean bookRowExists(int bookId) throws Exception {
         try (var statement = connection.prepareStatement("SELECT book_id FROM book WHERE book_id = ?")) {
-            statement.setString(1, bookId);
+            statement.setInt(1, bookId);
             try (var results = statement.executeQuery()) {
                 return results.next();
             }
