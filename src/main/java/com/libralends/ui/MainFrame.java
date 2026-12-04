@@ -11,8 +11,13 @@ import com.libralends.ui.panels.ReportsPanel;
 import com.libralends.ui.panels.StudentsPanel;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
+import javax.swing.Painter;
+import javax.swing.UIDefaults;
+import javax.swing.UIManager;
+import javax.swing.plaf.nimbus.NimbusLookAndFeel;
 
 /**
  *
@@ -21,6 +26,9 @@ import javax.swing.JButton;
 public class MainFrame extends javax.swing.JFrame {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(MainFrame.class.getName());
+
+    private static final Color NAVY = new Color(14, 52, 83);
+    private static final Color CREAM = new Color(244, 239, 226);
 
     private final Map<String, JButton> navigation;
     private final BorrowersCardPanel borrowersCardPanel;
@@ -32,10 +40,34 @@ public class MainFrame extends javax.swing.JFrame {
         initComponents();
         navigation = Map.of("dashboard", dashboardButton, "students", studentsButton,
                 "books", booksAndAuthorsButton, "borrowing", borrowersCardButton, "reports", reportsButton);
-        UiStyle.navigationButtons(navigation.values());
+        configureNavigationButtons();
         borrowersCardPanel = new BorrowersCardPanel();
         initializePanels();
         showPanel("dashboard");
+    }
+
+    private void configureNavigationButtons() {
+        if (!(UIManager.getLookAndFeel() instanceof NimbusLookAndFeel)) {
+            return;
+        }
+
+        // Nimbus uses a painter for the sidebar's selected, rollover, and focus states.
+        UIDefaults colors = new UIDefaults();
+        Painter<JButton> background = (graphics, button, width, height) -> {
+            graphics.setColor(button.getBackground());
+            graphics.fillRect(0, 0, width, height);
+            if (button.hasFocus() || button.getModel().isRollover()) {
+                graphics.setColor(button.hasFocus() && !button.isSelected() ? CREAM : new Color(26, 112, 107));
+                graphics.drawRect(0, 0, width - 1, height - 1);
+            }
+        };
+        for (String state : List.of("Enabled", "Focused", "MouseOver", "Focused+MouseOver",
+                "Pressed", "Focused+Pressed")) {
+            colors.put("Button[" + state + "].backgroundPainter", background);
+        }
+        for (JButton button : navigation.values()) {
+            button.putClientProperty("Nimbus.Overrides", colors);
+        }
     }
 
     private void initializePanels() {
@@ -61,12 +93,13 @@ public class MainFrame extends javax.swing.JFrame {
     private void showPanel(String panelName) {
         CardLayout layout = (CardLayout) contentPanel.getLayout();
         layout.show(contentPanel, panelName);
-        navigation.forEach((name, button) -> {
-            boolean selected = name.equals(panelName);
+        for (Map.Entry<String, JButton> entry : navigation.entrySet()) {
+            JButton button = entry.getValue();
+            boolean selected = entry.getKey().equals(panelName);
             button.setSelected(selected);
-            button.setBackground(selected ? UiStyle.CREAM : UiStyle.NAVY);
-            button.setForeground(selected ? UiStyle.NAVY : Color.WHITE);
-        });
+            button.setBackground(selected ? CREAM : NAVY);
+            button.setForeground(selected ? NAVY : Color.WHITE);
+        }
     }
 
     /**

@@ -23,8 +23,8 @@ public final class DatabaseConfig {
         }
         try (InputStream input = Files.newInputStream(configPath)) {
             properties.load(input);
-        } catch (IOException | IllegalArgumentException e) {
-            throw new IOException(readError, e);
+        } catch (IOException | IllegalArgumentException exception) {
+            throw new IOException(readError, exception);
         }
     }
 
@@ -36,12 +36,13 @@ public final class DatabaseConfig {
             }
             try {
                 return Path.of(explicitPath);
-            } catch (InvalidPathException e) {
-                throw new IOException("Invalid path in -Dlibralends.config. Enter a valid file path.", e);
+            } catch (InvalidPathException exception) {
+                throw new IOException("Invalid path in -Dlibralends.config. Enter a valid file path.", exception);
             }
         }
 
         Path workingConfig = Path.of(CONFIG_FILE);
+        // Fall back to the home directory only when the working-directory file is absent.
         if (!Files.notExists(workingConfig)) {
             return workingConfig;
         }

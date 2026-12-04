@@ -9,16 +9,36 @@ import com.libralends.dao.ReportDao.ActiveBorrowingRow;
 import com.libralends.dao.ReportDao.BookAvailabilityRow;
 import com.libralends.dao.ReportDao.ClearanceRow;
 import com.libralends.dao.ReportDao.SummaryReports;
-import com.libralends.ui.UiStyle;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
+import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
+import javax.swing.Painter;
+import javax.swing.RowSorter;
 import javax.swing.SwingWorker;
+import javax.swing.UIDefaults;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.plaf.nimbus.NimbusLookAndFeel;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 
 /**
  *
@@ -38,22 +58,128 @@ public class ReportsPanel extends javax.swing.JPanel {
      */
     public ReportsPanel() {
         initComponents();
-        UiStyle.buttonContrast(refreshButton);
-        UiStyle.buttonHeight(refreshButton);
-        UiStyle.tabs(reportsTabbedPane);
+        Color enabledText = refreshButton.getForeground();
+        refreshButton.addPropertyChangeListener("enabled", event ->
+                refreshButton.setForeground(refreshButton.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        refreshButton.setPreferredSize(new Dimension(refreshButton.getPreferredSize().width, 32));
+        configureTabColors();
         setColumnWidths(activeBorrowingsTable, 62, 74, 104, 55, 74, 124, 108, 108, 58);
         setColumnWidths(bookAvailabilityTable, 82, 196, 104, 126, 126, 132);
         setColumnWidths(clearanceTable, 81, 115, 62, 123, 136, 132, 117);
-        UiStyle.table(activeBorrowingsTable, activeBorrowingsScrollPane);
-        UiStyle.table(bookAvailabilityTable, bookAvailabilityScrollPane);
-        UiStyle.table(clearanceTable, clearanceScrollPane);
-        refreshButton.addActionListener(event -> refreshReports());
-        reportsTabbedPane.addChangeListener(event -> updateEmptyStatus());
+        configureTableHeader(activeBorrowingsTable, activeBorrowingsScrollPane);
+        configureTableHeader(bookAvailabilityTable, bookAvailabilityScrollPane);
+        configureTableHeader(clearanceTable, clearanceScrollPane);
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
                 refreshReports();
             }
         });
+    }
+
+    private static void configureTableHeader(JTable table, JScrollPane scrollPane) {
+        scrollPane.setColumnHeaderView(table.getTableHeader());
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        Color headerBackground = new Color(14, 52, 83);
+        Border headerPadding = BorderFactory.createEmptyBorder(4, 5, 4, 5);
+        Font headerFont = table.getFont().deriveFont(Font.BOLD);
+        int headerHeight = table.getFontMetrics(headerFont).getHeight() + 8;
+        table.getTableHeader().setPreferredSize(new Dimension(0, headerHeight));
+        table.getTableHeader().setBackground(headerBackground);
+        table.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                setBackground(headerBackground);
+                setForeground(Color.WHITE);
+                setFont(headerFont);
+                setBorder(headerPadding);
+                setIcon(null);
+                setHorizontalTextPosition(LEADING);
+
+                List<? extends RowSorter.SortKey> keys =
+                        table.getRowSorter() == null ? List.of() : table.getRowSorter().getSortKeys();
+                if (!keys.isEmpty() && keys.getFirst().getColumn() == table.convertColumnIndexToModel(column)) {
+                    String iconKey = switch (keys.getFirst().getSortOrder()) {
+                        case ASCENDING -> "Table.ascendingSortIcon";
+                        case DESCENDING -> "Table.descendingSortIcon";
+                        case UNSORTED -> null;
+                    };
+                    Icon icon = iconKey == null ? null : UIManager.getIcon(iconKey);
+                    int width = table.getColumnModel().getColumn(column).getWidth();
+                    if (icon != null && getFontMetrics(headerFont).stringWidth(getText())
+                            + 10 + getIconTextGap() + icon.getIconWidth() <= width) {
+                        setIcon(icon);
+                    }
+                }
+                return this;
+            }
+        });
+
+        // Keep each column wide enough for its heading at the current font size.
+        TableColumnModel columns = table.getColumnModel();
+        FontMetrics metrics = table.getFontMetrics(headerFont);
+        int minimumWidth = 0;
+        for (int index = 0; index < columns.getColumnCount(); index++) {
+            TableColumn column = columns.getColumn(index);
+            int headerWidth = metrics.stringWidth(column.getHeaderValue().toString()) + 12;
+            column.setMinWidth(headerWidth);
+            minimumWidth += column.getMinWidth();
+        }
+
+        // Allow horizontal scrolling when the headings cannot fit.
+        if (table.getAutoResizeMode() != JTable.AUTO_RESIZE_OFF) {
+            int widthForHeaders = minimumWidth;
+            scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent event) {
+                    int mode = scrollPane.getViewport().getWidth() < widthForHeaders
+                            ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
+                    if (table.getAutoResizeMode() != mode) {
+                        table.setAutoResizeMode(mode);
+                    }
+                }
+            });
+        }
+    }
+
+    private void configureTabColors() {
+        if (!(UIManager.getLookAndFeel() instanceof NimbusLookAndFeel)) {
+            return;
+        }
+
+        // Scope the colors to this tab strip and keep Nimbus layout and keyboard behavior.
+        Color muted = new Color(231, 229, 223);
+        Color section = new Color(245, 241, 232);
+        Color navy = new Color(14, 52, 83);
+        UIDefaults colors = new UIDefaults();
+        String tab = "TabbedPane:TabbedPaneTab";
+        colors.put(tab + "[Enabled].backgroundPainter", tabBackground(muted, section));
+        colors.put(tab + "[Enabled+MouseOver].backgroundPainter", tabBackground(section, section));
+        colors.put(tab + "[Enabled+Pressed].backgroundPainter", tabBackground(section, section));
+        Color focusBorder = new Color(244, 239, 226);
+        for (String state : List.of("Selected", "MouseOver+Selected", "Pressed+Selected",
+                "Focused+Selected", "Focused+MouseOver+Selected", "Focused+Pressed+Selected")) {
+            Color border = state.startsWith("Focused") ? focusBorder : section;
+            colors.put(tab + "[" + state + "].backgroundPainter", tabBackground(navy, border));
+            colors.put(tab + "[" + state + "].textForeground", Color.WHITE);
+        }
+        Painter<JTabbedPane> tabRule = (graphics, component, width, height) -> {
+            graphics.setColor(muted);
+            graphics.drawLine(0, height - 1, width - 1, height - 1);
+        };
+        colors.put("TabbedPane:TabbedPaneTabArea[Enabled].backgroundPainter", tabRule);
+        reportsTabbedPane.putClientProperty("Nimbus.Overrides", colors);
+    }
+
+    private static Painter<JTabbedPane> tabBackground(Color background, Color border) {
+        return (graphics, component, width, height) -> {
+            graphics.setColor(background);
+            graphics.fillRect(0, 0, width, height);
+            graphics.setColor(border);
+            graphics.drawRect(0, 0, width - 1, height - 1);
+        };
     }
 
     private static void setColumnWidths(JTable table, int... widths) {
@@ -206,6 +332,7 @@ public class ReportsPanel extends javax.swing.JPanel {
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
         refreshButton.setText("Refresh");
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
 
         javax.swing.GroupLayout headerPanelLayout = new javax.swing.GroupLayout(headerPanel);
         headerPanel.setLayout(headerPanelLayout);
@@ -282,6 +409,9 @@ public class ReportsPanel extends javax.swing.JPanel {
         reportsTabbedPane.setFont(new java.awt.Font("Serif", 1, 14)); // NOI18N
         reportsTabbedPane.setBackground(new java.awt.Color(245, 241, 232));
         reportsTabbedPane.setForeground(new java.awt.Color(14, 52, 83));
+        reportsTabbedPane.addChangeListener(this::reportsTabbedPaneStateChanged);
+
+        activeBorrowingsScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         activeBorrowingsTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         activeBorrowingsTable.setModel(new javax.swing.table.DefaultTableModel(
@@ -301,9 +431,20 @@ public class ReportsPanel extends javax.swing.JPanel {
             }
         });
         activeBorrowingsTable.setFillsViewportHeight(true);
+        activeBorrowingsTable.setBackground(java.awt.Color.WHITE);
+        activeBorrowingsTable.setForeground(new java.awt.Color(20, 35, 55));
+        activeBorrowingsTable.setGridColor(new java.awt.Color(231, 229, 223));
+        activeBorrowingsTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        activeBorrowingsTable.setRowHeight(25);
+        activeBorrowingsTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        activeBorrowingsTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        activeBorrowingsTable.setShowHorizontalLines(true);
+        activeBorrowingsTable.setShowVerticalLines(false);
         activeBorrowingsScrollPane.setViewportView(activeBorrowingsTable);
 
         reportsTabbedPane.addTab("Active Borrowings", activeBorrowingsScrollPane);
+
+        bookAvailabilityScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         bookAvailabilityTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         bookAvailabilityTable.setModel(new javax.swing.table.DefaultTableModel(
@@ -323,9 +464,20 @@ public class ReportsPanel extends javax.swing.JPanel {
             }
         });
         bookAvailabilityTable.setFillsViewportHeight(true);
+        bookAvailabilityTable.setBackground(java.awt.Color.WHITE);
+        bookAvailabilityTable.setForeground(new java.awt.Color(20, 35, 55));
+        bookAvailabilityTable.setGridColor(new java.awt.Color(231, 229, 223));
+        bookAvailabilityTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        bookAvailabilityTable.setRowHeight(25);
+        bookAvailabilityTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        bookAvailabilityTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        bookAvailabilityTable.setShowHorizontalLines(true);
+        bookAvailabilityTable.setShowVerticalLines(false);
         bookAvailabilityScrollPane.setViewportView(bookAvailabilityTable);
 
         reportsTabbedPane.addTab("Book Availability", bookAvailabilityScrollPane);
+
+        clearanceScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         clearanceTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         clearanceTable.setModel(new javax.swing.table.DefaultTableModel(
@@ -345,6 +497,15 @@ public class ReportsPanel extends javax.swing.JPanel {
             }
         });
         clearanceTable.setFillsViewportHeight(true);
+        clearanceTable.setBackground(java.awt.Color.WHITE);
+        clearanceTable.setForeground(new java.awt.Color(20, 35, 55));
+        clearanceTable.setGridColor(new java.awt.Color(231, 229, 223));
+        clearanceTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        clearanceTable.setRowHeight(25);
+        clearanceTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        clearanceTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        clearanceTable.setShowHorizontalLines(true);
+        clearanceTable.setShowVerticalLines(false);
         clearanceScrollPane.setViewportView(clearanceTable);
 
         reportsTabbedPane.addTab("Clearance & Overdue", clearanceScrollPane);
@@ -355,6 +516,14 @@ public class ReportsPanel extends javax.swing.JPanel {
         loadingStatusLabel.setText(" ");
         add(loadingStatusLabel, java.awt.BorderLayout.SOUTH);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        refreshReports();
+    }//GEN-LAST:event_refreshButtonActionPerformed
+
+    private void reportsTabbedPaneStateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_reportsTabbedPaneStateChanged
+        updateEmptyStatus();
+    }//GEN-LAST:event_reportsTabbedPaneStateChanged
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel activeBorrowingsCard;

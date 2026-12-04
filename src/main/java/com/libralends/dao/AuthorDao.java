@@ -51,7 +51,10 @@ public final class AuthorDao {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, authorId);
             try (ResultSet results = statement.executeQuery()) {
-                return results.next() ? Optional.of(mapAuthor(results)) : Optional.empty();
+                if (results.next()) {
+                    return Optional.of(mapAuthor(results));
+                }
+                return Optional.empty();
             }
         }
     }

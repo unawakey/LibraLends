@@ -20,17 +20,11 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
 public final class BorrowingRecordDao {
-
-    public record ActiveLoanCounts(long active, long overdue, LocalDateTime asOf) {
-    }
-
-    public record ActiveLoanRow(int borrowId, String studentName, String copyId, String bookTitle,
-                                LocalDateTime dueDate, boolean overdue) {
-    }
 
     private static final String RECORD_COLUMNS = "br.borrow_id, br.borrow_date, br.due_date, "
             + "br.return_date, br.return_condition, br.borrowing_status, br.obligation_status, "
@@ -87,8 +81,13 @@ public final class BorrowingRecordDao {
                 + "WHERE br.borrow_id = ? ORDER BY a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, borrowId);
-            List<BorrowingRecord> records = readRecords(statement);
-            return records.isEmpty() ? Optional.empty() : Optional.of(records.getFirst());
+            try (ResultSet results = statement.executeQuery()) {
+                List<BorrowingRecord> records = mapRecords(results);
+                if (records.isEmpty()) {
+                    return Optional.empty();
+                }
+                return Optional.of(records.getFirst());
+            }
         }
     }
 
@@ -98,7 +97,10 @@ public final class BorrowingRecordDao {
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, borrowId);
             try (ResultSet results = statement.executeQuery()) {
-                return results.next() ? Optional.of(results.getString("copy_id")) : Optional.empty();
+                if (results.next()) {
+                    return Optional.of(results.getString("copy_id"));
+                }
+                return Optional.empty();
             }
         }
     }
@@ -112,8 +114,9 @@ public final class BorrowingRecordDao {
     public List<BorrowingRecord> findAll(Connection connection) throws SQLException {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "ORDER BY br.borrow_id, a.author_id";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            return readRecords(statement);
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            return mapRecords(results);
         }
     }
 
@@ -122,14 +125,18 @@ public final class BorrowingRecordDao {
             throws SQLException {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE (br.borrowing_status = 'LOST' "
-                + "OR (br.borrowing_status = 'RETURNED' AND br.return_condition = 'DAMAGED')) "
-                + (status == null ? "" : "AND br.obligation_status = ? ")
-                + "ORDER BY br.borrow_id DESC, a.author_id";
+                + "OR (br.borrowing_status = 'RETURNED' AND br.return_condition = 'DAMAGED')) ";
+        if (status != null) {
+            sql += "AND br.obligation_status = ? ";
+        }
+        sql += "ORDER BY br.borrow_id DESC, a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             if (status != null) {
                 statement.setString(1, status.name());
             }
-            return readRecords(statement);
+            try (ResultSet results = statement.executeQuery()) {
+                return mapRecords(results);
+            }
         }
     }
 
@@ -144,7 +151,9 @@ public final class BorrowingRecordDao {
                 + "WHERE br.student_id = ? ORDER BY br.borrow_date DESC, br.borrow_id DESC, a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, studentId);
-            return readRecords(statement);
+            try (ResultSet results = statement.executeQuery()) {
+                return mapRecords(results);
+            }
         }
     }
 
@@ -157,8 +166,9 @@ public final class BorrowingRecordDao {
     public List<BorrowingRecord> findActive(Connection connection) throws SQLException {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrowing_status = 'ACTIVE' ORDER BY br.due_date, br.borrow_id, a.author_id";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            return readRecords(statement);
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            return mapRecords(results);
         }
     }
 
@@ -217,7 +227,9 @@ public final class BorrowingRecordDao {
                 + "ORDER BY br.due_date, br.borrow_id, a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, studentId);
-            return readRecords(statement);
+            try (ResultSet results = statement.executeQuery()) {
+                return mapRecords(results);
+            }
         }
     }
 
@@ -234,8 +246,13 @@ public final class BorrowingRecordDao {
                 + "ORDER BY br.borrow_id, a.author_id";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, copyId);
-            List<BorrowingRecord> records = readRecords(statement);
-            return records.isEmpty() ? Optional.empty() : Optional.of(records.getFirst());
+            try (ResultSet results = statement.executeQuery()) {
+                List<BorrowingRecord> records = mapRecords(results);
+                if (records.isEmpty()) {
+                    return Optional.empty();
+                }
+                return Optional.of(records.getFirst());
+            }
         }
     }
 
@@ -259,8 +276,9 @@ public final class BorrowingRecordDao {
         String sql = "SELECT " + RECORD_COLUMNS + RECORD_JOINS
                 + "WHERE br.borrowing_status = 'ACTIVE' AND br.due_date < CURRENT_TIMESTAMP "
                 + "ORDER BY br.due_date, br.borrow_id, a.author_id";
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            return readRecords(statement);
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet results = statement.executeQuery()) {
+            return mapRecords(results);
         }
     }
 
@@ -305,7 +323,13 @@ public final class BorrowingRecordDao {
         String sql = "SELECT EXISTS(SELECT 1 FROM borrowing_record "
                 + "WHERE student_id = ? AND borrowing_status = 'ACTIVE' "
                 + "AND due_date < CURRENT_TIMESTAMP) AS has_overdue";
-        return queryBoolean(connection, sql, studentId, "has_overdue");
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentId);
+            try (ResultSet results = statement.executeQuery()) {
+                results.next();
+                return results.getBoolean("has_overdue");
+            }
+        }
     }
 
     public boolean hasPendingObligations(String studentId) throws SQLException {
@@ -317,7 +341,13 @@ public final class BorrowingRecordDao {
     public boolean hasPendingObligations(Connection connection, String studentId) throws SQLException {
         String sql = "SELECT EXISTS(SELECT 1 FROM borrowing_record "
                 + "WHERE student_id = ? AND obligation_status = 'PENDING') AS has_pending";
-        return queryBoolean(connection, sql, studentId, "has_pending");
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, studentId);
+            try (ResultSet results = statement.executeQuery()) {
+                results.next();
+                return results.getBoolean("has_pending");
+            }
+        }
     }
 
     /** Returns the IDs from the student table so they match the IDs loaded by StudentDao. */
@@ -373,42 +403,29 @@ public final class BorrowingRecordDao {
         }
     }
 
-    private static List<BorrowingRecord> readRecords(PreparedStatement statement) throws SQLException {
-        try (ResultSet results = statement.executeQuery()) {
-            List<BorrowingRecord> records = new ArrayList<>();
-            BorrowingRecord record = null;
-            List<Author> authors = new ArrayList<>();
+    private static List<BorrowingRecord> mapRecords(ResultSet results) throws SQLException {
+        List<BorrowingRecord> records = new ArrayList<>();
+        BorrowingRecord record = null;
+        List<Author> authors = new ArrayList<>();
 
-            // Each loan's rows are together, with one row per author.
-            while (results.next()) {
-                int borrowId = results.getInt("borrow_id");
-                Author author = AuthorDao.mapAuthor(results);
-                if (record == null || borrowId != record.getBorrowId()) {
-                    if (record != null) {
-                        record.getBookCopy().getBook().setAuthors(authors);
-                    }
-                    record = mapRecord(results, author);
-                    records.add(record);
-                    authors = new ArrayList<>();
+        // Each loan's rows are together, with one row per author.
+        while (results.next()) {
+            int borrowId = results.getInt("borrow_id");
+            Author author = AuthorDao.mapAuthor(results);
+            if (record == null || borrowId != record.getBorrowId()) {
+                if (record != null) {
+                    record.getBookCopy().getBook().setAuthors(authors);
                 }
-                authors.add(author);
+                record = mapRecord(results, author);
+                records.add(record);
+                authors = new ArrayList<>();
             }
-            if (record != null) {
-                record.getBookCopy().getBook().setAuthors(authors);
-            }
-            return records;
+            authors.add(author);
         }
-    }
-
-    private static boolean queryBoolean(Connection connection, String sql, String studentId,
-                                        String column) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, studentId);
-            try (ResultSet results = statement.executeQuery()) {
-                results.next();
-                return results.getBoolean(column);
-            }
+        if (record != null) {
+            record.getBookCopy().getBook().setAuthors(authors);
         }
+        return records;
     }
 
     private static BorrowingRecord mapRecord(ResultSet results, Author firstAuthor) throws SQLException {
@@ -453,4 +470,137 @@ public final class BorrowingRecordDao {
         }
     }
 
+    public static final class ActiveLoanCounts {
+        private final long active;
+        private final long overdue;
+        private final LocalDateTime asOf;
+
+        public ActiveLoanCounts(long active, long overdue, LocalDateTime asOf) {
+            this.active = active;
+            this.overdue = overdue;
+            this.asOf = asOf;
+        }
+
+        public long active() {
+            return active;
+        }
+
+        public long overdue() {
+            return overdue;
+        }
+
+        public LocalDateTime asOf() {
+            return asOf;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) {
+                return true;
+            }
+            if (!(obj instanceof ActiveLoanCounts)) {
+                return false;
+            }
+            ActiveLoanCounts other = (ActiveLoanCounts) obj;
+            return active == other.active
+                    && overdue == other.overdue
+                    && Objects.equals(asOf, other.asOf);
+        }
+
+        @Override
+        public int hashCode() {
+            int hash = Long.hashCode(active);
+            hash = 31 * hash + Long.hashCode(overdue);
+            hash = 31 * hash + Objects.hashCode(asOf);
+            return hash;
+        }
+
+        @Override
+        public String toString() {
+            return "ActiveLoanCounts[active=" + active
+                    + ", overdue=" + overdue
+                    + ", asOf=" + asOf + ']';
+        }
+    }
+
+    public static final class ActiveLoanRow {
+        private final int borrowId;
+        private final String studentName;
+        private final String copyId;
+        private final String bookTitle;
+        private final LocalDateTime dueDate;
+        private final boolean overdue;
+
+        public ActiveLoanRow(int borrowId, String studentName, String copyId,
+                String bookTitle, LocalDateTime dueDate, boolean overdue) {
+            this.borrowId = borrowId;
+            this.studentName = studentName;
+            this.copyId = copyId;
+            this.bookTitle = bookTitle;
+            this.dueDate = dueDate;
+            this.overdue = overdue;
+        }
+
+        public int borrowId() {
+            return borrowId;
+        }
+
+        public String studentName() {
+            return studentName;
+        }
+
+        public String copyId() {
+            return copyId;
+        }
+
+        public String bookTitle() {
+            return bookTitle;
+        }
+
+        public LocalDateTime dueDate() {
+            return dueDate;
+        }
+
+        public boolean overdue() {
+            return overdue;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) {
+                return true;
+            }
+            if (!(obj instanceof ActiveLoanRow)) {
+                return false;
+            }
+            ActiveLoanRow other = (ActiveLoanRow) obj;
+            return borrowId == other.borrowId
+                    && Objects.equals(studentName, other.studentName)
+                    && Objects.equals(copyId, other.copyId)
+                    && Objects.equals(bookTitle, other.bookTitle)
+                    && Objects.equals(dueDate, other.dueDate)
+                    && overdue == other.overdue;
+        }
+
+        @Override
+        public int hashCode() {
+            int hash = Integer.hashCode(borrowId);
+            hash = 31 * hash + Objects.hashCode(studentName);
+            hash = 31 * hash + Objects.hashCode(copyId);
+            hash = 31 * hash + Objects.hashCode(bookTitle);
+            hash = 31 * hash + Objects.hashCode(dueDate);
+            hash = 31 * hash + Boolean.hashCode(overdue);
+            return hash;
+        }
+
+        @Override
+        public String toString() {
+            return "ActiveLoanRow[borrowId=" + borrowId
+                    + ", studentName=" + studentName
+                    + ", copyId=" + copyId
+                    + ", bookTitle=" + bookTitle
+                    + ", dueDate=" + dueDate
+                    + ", overdue=" + overdue + ']';
+        }
+    }
 }

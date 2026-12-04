@@ -6,9 +6,9 @@ import com.libralends.model.BorrowingRecord;
 import com.libralends.model.Student;
 import com.libralends.model.enums.BorrowingStatus;
 import com.libralends.service.BorrowingService;
-import com.libralends.ui.UiStyle;
 import com.libralends.ui.panels.BorrowersCardPanel.TransactionOutcome;
 
+import java.awt.Color;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Set;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
 import javax.swing.JOptionPane;
 import javax.swing.RowFilter;
 import javax.swing.JScrollPane;
@@ -44,11 +45,18 @@ public class BorrowingPanel extends javax.swing.JPanel {
 
     public BorrowingPanel() {
         initComponents();
-        UiStyle.readOnlyAppearance(notesArea);
+        Color editableBackground = notesArea.getBackground();
+        notesArea.addPropertyChangeListener("editable", event ->
+                notesArea.setBackground(notesArea.isEditable() ? editableBackground : new Color(231, 229, 223)));
         studentSearchLabel.setLabelFor(studentSearchField);
         bookSearchLabel.setLabelFor(bookSearchField);
         notesLabel.setLabelFor(notesArea);
-        UiStyle.buttonContrast(saveBorrowButton, clearButton, historySearchButton, refreshButton, viewNotesButton);
+        JButton[] actionButtons = {saveBorrowButton, clearButton, historySearchButton, refreshButton, viewNotesButton};
+        for (JButton button : actionButtons) {
+            Color enabledText = button.getForeground();
+            button.addPropertyChangeListener("enabled", event ->
+                    button.setForeground(button.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        }
         recordsModel = (DefaultTableModel) borrowingTable.getModel();
         rowSorter = new TableRowSorter<>(recordsModel);
         BorrowersCardPanel.configureTable(borrowingTable, recordsScrollPane, rowSorter,
@@ -97,18 +105,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
         };
         studentSearchField.getDocument().addDocumentListener(searchListener);
         bookSearchField.getDocument().addDocumentListener(searchListener);
-        studentComboBox.addActionListener(event -> showStudentDetails());
-        bookComboBox.addActionListener(event -> showCopies(null, true));
-        copyComboBox.addActionListener(event -> updateControls());
-        saveBorrowButton.addActionListener(event -> saveBorrow());
-        clearButton.addActionListener(event -> clearBorrowForm());
-
         filterComboBox.setModel(new DefaultComboBoxModel<>(RecordFilter.values()));
-        filterComboBox.addActionListener(event -> applyHistoryFilters());
-        historySearchField.addActionListener(event -> applyHistoryFilters());
-        historySearchButton.addActionListener(event -> applyHistoryFilters());
-        refreshButton.addActionListener(event -> card.refresh());
-        viewNotesButton.addActionListener(event -> viewHistoryNotes());
         showStudentDetails();
         showCopies(null, false);
         showExpectedDueDate();
@@ -452,6 +449,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
 
         studentPanel.setBackground(new java.awt.Color(245, 241, 232));
         studentPanel.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
+        studentPanel.setPreferredSize(new java.awt.Dimension(340, 195));
 
         studentHeading.setText("Student Information");
         studentHeading.setFont(new java.awt.Font("Serif", 1, 16));
@@ -467,6 +465,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
 
         studentComboBox.setFont(new java.awt.Font("Serif", 0, 13));
         studentComboBox.setToolTipText("Matching students");
+        studentComboBox.addActionListener(this::studentComboBoxActionPerformed);
 
         studentLabel.setText("Select a student to see their details.");
         studentLabel.setFont(new java.awt.Font("Serif", 0, 13));
@@ -486,6 +485,7 @@ public class BorrowingPanel extends javax.swing.JPanel {
 
         bookPanel.setBackground(new java.awt.Color(245, 241, 232));
         bookPanel.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
+        bookPanel.setPreferredSize(new java.awt.Dimension(340, 195));
 
         bookHeading.setText("Book Information");
         bookHeading.setFont(new java.awt.Font("Serif", 1, 16));
@@ -501,9 +501,11 @@ public class BorrowingPanel extends javax.swing.JPanel {
 
         bookComboBox.setFont(new java.awt.Font("Serif", 0, 13));
         bookComboBox.setToolTipText("Matching books");
+        bookComboBox.addActionListener(this::bookComboBoxActionPerformed);
 
         copyComboBox.setFont(new java.awt.Font("Serif", 0, 13));
         copyComboBox.setToolTipText("Available physical copies");
+        copyComboBox.addActionListener(this::copyComboBoxActionPerformed);
 
         availabilityLabel.setText("Available copies —");
         availabilityLabel.setFont(new java.awt.Font("Serif", 1, 13));
@@ -532,11 +534,13 @@ public class BorrowingPanel extends javax.swing.JPanel {
         saveBorrowButton.setFont(new java.awt.Font("Serif", 1, 13));
         saveBorrowButton.setForeground(new java.awt.Color(255, 255, 255));
         saveBorrowButton.setBackground(new java.awt.Color(26, 112, 107));
+        saveBorrowButton.addActionListener(this::saveBorrowButtonActionPerformed);
 
         clearButton.setText("Clear");
         clearButton.setFont(new java.awt.Font("Serif", 1, 13));
         clearButton.setForeground(new java.awt.Color(255, 255, 255));
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
+        clearButton.addActionListener(this::clearButtonActionPerformed);
 
         historyToolbar.setBackground(new java.awt.Color(244, 239, 226));
 
@@ -547,26 +551,41 @@ public class BorrowingPanel extends javax.swing.JPanel {
         historySearchField.setColumns(12);
         historySearchField.setFont(new java.awt.Font("Serif", 0, 13));
         historySearchField.setToolTipText("Borrow ID, student, book title, or Copy ID");
+        historySearchField.addActionListener(this::historySearchFieldActionPerformed);
 
         filterComboBox.setFont(new java.awt.Font("Serif", 0, 13));
         filterComboBox.setToolTipText("Filter borrowing history by status");
+        filterComboBox.addActionListener(this::filterComboBoxActionPerformed);
 
         historySearchButton.setText("Search");
         historySearchButton.setFont(new java.awt.Font("Serif", 1, 13));
         historySearchButton.setForeground(new java.awt.Color(255, 255, 255));
         historySearchButton.setBackground(new java.awt.Color(26, 112, 107));
+        historySearchButton.addActionListener(this::historySearchButtonActionPerformed);
 
         viewNotesButton.setText("View Notes");
         viewNotesButton.setFont(new java.awt.Font("Serif", 1, 13));
         viewNotesButton.setForeground(new java.awt.Color(255, 255, 255));
         viewNotesButton.setBackground(new java.awt.Color(26, 112, 107));
+        viewNotesButton.addActionListener(this::viewNotesButtonActionPerformed);
 
         refreshButton.setText("Refresh");
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
         refreshButton.setBackground(new java.awt.Color(26, 112, 107));
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
 
+        borrowingTable.setBackground(java.awt.Color.WHITE);
+        borrowingTable.setForeground(new java.awt.Color(20, 35, 55));
+        borrowingTable.setGridColor(new java.awt.Color(231, 229, 223));
+        borrowingTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        borrowingTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        borrowingTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        borrowingTable.setShowHorizontalLines(true);
+        borrowingTable.setShowVerticalLines(false);
         recordsScrollPane.setViewportView(borrowingTable);
+        recordsScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
+
         borrowingTable.setFont(new java.awt.Font("Serif", 0, 12));
         borrowingTable.setFillsViewportHeight(true);
         borrowingTable.setAutoResizeMode(0);
@@ -701,17 +720,17 @@ public class BorrowingPanel extends javax.swing.JPanel {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(layout.createSequentialGroup()
-                    .addComponent(studentPanel, 0, 340, Short.MAX_VALUE)
+                    .addComponent(studentPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGap(8, 8, 8)
-                    .addComponent(bookPanel, 0, 340, Short.MAX_VALUE))
+                    .addComponent(bookPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addComponent(borrowActions, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(historyToolbar, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(recordsScrollPane, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE));
         layout.setVerticalGroup(
             layout.createSequentialGroup()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(studentPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 195, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(bookPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 195, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(studentPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(bookPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(8, 8, 8)
                 .addComponent(borrowActions, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(8, 8, 8)
@@ -719,6 +738,46 @@ public class BorrowingPanel extends javax.swing.JPanel {
                 .addGap(6, 6, 6)
                 .addComponent(recordsScrollPane, 85, 180, Short.MAX_VALUE));
     }// </editor-fold>//GEN-END:initComponents
+
+    private void studentComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_studentComboBoxActionPerformed
+        showStudentDetails();
+    }//GEN-LAST:event_studentComboBoxActionPerformed
+
+    private void bookComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_bookComboBoxActionPerformed
+        showCopies(null, true);
+    }//GEN-LAST:event_bookComboBoxActionPerformed
+
+    private void copyComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_copyComboBoxActionPerformed
+        updateControls();
+    }//GEN-LAST:event_copyComboBoxActionPerformed
+
+    private void saveBorrowButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveBorrowButtonActionPerformed
+        saveBorrow();
+    }//GEN-LAST:event_saveBorrowButtonActionPerformed
+
+    private void clearButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearButtonActionPerformed
+        clearBorrowForm();
+    }//GEN-LAST:event_clearButtonActionPerformed
+
+    private void filterComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_filterComboBoxActionPerformed
+        applyHistoryFilters();
+    }//GEN-LAST:event_filterComboBoxActionPerformed
+
+    private void historySearchFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_historySearchFieldActionPerformed
+        applyHistoryFilters();
+    }//GEN-LAST:event_historySearchFieldActionPerformed
+
+    private void historySearchButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_historySearchButtonActionPerformed
+        applyHistoryFilters();
+    }//GEN-LAST:event_historySearchButtonActionPerformed
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        card.refresh();
+    }//GEN-LAST:event_refreshButtonActionPerformed
+
+    private void viewNotesButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_viewNotesButtonActionPerformed
+        viewHistoryNotes();
+    }//GEN-LAST:event_viewNotesButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JLabel availabilityLabel;

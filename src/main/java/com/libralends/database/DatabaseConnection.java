@@ -10,18 +10,15 @@ public final class DatabaseConnection {
     private DatabaseConnection() {
     }
 
+    /** Opens a JDBC connection using the configured settings. The caller closes it. */
     public static Connection getConnection() throws SQLException {
+        DatabaseConfig config;
         try {
-            DatabaseConfig config = new DatabaseConfig();
-
-            return DriverManager.getConnection(
-                    config.getUrl(),
-                    config.getUsername(),
-                    config.getPassword()
-            );
-        } catch (IOException e) {
-            throw new SQLException(e.getMessage(), e);
+            config = new DatabaseConfig();
+        } catch (IOException exception) {
+            throw new SQLException(exception.getMessage(), exception);
         }
+        return DriverManager.getConnection(config.getUrl(), config.getUsername(), config.getPassword());
     }
 
     public static void rollback(Connection connection, Exception failure) {

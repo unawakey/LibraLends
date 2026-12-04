@@ -12,9 +12,12 @@ import com.libralends.model.Student;
 import com.libralends.model.enums.BorrowingStatus;
 import com.libralends.model.enums.ReturnCondition;
 import com.libralends.service.BorrowingException;
-import com.libralends.ui.UiStyle;
 
+import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
@@ -27,13 +30,24 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JOptionPane;
 import javax.swing.JScrollPane;
+import javax.swing.JTabbedPane;
 import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
+import javax.swing.Painter;
+import javax.swing.RowSorter;
 import javax.swing.SwingWorker;
+import javax.swing.UIDefaults;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.plaf.nimbus.NimbusLookAndFeel;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 
 public class BorrowersCardPanel extends javax.swing.JPanel {
@@ -53,20 +67,53 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
 
     public BorrowersCardPanel() {
         initComponents();
-        UiStyle.tabs(borrowingTabs);
+        configureTabColors();
         borrowingPanel.setCard(this);
         returnsPanel.setCard(this);
         obligationsPanel.setCard(this);
-        borrowingTabs.addChangeListener(event -> {
-            if (isShowing()) {
-                refresh();
-            }
-        });
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
                 refresh();
             }
         });
+    }
+
+    private void configureTabColors() {
+        if (!(UIManager.getLookAndFeel() instanceof NimbusLookAndFeel)) {
+            return;
+        }
+
+        // Scope the colors to this tab strip and keep Nimbus layout and keyboard behavior.
+        Color muted = new Color(231, 229, 223);
+        Color section = new Color(245, 241, 232);
+        Color navy = new Color(14, 52, 83);
+        UIDefaults colors = new UIDefaults();
+        String tab = "TabbedPane:TabbedPaneTab";
+        colors.put(tab + "[Enabled].backgroundPainter", tabBackground(muted, section));
+        colors.put(tab + "[Enabled+MouseOver].backgroundPainter", tabBackground(section, section));
+        colors.put(tab + "[Enabled+Pressed].backgroundPainter", tabBackground(section, section));
+        Color focusBorder = new Color(244, 239, 226);
+        for (String state : List.of("Selected", "MouseOver+Selected", "Pressed+Selected",
+                "Focused+Selected", "Focused+MouseOver+Selected", "Focused+Pressed+Selected")) {
+            Color border = state.startsWith("Focused") ? focusBorder : section;
+            colors.put(tab + "[" + state + "].backgroundPainter", tabBackground(navy, border));
+            colors.put(tab + "[" + state + "].textForeground", Color.WHITE);
+        }
+        Painter<JTabbedPane> tabRule = (graphics, component, width, height) -> {
+            graphics.setColor(muted);
+            graphics.drawLine(0, height - 1, width - 1, height - 1);
+        };
+        colors.put("TabbedPane:TabbedPaneTabArea[Enabled].backgroundPainter", tabRule);
+        borrowingTabs.putClientProperty("Nimbus.Overrides", colors);
+    }
+
+    private static Painter<JTabbedPane> tabBackground(Color background, Color border) {
+        return (graphics, component, width, height) -> {
+            graphics.setColor(background);
+            graphics.fillRect(0, 0, width, height);
+            graphics.setColor(border);
+            graphics.drawRect(0, 0, width - 1, height - 1);
+        };
     }
 
     public void selectBorrowBookTab() {
@@ -85,6 +132,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
 
     private CardData loadCardData() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
+            // Load all three tabs in one read transaction using the same connection.
             connection.setReadOnly(true);
             connection.setAutoCommit(false);
             List<Student> students = studentDao.findAll(connection);
@@ -171,6 +219,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
                     finishTask();
                     return;
                 }
+                // The service has committed. Clear the form and start the refresh on the Swing thread.
                 onSuccess.run();
                 refresh(success);
             }
@@ -196,7 +245,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         if (cause instanceof BorrowingException) {
             return cause.getMessage();
         }
-        if (cause instanceof SQLException exception && exception.getErrorCode() == 1406) {
+        if (cause instanceof SQLException && ((SQLException) cause).getErrorCode() == 1406) {
             return "The librarian notes are too long. Shorten the notes and try again.";
         }
         return failure;
@@ -279,23 +328,74 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         }
     }
 
+    private static void configureTableHeader(JTable table, JScrollPane scrollPane) {
+        scrollPane.setColumnHeaderView(table.getTableHeader());
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        Color headerBackground = new Color(14, 52, 83);
+        Border headerPadding = BorderFactory.createEmptyBorder(4, 5, 4, 5);
+        Font headerFont = table.getFont().deriveFont(Font.BOLD);
+        int headerHeight = table.getFontMetrics(headerFont).getHeight() + 8;
+        table.getTableHeader().setPreferredSize(new Dimension(0, headerHeight));
+        table.getTableHeader().setBackground(headerBackground);
+        table.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                setBackground(headerBackground);
+                setForeground(Color.WHITE);
+                setFont(headerFont);
+                setBorder(headerPadding);
+                setIcon(null);
+                setHorizontalTextPosition(LEADING);
+
+                List<? extends RowSorter.SortKey> keys =
+                        table.getRowSorter() == null ? List.of() : table.getRowSorter().getSortKeys();
+                if (!keys.isEmpty() && keys.getFirst().getColumn() == table.convertColumnIndexToModel(column)) {
+                    String iconKey = switch (keys.getFirst().getSortOrder()) {
+                        case ASCENDING -> "Table.ascendingSortIcon";
+                        case DESCENDING -> "Table.descendingSortIcon";
+                        case UNSORTED -> null;
+                    };
+                    Icon icon = iconKey == null ? null : UIManager.getIcon(iconKey);
+                    int width = table.getColumnModel().getColumn(column).getWidth();
+                    if (icon != null && getFontMetrics(headerFont).stringWidth(getText())
+                            + 10 + getIconTextGap() + icon.getIconWidth() <= width) {
+                        setIcon(icon);
+                    }
+                }
+                return this;
+            }
+        });
+
+        // Keep each column wide enough for its heading at the current font size.
+        TableColumnModel columns = table.getColumnModel();
+        FontMetrics metrics = table.getFontMetrics(headerFont);
+        for (int index = 0; index < columns.getColumnCount(); index++) {
+            TableColumn column = columns.getColumn(index);
+            int headerWidth = metrics.stringWidth(column.getHeaderValue().toString()) + 12;
+            column.setMinWidth(headerWidth);
+        }
+    }
+
     static void configureTable(JTable table, JScrollPane scrollPane, TableRowSorter<DefaultTableModel> sorter,
                                int... preferredWidths) {
         table.setRowSorter(sorter);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
-        UiStyle.table(table, scrollPane);
-        var columns = table.getColumnModel();
+        configureTableHeader(table, scrollPane);
+        TableColumnModel columns = table.getColumnModel();
         int baseWidth = 0;
         for (int index = 0; index < preferredWidths.length; index++) {
-            var column = columns.getColumn(index);
+            TableColumn column = columns.getColumn(index);
             int width = Math.max(preferredWidths[index], column.getMinWidth());
             column.setPreferredWidth(width);
             baseWidth += width;
         }
 
-        var studentColumn = table.getColumn("Student Name");
-        var titleColumn = table.getColumn("Book Title");
+        TableColumn studentColumn = table.getColumn("Student Name");
+        TableColumn titleColumn = table.getColumn("Book Title");
         int studentWidth = studentColumn.getPreferredWidth();
         int titleWidth = titleColumn.getPreferredWidth();
         int preferredWidth = baseWidth;
@@ -324,6 +424,7 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
         borrowingTabs.setFont(new java.awt.Font("Serif", 1, 14));
         borrowingTabs.setBackground(new java.awt.Color(245, 241, 232));
         borrowingTabs.setForeground(new java.awt.Color(14, 52, 83));
+        borrowingTabs.addChangeListener(this::borrowingTabsStateChanged);
         setBackground(new java.awt.Color(244, 239, 226));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -364,6 +465,12 @@ public class BorrowersCardPanel extends javax.swing.JPanel {
                 .addComponent(borrowingTabs, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
+
+    private void borrowingTabsStateChanged(javax.swing.event.ChangeEvent evt) {//GEN-FIRST:event_borrowingTabsStateChanged
+        if (isShowing()) {
+            refresh();
+        }
+    }//GEN-LAST:event_borrowingTabsStateChanged
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private com.libralends.ui.panels.BorrowingPanel borrowingPanel;

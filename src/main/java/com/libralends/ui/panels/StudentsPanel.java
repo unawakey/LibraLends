@@ -8,7 +8,13 @@ import com.libralends.dao.BorrowingRecordDao;
 import com.libralends.dao.StudentDao;
 import com.libralends.database.DatabaseConnection;
 import com.libralends.model.Student;
-import com.libralends.ui.UiStyle;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -19,12 +25,23 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Pattern;
+import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.Icon;
+import javax.swing.JButton;
 import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
+import javax.swing.RowSorter;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 
 /**
@@ -45,8 +62,15 @@ public class StudentsPanel extends javax.swing.JPanel {
 
     public StudentsPanel() {
         initComponents();
-        UiStyle.buttonContrast(addButton, updateButton, deleteButton, clearButton, searchButton, refreshButton);
-        UiStyle.readOnlyAppearance(studentIdField);
+        JButton[] actionButtons = {addButton, updateButton, deleteButton, clearButton, searchButton, refreshButton};
+        for (JButton button : actionButtons) {
+            Color enabledText = button.getForeground();
+            button.addPropertyChangeListener("enabled", event ->
+                    button.setForeground(button.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        }
+        Color editableBackground = studentIdField.getBackground();
+        studentIdField.addPropertyChangeListener("editable", event ->
+                studentIdField.setBackground(studentIdField.isEditable() ? editableBackground : new Color(231, 229, 223)));
         studentTableModel = (DefaultTableModel) studentsTable.getModel();
         rowSorter = new TableRowSorter<>(studentTableModel);
         studentsTable.setRowSorter(rowSorter);
@@ -54,7 +78,7 @@ public class StudentsPanel extends javax.swing.JPanel {
         for (int column = 0; column < columnWidths.length; column++) {
             studentsTable.getColumnModel().getColumn(column).setPreferredWidth(columnWidths[column]);
         }
-        UiStyle.table(studentsTable, studentsScrollPane);
+        configureTableHeader();
         studentsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         studentsTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
@@ -69,13 +93,6 @@ public class StudentsPanel extends javax.swing.JPanel {
         contactNumberLabel.setLabelFor(contactNumberField);
         searchField.getAccessibleContext().setAccessibleName(searchField.getToolTipText());
 
-        addButton.addActionListener(event -> saveStudent(false));
-        updateButton.addActionListener(event -> saveStudent(true));
-        deleteButton.addActionListener(event -> deleteStudent());
-        clearButton.addActionListener(event -> clearForm());
-        searchButton.addActionListener(event -> searchStudents());
-        searchField.addActionListener(event -> searchStudents());
-        refreshButton.addActionListener(event -> refreshStudents());
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
                 refreshStudents();
@@ -84,13 +101,95 @@ public class StudentsPanel extends javax.swing.JPanel {
         updateControls();
     }
 
-    private record StudentData(List<Student> students, Set<String> pendingStudentIds) {
+    private void configureTableHeader() {
+        JTable table = studentsTable;
+        JScrollPane scrollPane = studentsScrollPane;
+        scrollPane.setColumnHeaderView(table.getTableHeader());
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        Color headerBackground = new Color(14, 52, 83);
+        Border headerPadding = BorderFactory.createEmptyBorder(4, 5, 4, 5);
+        Font headerFont = table.getFont().deriveFont(Font.BOLD);
+        int headerHeight = table.getFontMetrics(headerFont).getHeight() + 8;
+        table.getTableHeader().setPreferredSize(new Dimension(0, headerHeight));
+        table.getTableHeader().setBackground(headerBackground);
+        table.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                setBackground(headerBackground);
+                setForeground(Color.WHITE);
+                setFont(headerFont);
+                setBorder(headerPadding);
+                setIcon(null);
+                setHorizontalTextPosition(LEADING);
+
+                List<? extends RowSorter.SortKey> keys =
+                        table.getRowSorter() == null ? List.of() : table.getRowSorter().getSortKeys();
+                if (!keys.isEmpty() && keys.getFirst().getColumn() == table.convertColumnIndexToModel(column)) {
+                    String iconKey = switch (keys.getFirst().getSortOrder()) {
+                        case ASCENDING -> "Table.ascendingSortIcon";
+                        case DESCENDING -> "Table.descendingSortIcon";
+                        case UNSORTED -> null;
+                    };
+                    Icon icon = iconKey == null ? null : UIManager.getIcon(iconKey);
+                    int width = table.getColumnModel().getColumn(column).getWidth();
+                    if (icon != null && getFontMetrics(headerFont).stringWidth(getText())
+                            + 10 + getIconTextGap() + icon.getIconWidth() <= width) {
+                        setIcon(icon);
+                    }
+                }
+                return this;
+            }
+        });
+
+        // Keep each column wide enough for its heading at the current font size.
+        TableColumnModel columns = table.getColumnModel();
+        FontMetrics metrics = table.getFontMetrics(headerFont);
+        int minimumWidth = 0;
+        for (int index = 0; index < columns.getColumnCount(); index++) {
+            TableColumn column = columns.getColumn(index);
+            int headerWidth = metrics.stringWidth(column.getHeaderValue().toString()) + 12;
+            column.setMinWidth(headerWidth);
+            minimumWidth += column.getMinWidth();
+        }
+
+        // Allow horizontal scrolling when the headings cannot fit.
+        if (table.getAutoResizeMode() != JTable.AUTO_RESIZE_OFF) {
+            int widthForHeaders = minimumWidth;
+            scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent event) {
+                    int mode = scrollPane.getViewport().getWidth() < widthForHeaders
+                            ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
+                    if (table.getAutoResizeMode() != mode) {
+                        table.setAutoResizeMode(mode);
+                    }
+                }
+            });
+        }
+    }
+
+    private static final class StudentData {
+        private final List<Student> students;
+        private final Set<String> pendingStudentIds;
+
+        StudentData(List<Student> students, Set<String> pendingStudentIds) {
+            this.students = students;
+            this.pendingStudentIds = pendingStudentIds;
+        }
+
+        List<Student> getStudents() {
+            return students;
+        }
+
         String clearanceFor(Student student) {
             return pendingStudentIds.contains(student.getStudentId()) ? "On Hold" : "Cleared";
         }
     }
 
-    private StudentData loadStudents() throws SQLException {
+    private StudentData readStudentsAndClearance() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return new StudentData(studentDao.findAll(connection),
                     borrowingRecordDao.findStudentIdsWithPendingObligations(connection));
@@ -103,7 +202,7 @@ public class StudentsPanel extends javax.swing.JPanel {
             return;
         }
         refreshRequested = false;
-        loadStudents(null, null, null);
+        runStudentTask(null, null, null);
     }
 
     private void showStudents(StudentData data) {
@@ -111,7 +210,7 @@ public class StudentsPanel extends javax.swing.JPanel {
         studentData = data;
         studentTableModel.setRowCount(0);
         Set<String> courses = new LinkedHashSet<>();
-        for (Student student : data.students()) {
+        for (Student student : data.getStudents()) {
             courses.add(student.getCourse());
             studentTableModel.addRow(new Object[] {
                 student.getStudentId(), student.getFullName(), student.getCourse(),
@@ -132,7 +231,12 @@ public class StudentsPanel extends javax.swing.JPanel {
 
     private Student selectedStudent() {
         int viewRow = studentsTable.getSelectedRow();
-        return viewRow < 0 ? null : studentData.students().get(studentsTable.convertRowIndexToModel(viewRow));
+        if (viewRow < 0) {
+            return null;
+        }
+        // Sorting and filtering can move a visible row away from its position in the data.
+        int modelRow = studentsTable.convertRowIndexToModel(viewRow);
+        return studentData.getStudents().get(modelRow);
     }
 
     private void showSelectedStudent() {
@@ -152,26 +256,35 @@ public class StudentsPanel extends javax.swing.JPanel {
         showSelectedStudent();
     }
 
-    private void saveStudent(boolean updating) {
-        Student selected = selectedStudent();
-        if (busy || updating != (selected != null)) {
+    private void addStudent() {
+        if (busy || selectedStudent() != null) {
             return;
         }
-        String studentId = updating ? selected.getStudentId() : studentIdField.getText().strip();
-        Student student;
+        Student student = readStudentForm(studentIdField.getText().strip());
+        if (student != null) {
+            runStudentTask(() -> studentDao.create(student), "Student added.", "Could not add the student.");
+        }
+    }
+
+    private void updateStudent() {
+        Student selected = selectedStudent();
+        if (busy || selected == null) {
+            return;
+        }
+        Student student = readStudentForm(selected.getStudentId());
+        if (student != null) {
+            runStudentTask(() -> studentDao.update(student), "Student updated.", "Could not update the student.");
+        }
+    }
+
+    private Student readStudentForm(String studentId) {
         try {
             Object course = courseComboBox.getEditor().getItem();
-            student = new Student(studentId, firstNameField.getText().strip(), lastNameField.getText().strip(),
+            return new Student(studentId, firstNameField.getText().strip(), lastNameField.getText().strip(),
                     course == null ? "" : course.toString().strip(), contactNumberField.getText().strip());
         } catch (IllegalArgumentException exception) {
             showError("Enter a student ID, first name, last name, course, and contact number.");
-            return;
-        }
-
-        if (updating) {
-            loadStudents(() -> studentDao.update(student), "Student updated.", "Could not update the student.");
-        } else {
-            loadStudents(() -> studentDao.create(student), "Student added.", "Could not add the student.");
+            return null;
         }
     }
 
@@ -187,7 +300,7 @@ public class StudentsPanel extends javax.swing.JPanel {
                 "Delete Student", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         busy = false;
         if (choice == JOptionPane.YES_OPTION) {
-            loadStudents(() -> studentDao.delete(student.getStudentId()),
+            runStudentTask(() -> studentDao.delete(student.getStudentId()),
                     "Student deleted.", "Could not delete the student.");
         } else {
             updateControls();
@@ -195,8 +308,8 @@ public class StudentsPanel extends javax.swing.JPanel {
         }
     }
 
-    // A refresh only reads the list. Save, Update and Delete write before reading it.
-    private void loadStudents(Callable<Boolean> change, String successMessage, String failureMessage) {
+    // The worker writes (if needed) and reloads the data off the Swing event thread.
+    private void runStudentTask(Callable<Boolean> change, String successMessage, String failureMessage) {
         busy = true;
         updateControls();
         new SwingWorker<StudentData, Void>() {
@@ -210,7 +323,7 @@ public class StudentsPanel extends javax.swing.JPanel {
                         return null;
                     }
                 }
-                return loadStudents();
+                return readStudentsAndClearance();
             }
 
             @Override
@@ -259,7 +372,8 @@ public class StudentsPanel extends javax.swing.JPanel {
     }
 
     private static String databaseErrorMessage(Throwable cause, String failureMessage) {
-        if (cause instanceof SQLException exception) {
+        if (cause instanceof SQLException) {
+            SQLException exception = (SQLException) cause;
             return switch (exception.getErrorCode()) {
                 // MySQL duplicate key, restricted parent deletion, and value too long.
                 case 1062 -> "A student with that ID already exists.";
@@ -404,22 +518,26 @@ public class StudentsPanel extends javax.swing.JPanel {
         addButton.setFont(new java.awt.Font("Serif", 1, 13));
         addButton.setForeground(new java.awt.Color(255, 255, 255));
         addButton.setText("Add");
+        addButton.addActionListener(this::addButtonActionPerformed);
 
         updateButton.setBackground(new java.awt.Color(14, 52, 83));
         updateButton.setFont(new java.awt.Font("Serif", 1, 13));
         updateButton.setForeground(new java.awt.Color(255, 255, 255));
         updateButton.setText("Update");
+        updateButton.addActionListener(this::updateButtonActionPerformed);
 
         deleteButton.setBackground(new java.awt.Color(14, 52, 83));
         deleteButton.setFont(new java.awt.Font("Serif", 1, 13));
         deleteButton.setForeground(new java.awt.Color(255, 255, 255));
         deleteButton.setText("Delete");
         deleteButton.setToolTipText("");
+        deleteButton.addActionListener(this::deleteButtonActionPerformed);
 
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
         clearButton.setFont(new java.awt.Font("Serif", 1, 13));
         clearButton.setForeground(new java.awt.Color(255, 255, 255));
         clearButton.setText("Clear");
+        clearButton.addActionListener(this::clearButtonActionPerformed);
 
         javax.swing.GroupLayout studentFormPanelLayout = new javax.swing.GroupLayout(studentFormPanel);
         studentFormPanel.setLayout(studentFormPanelLayout);
@@ -481,16 +599,21 @@ public class StudentsPanel extends javax.swing.JPanel {
 
         searchField.setToolTipText("Search by student ID or name");
         searchField.setFont(new java.awt.Font("Serif", 0, 14));
+        searchField.addActionListener(this::searchFieldActionPerformed);
 
         searchButton.setFont(new java.awt.Font("Serif", 1, 13));
         searchButton.setText("Search");
         searchButton.setBackground(new java.awt.Color(26, 112, 107));
         searchButton.setForeground(new java.awt.Color(255, 255, 255));
+        searchButton.addActionListener(this::searchButtonActionPerformed);
 
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
         refreshButton.setText("Refresh");
         refreshButton.setBackground(new java.awt.Color(26, 112, 107));
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
+
+        studentsScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         studentsTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         studentsTable.setModel(new javax.swing.table.DefaultTableModel(
@@ -509,6 +632,16 @@ public class StudentsPanel extends javax.swing.JPanel {
                 return canEdit [columnIndex];
             }
         });
+        studentsTable.setBackground(java.awt.Color.WHITE);
+        studentsTable.setForeground(new java.awt.Color(20, 35, 55));
+        studentsTable.setFillsViewportHeight(true);
+        studentsTable.setGridColor(new java.awt.Color(231, 229, 223));
+        studentsTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        studentsTable.setRowHeight(25);
+        studentsTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        studentsTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        studentsTable.setShowHorizontalLines(true);
+        studentsTable.setShowVerticalLines(false);
         studentsScrollPane.setViewportView(studentsTable);
 
         studentListPanel.setOpaque(false);
@@ -573,6 +706,33 @@ public class StudentsPanel extends javax.swing.JPanel {
         );
     }// </editor-fold>//GEN-END:initComponents
 
+    private void addButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_addButtonActionPerformed
+        addStudent();
+    }//GEN-LAST:event_addButtonActionPerformed
+
+    private void updateButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_updateButtonActionPerformed
+        updateStudent();
+    }//GEN-LAST:event_updateButtonActionPerformed
+
+    private void deleteButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_deleteButtonActionPerformed
+        deleteStudent();
+    }//GEN-LAST:event_deleteButtonActionPerformed
+
+    private void clearButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearButtonActionPerformed
+        clearForm();
+    }//GEN-LAST:event_clearButtonActionPerformed
+
+    private void searchButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchButtonActionPerformed
+        searchStudents();
+    }//GEN-LAST:event_searchButtonActionPerformed
+
+    private void searchFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchFieldActionPerformed
+        searchStudents();
+    }//GEN-LAST:event_searchFieldActionPerformed
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        refreshStudents();
+    }//GEN-LAST:event_refreshButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton addButton;

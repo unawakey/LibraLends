@@ -89,6 +89,9 @@
           <Color blue="53" green="34" red="e" type="rgb"/>
         </Property>
       </Properties>
+      <Events>
+        <EventHandler event="stateChanged" listener="javax.swing.event.ChangeListener" parameters="javax.swing.event.ChangeEvent" handler="borrowingTabsStateChanged"/>
+      </Events>
       <Layout class="org.netbeans.modules.form.compat2.layouts.support.JTabbedPaneSupportLayout" />
       <SubComponents>
         <Component class="com.libralends.ui.panels.BorrowingPanel" name="borrowingPanel">

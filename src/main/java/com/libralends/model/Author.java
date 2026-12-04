@@ -14,8 +14,8 @@ public final class Author {
 
     public Author(Integer authorId, String firstName, String lastName) {
         this.authorId = authorId;
-        this.firstName = requireNonBlank(firstName, "firstName");
-        this.lastName = requireNonBlank(lastName, "lastName");
+        setFirstName(firstName);
+        setLastName(lastName);
     }
 
     public Integer getAuthorId() {

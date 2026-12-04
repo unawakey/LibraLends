@@ -2,8 +2,8 @@ package com.libralends.model;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Objects;
+import java.util.Set;
 
 public final class Book {
 
@@ -19,9 +19,9 @@ public final class Book {
 
     public Book(Integer bookId, String title, String isbn, String genre, List<Author> authors) {
         this.bookId = bookId;
-        this.title = requireNonBlank(title, "title");
+        setTitle(title);
         this.isbn = isbn;
-        this.genre = requireNonBlank(genre, "genre");
+        setGenre(genre);
         setAuthors(authors);
     }
 
@@ -63,14 +63,15 @@ public final class Book {
             throw new IllegalArgumentException("A book must have at least one author");
         }
 
-        Set<Author> uniqueAuthors = new HashSet<>();
+        Set<Integer> authorIds = new HashSet<>();
         for (Author author : authors) {
             Objects.requireNonNull(author, "authors must not contain null entries");
-            if (author.getAuthorId() == null) {
+            Integer authorId = author.getAuthorId();
+            if (authorId == null) {
                 throw new IllegalArgumentException("Save each author before adding them to a book");
             }
-            if (!uniqueAuthors.add(author)) {
-                throw new IllegalArgumentException("Duplicate author ID: " + author.getAuthorId());
+            if (!authorIds.add(authorId)) {
+                throw new IllegalArgumentException("Duplicate author ID: " + authorId);
             }
         }
 

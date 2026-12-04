@@ -9,7 +9,13 @@ import com.libralends.dao.BookDao;
 import com.libralends.database.DatabaseConnection;
 import com.libralends.model.Author;
 import com.libralends.model.Book;
-import com.libralends.ui.UiStyle;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.beans.Beans;
 import java.sql.Connection;
@@ -23,14 +29,24 @@ import java.util.StringJoiner;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.regex.Pattern;
+import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListModel;
+import javax.swing.Icon;
+import javax.swing.JButton;
 import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
+import javax.swing.RowSorter;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 
 public class BooksPanel extends javax.swing.JPanel {
@@ -48,9 +64,13 @@ public class BooksPanel extends javax.swing.JPanel {
 
     public BooksPanel() {
         initComponents();
-        UiStyle.buttonContrast(saveButton, updateButton, deleteButton, addAuthorButton,
-                removeAuthorButton, clearButton, searchButton, refreshButton);
-        UiStyle.readOnlyAppearance(bookIdField);
+        JButton[] actionButtons = {saveButton, updateButton, deleteButton, addAuthorButton,
+            removeAuthorButton, clearButton, searchButton, refreshButton};
+        for (JButton button : actionButtons) {
+            Color enabledText = button.getForeground();
+            button.addPropertyChangeListener("enabled", event ->
+                    button.setForeground(button.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        }
         bookTableModel = (DefaultTableModel) booksTable.getModel();
         rowSorter = new TableRowSorter<>(bookTableModel);
         booksTable.setRowSorter(rowSorter);
@@ -65,7 +85,7 @@ public class BooksPanel extends javax.swing.JPanel {
                 setToolTipText(getText());
             }
         });
-        UiStyle.table(booksTable, booksScrollPane);
+        configureTableHeader();
         booksTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         booksTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
@@ -76,9 +96,6 @@ public class BooksPanel extends javax.swing.JPanel {
         selectedAuthorsList.setModel(selectedAuthors);
         selectedAuthorsList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         selectedAuthorsList.addListSelectionListener(event -> updateControls());
-        authorComboBox.addActionListener(event -> updateControls());
-        addAuthorButton.addActionListener(event -> addSelectedAuthor());
-        removeAuthorButton.addActionListener(event -> removeSelectedAuthor());
 
         bookIdLabel.setLabelFor(bookIdField);
         bookTitleLabel.setLabelFor(bookTitleField);
@@ -88,13 +105,6 @@ public class BooksPanel extends javax.swing.JPanel {
         selectedAuthorsList.getAccessibleContext().setAccessibleName("Selected authors");
         searchField.getAccessibleContext().setAccessibleName(searchField.getToolTipText());
 
-        saveButton.addActionListener(event -> saveBook(false));
-        updateButton.addActionListener(event -> saveBook(true));
-        deleteButton.addActionListener(event -> deleteBook());
-        clearButton.addActionListener(event -> clearForm());
-        searchButton.addActionListener(event -> searchBooks());
-        searchField.addActionListener(event -> searchBooks());
-        refreshButton.addActionListener(event -> refreshBooks());
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && isShowing() && !Beans.isDesignTime()) {
@@ -104,10 +114,95 @@ public class BooksPanel extends javax.swing.JPanel {
         updateControls();
     }
 
-    private record BookData(List<Book> books, List<Author> authors) {
+    private void configureTableHeader() {
+        JTable table = booksTable;
+        JScrollPane scrollPane = booksScrollPane;
+        scrollPane.setColumnHeaderView(table.getTableHeader());
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        Color headerBackground = new Color(14, 52, 83);
+        Border headerPadding = BorderFactory.createEmptyBorder(4, 5, 4, 5);
+        Font headerFont = table.getFont().deriveFont(Font.BOLD);
+        int headerHeight = table.getFontMetrics(headerFont).getHeight() + 8;
+        table.getTableHeader().setPreferredSize(new Dimension(0, headerHeight));
+        table.getTableHeader().setBackground(headerBackground);
+        table.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                setBackground(headerBackground);
+                setForeground(Color.WHITE);
+                setFont(headerFont);
+                setBorder(headerPadding);
+                setIcon(null);
+                setHorizontalTextPosition(LEADING);
+
+                List<? extends RowSorter.SortKey> keys =
+                        table.getRowSorter() == null ? List.of() : table.getRowSorter().getSortKeys();
+                if (!keys.isEmpty() && keys.getFirst().getColumn() == table.convertColumnIndexToModel(column)) {
+                    String iconKey = switch (keys.getFirst().getSortOrder()) {
+                        case ASCENDING -> "Table.ascendingSortIcon";
+                        case DESCENDING -> "Table.descendingSortIcon";
+                        case UNSORTED -> null;
+                    };
+                    Icon icon = iconKey == null ? null : UIManager.getIcon(iconKey);
+                    int width = table.getColumnModel().getColumn(column).getWidth();
+                    if (icon != null && getFontMetrics(headerFont).stringWidth(getText())
+                            + 10 + getIconTextGap() + icon.getIconWidth() <= width) {
+                        setIcon(icon);
+                    }
+                }
+                return this;
+            }
+        });
+
+        // Keep each column wide enough for its heading at the current font size.
+        TableColumnModel columns = table.getColumnModel();
+        FontMetrics metrics = table.getFontMetrics(headerFont);
+        int minimumWidth = 0;
+        for (int index = 0; index < columns.getColumnCount(); index++) {
+            TableColumn column = columns.getColumn(index);
+            int headerWidth = metrics.stringWidth(column.getHeaderValue().toString()) + 12;
+            column.setMinWidth(headerWidth);
+            minimumWidth += column.getMinWidth();
+        }
+
+        // Allow horizontal scrolling when the headings cannot fit.
+        if (table.getAutoResizeMode() != JTable.AUTO_RESIZE_OFF) {
+            int widthForHeaders = minimumWidth;
+            scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent event) {
+                    int mode = scrollPane.getViewport().getWidth() < widthForHeaders
+                            ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
+                    if (table.getAutoResizeMode() != mode) {
+                        table.setAutoResizeMode(mode);
+                    }
+                }
+            });
+        }
     }
 
-    private BookData loadBooks() throws SQLException {
+    private static final class BookData {
+        private final List<Book> books;
+        private final List<Author> authors;
+
+        BookData(List<Book> books, List<Author> authors) {
+            this.books = books;
+            this.authors = authors;
+        }
+
+        List<Book> getBooks() {
+            return books;
+        }
+
+        List<Author> getAuthors() {
+            return authors;
+        }
+    }
+
+    private BookData readBooksAndAuthors() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
             return new BookData(bookDao.findAll(connection), authorDao.findAll(connection));
         }
@@ -119,11 +214,11 @@ public class BooksPanel extends javax.swing.JPanel {
             return;
         }
         refreshRequested = false;
-        loadBooks(null, null, null);
+        runBookTask(null, null, null);
     }
 
     private void showBookData(BookData data) {
-        showBooks(data.books());
+        showBooks(data.getBooks());
         Set<String> genres = new LinkedHashSet<>();
         for (Book book : books) {
             genres.add(book.getGenre());
@@ -132,7 +227,7 @@ public class BooksPanel extends javax.swing.JPanel {
         sortedGenres.sort(String.CASE_INSENSITIVE_ORDER);
         genreComboBox.setModel(new DefaultComboBoxModel<>(sortedGenres.toArray(new String[0])));
         genreComboBox.setSelectedItem(null);
-        authorComboBox.setModel(new DefaultComboBoxModel<>(data.authors().toArray(new Author[0])));
+        authorComboBox.setModel(new DefaultComboBoxModel<>(data.getAuthors().toArray(new Author[0])));
         authorComboBox.setSelectedItem(null);
     }
 
@@ -207,40 +302,50 @@ public class BooksPanel extends javax.swing.JPanel {
         }
     }
 
-    private void saveBook(boolean updating) {
-        Book selected = selectedBook();
-        if (busy || updating != (selected != null)) {
+    private void addBook() {
+        if (busy || selectedBook() != null) {
             return;
         }
+        Book book = readBookForm(null);
+        if (book != null) {
+            runBookTask(() -> {
+                bookDao.create(book);
+                return true;
+            }, "Book saved.", "Could not save the book.");
+        }
+    }
 
+    private void updateBook() {
+        Book selected = selectedBook();
+        if (busy || selected == null) {
+            return;
+        }
+        Book book = readBookForm(selected.getBookId());
+        if (book != null) {
+            runBookTask(() -> bookDao.update(book), "Book updated.", "Could not update the book.");
+        }
+    }
+
+    private Book readBookForm(Integer bookId) {
         String title = bookTitleField.getText().strip();
         String isbn = isbnField.getText().strip();
         String genre = ((String) genreComboBox.getEditor().getItem()).strip();
         if (title.isEmpty() || genre.isEmpty()) {
             showError("Enter a title and genre.");
-            return;
+            return null;
         }
         if (selectedAuthors.isEmpty()) {
             showError("Add at least one author to the book.");
-            return;
+            return null;
         }
         if (exceedsLength(title, 150) || exceedsLength(isbn, 17) || exceedsLength(genre, 50)) {
             showError("Maximum lengths are 150 characters for Title, 17 for ISBN, and 50 for Genre.");
-            return;
+            return null;
         }
 
-        List<Author> authors = Collections.list(selectedAuthors.elements());
+        List<Author> bookAuthors = Collections.list(selectedAuthors.elements());
         String optionalIsbn = isbn.isEmpty() ? null : isbn;
-        if (updating) {
-            Book book = new Book(selected.getBookId(), title, optionalIsbn, genre, authors);
-            loadBooks(() -> bookDao.update(book), "Book updated.", "Could not update the book.");
-        } else {
-            Book book = new Book(title, optionalIsbn, genre, authors);
-            loadBooks(() -> {
-                bookDao.create(book);
-                return true;
-            }, "Book saved.", "Could not save the book.");
-        }
+        return new Book(bookId, title, optionalIsbn, genre, bookAuthors);
     }
 
     private static boolean exceedsLength(String value, int maximum) {
@@ -260,7 +365,7 @@ public class BooksPanel extends javax.swing.JPanel {
                 "Delete Book", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         busy = false;
         if (choice == JOptionPane.YES_OPTION) {
-            loadBooks(() -> bookDao.delete(book.getBookId()),
+            runBookTask(() -> bookDao.delete(book.getBookId()),
                     "Book deleted.", "Could not delete the book.");
         } else {
             updateControls();
@@ -269,7 +374,7 @@ public class BooksPanel extends javax.swing.JPanel {
     }
 
     // A refresh only reads the list. Save, Update and Delete write before reading it.
-    private void loadBooks(Callable<Boolean> change, String successMessage, String failureMessage) {
+    private void runBookTask(Callable<Boolean> change, String successMessage, String failureMessage) {
         busy = true;
         updateControls();
         new SwingWorker<BookData, Void>() {
@@ -283,7 +388,7 @@ public class BooksPanel extends javax.swing.JPanel {
                         return null;
                     }
                 }
-                return loadBooks();
+                return readBooksAndAuthors();
             }
 
             @Override
@@ -331,7 +436,8 @@ public class BooksPanel extends javax.swing.JPanel {
     }
 
     private static String databaseErrorMessage(Throwable cause, String failureMessage) {
-        if (cause instanceof SQLException exception) {
+        if (cause instanceof SQLException) {
+            SQLException exception = (SQLException) cause;
             return switch (exception.getErrorCode()) {
                 case 1451 -> "This book has physical copies and cannot be deleted.";
                 case 1452 -> "A selected author is no longer available. Refresh and select the authors again.";
@@ -409,6 +515,7 @@ public class BooksPanel extends javax.swing.JPanel {
         bookIdField.setText("Auto-generated");
         bookIdField.setFont(new java.awt.Font("Serif", 0, 14));
         bookIdField.setForeground(new java.awt.Color(20, 35, 55));
+        bookIdField.setBackground(new java.awt.Color(231, 229, 223));
         selectedAuthorsList.setFont(new java.awt.Font("Serif", 0, 14));
         selectedAuthorsList.setSelectionBackground(new java.awt.Color(14, 52, 83));
         selectedAuthorsList.setSelectionForeground(new java.awt.Color(255, 255, 255));
@@ -448,11 +555,13 @@ public class BooksPanel extends javax.swing.JPanel {
         authorComboBox.setToolTipText("Select an author to add");
         authorComboBox.setFont(new java.awt.Font("Serif", 0, 14));
         authorComboBox.setForeground(new java.awt.Color(20, 35, 55));
+        authorComboBox.addActionListener(this::authorComboBoxActionPerformed);
 
         addAuthorButton.setBackground(new java.awt.Color(14, 52, 83));
         addAuthorButton.setFont(new java.awt.Font("Serif", 1, 13));
         addAuthorButton.setForeground(new java.awt.Color(255, 255, 255));
         addAuthorButton.setText("Add Author");
+        addAuthorButton.addActionListener(this::addAuthorButtonActionPerformed);
 
         selectedAuthorsScrollPane.setViewportView(selectedAuthorsList);
 
@@ -460,26 +569,31 @@ public class BooksPanel extends javax.swing.JPanel {
         removeAuthorButton.setText("Remove Author");
         removeAuthorButton.setBackground(new java.awt.Color(14, 52, 83));
         removeAuthorButton.setForeground(new java.awt.Color(255, 255, 255));
+        removeAuthorButton.addActionListener(this::removeAuthorButtonActionPerformed);
 
         saveButton.setBackground(new java.awt.Color(26, 112, 107));
         saveButton.setFont(new java.awt.Font("Serif", 1, 13));
         saveButton.setForeground(new java.awt.Color(255, 255, 255));
         saveButton.setText("Save");
+        saveButton.addActionListener(this::saveButtonActionPerformed);
 
         updateButton.setBackground(new java.awt.Color(14, 52, 83));
         updateButton.setFont(new java.awt.Font("Serif", 1, 13));
         updateButton.setForeground(new java.awt.Color(255, 255, 255));
         updateButton.setText("Update");
+        updateButton.addActionListener(this::updateButtonActionPerformed);
 
         deleteButton.setBackground(new java.awt.Color(14, 52, 83));
         deleteButton.setFont(new java.awt.Font("Serif", 1, 13));
         deleteButton.setForeground(new java.awt.Color(255, 255, 255));
         deleteButton.setText("Delete");
+        deleteButton.addActionListener(this::deleteButtonActionPerformed);
 
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
         clearButton.setFont(new java.awt.Font("Serif", 1, 13));
         clearButton.setForeground(new java.awt.Color(255, 255, 255));
         clearButton.setText("Clear");
+        clearButton.addActionListener(this::clearButtonActionPerformed);
 
         javax.swing.GroupLayout bookFormPanelLayout = new javax.swing.GroupLayout(bookFormPanel);
         bookFormPanel.setLayout(bookFormPanelLayout);
@@ -547,16 +661,21 @@ public class BooksPanel extends javax.swing.JPanel {
 
         searchField.setToolTipText("Search by book ID, title, ISBN, or author name");
         searchField.setFont(new java.awt.Font("Serif", 0, 14));
+        searchField.addActionListener(this::searchFieldActionPerformed);
 
         searchButton.setFont(new java.awt.Font("Serif", 1, 13));
         searchButton.setText("Search");
         searchButton.setBackground(new java.awt.Color(26, 112, 107));
         searchButton.setForeground(new java.awt.Color(255, 255, 255));
+        searchButton.addActionListener(this::searchButtonActionPerformed);
 
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
         refreshButton.setText("Refresh");
         refreshButton.setBackground(new java.awt.Color(26, 112, 107));
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
+
+        booksScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         booksTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         booksTable.setModel(new javax.swing.table.DefaultTableModel(
@@ -575,6 +694,16 @@ public class BooksPanel extends javax.swing.JPanel {
                 return canEdit [columnIndex];
             }
         });
+        booksTable.setBackground(java.awt.Color.WHITE);
+        booksTable.setForeground(new java.awt.Color(20, 35, 55));
+        booksTable.setFillsViewportHeight(true);
+        booksTable.setGridColor(new java.awt.Color(231, 229, 223));
+        booksTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        booksTable.setRowHeight(25);
+        booksTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        booksTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        booksTable.setShowHorizontalLines(true);
+        booksTable.setShowVerticalLines(false);
         booksScrollPane.setViewportView(booksTable);
 
         bookListPanel.setOpaque(false);
@@ -639,6 +768,46 @@ public class BooksPanel extends javax.swing.JPanel {
                 .addGap(10, 10, 10))
         );
     }// </editor-fold>//GEN-END:initComponents
+
+    private void authorComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_authorComboBoxActionPerformed
+        updateControls();
+    }//GEN-LAST:event_authorComboBoxActionPerformed
+
+    private void addAuthorButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_addAuthorButtonActionPerformed
+        addSelectedAuthor();
+    }//GEN-LAST:event_addAuthorButtonActionPerformed
+
+    private void removeAuthorButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_removeAuthorButtonActionPerformed
+        removeSelectedAuthor();
+    }//GEN-LAST:event_removeAuthorButtonActionPerformed
+
+    private void saveButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveButtonActionPerformed
+        addBook();
+    }//GEN-LAST:event_saveButtonActionPerformed
+
+    private void updateButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_updateButtonActionPerformed
+        updateBook();
+    }//GEN-LAST:event_updateButtonActionPerformed
+
+    private void deleteButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_deleteButtonActionPerformed
+        deleteBook();
+    }//GEN-LAST:event_deleteButtonActionPerformed
+
+    private void clearButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearButtonActionPerformed
+        clearForm();
+    }//GEN-LAST:event_clearButtonActionPerformed
+
+    private void searchButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchButtonActionPerformed
+        searchBooks();
+    }//GEN-LAST:event_searchButtonActionPerformed
+
+    private void searchFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchFieldActionPerformed
+        searchBooks();
+    }//GEN-LAST:event_searchFieldActionPerformed
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        refreshBooks();
+    }//GEN-LAST:event_refreshButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton addAuthorButton;

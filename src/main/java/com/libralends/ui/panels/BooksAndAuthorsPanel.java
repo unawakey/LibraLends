@@ -4,12 +4,57 @@
  */
 package com.libralends.ui.panels;
 
-import com.libralends.ui.UiStyle;
+import java.awt.Color;
+import java.util.List;
+import javax.swing.JTabbedPane;
+import javax.swing.Painter;
+import javax.swing.UIDefaults;
+import javax.swing.UIManager;
+import javax.swing.plaf.nimbus.NimbusLookAndFeel;
+
 public class BooksAndAuthorsPanel extends javax.swing.JPanel {
 
     public BooksAndAuthorsPanel() {
         initComponents();
-        UiStyle.tabs(booksAndAuthorsTabs);
+        configureTabColors();
+    }
+
+    private void configureTabColors() {
+        if (!(UIManager.getLookAndFeel() instanceof NimbusLookAndFeel)) {
+            return;
+        }
+
+        // Scope the colors to this tab strip and keep Nimbus layout and keyboard behavior.
+        Color muted = new Color(231, 229, 223);
+        Color section = new Color(245, 241, 232);
+        Color navy = new Color(14, 52, 83);
+        UIDefaults colors = new UIDefaults();
+        String tab = "TabbedPane:TabbedPaneTab";
+        colors.put(tab + "[Enabled].backgroundPainter", tabBackground(muted, section));
+        colors.put(tab + "[Enabled+MouseOver].backgroundPainter", tabBackground(section, section));
+        colors.put(tab + "[Enabled+Pressed].backgroundPainter", tabBackground(section, section));
+        Color focusBorder = new Color(244, 239, 226);
+        for (String state : List.of("Selected", "MouseOver+Selected", "Pressed+Selected",
+                "Focused+Selected", "Focused+MouseOver+Selected", "Focused+Pressed+Selected")) {
+            Color border = state.startsWith("Focused") ? focusBorder : section;
+            colors.put(tab + "[" + state + "].backgroundPainter", tabBackground(navy, border));
+            colors.put(tab + "[" + state + "].textForeground", Color.WHITE);
+        }
+        Painter<JTabbedPane> tabRule = (graphics, component, width, height) -> {
+            graphics.setColor(muted);
+            graphics.drawLine(0, height - 1, width - 1, height - 1);
+        };
+        colors.put("TabbedPane:TabbedPaneTabArea[Enabled].backgroundPainter", tabRule);
+        booksAndAuthorsTabs.putClientProperty("Nimbus.Overrides", colors);
+    }
+
+    private static Painter<JTabbedPane> tabBackground(Color background, Color border) {
+        return (graphics, component, width, height) -> {
+            graphics.setColor(background);
+            graphics.fillRect(0, 0, width, height);
+            graphics.setColor(border);
+            graphics.drawRect(0, 0, width - 1, height - 1);
+        };
     }
 
     /**

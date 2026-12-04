@@ -12,10 +12,10 @@ public final class Student {
 
     public Student(String studentId, String firstName, String lastName, String course, String contactNo) {
         this.studentId = requireNonBlank(studentId, "studentId");
-        this.firstName = requireNonBlank(firstName, "firstName");
-        this.lastName = requireNonBlank(lastName, "lastName");
-        this.course = requireNonBlank(course, "course");
-        this.contactNo = requireNonBlank(contactNo, "contactNo");
+        setFirstName(firstName);
+        setLastName(lastName);
+        setCourse(course);
+        setContactNo(contactNo);
     }
 
     public String getStudentId() {

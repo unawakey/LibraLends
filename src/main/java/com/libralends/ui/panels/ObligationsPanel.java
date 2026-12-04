@@ -6,12 +6,12 @@ import com.libralends.model.Student;
 import com.libralends.model.enums.BorrowingStatus;
 import com.libralends.model.enums.ObligationStatus;
 import com.libralends.service.BorrowingService;
-import com.libralends.ui.UiStyle;
 
+import java.awt.Color;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Predicate;
 import javax.swing.DefaultComboBoxModel;
+import javax.swing.JButton;
 import javax.swing.RowFilter;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
@@ -29,8 +29,15 @@ public class ObligationsPanel extends javax.swing.JPanel {
 
     public ObligationsPanel() {
         initComponents();
-        UiStyle.buttonContrast(resolveObligationButton, clearButton, searchButton, refreshButton);
-        UiStyle.readOnlyAppearance(notesArea);
+        JButton[] actionButtons = {resolveObligationButton, clearButton, searchButton, refreshButton};
+        for (JButton button : actionButtons) {
+            Color enabledText = button.getForeground();
+            button.addPropertyChangeListener("enabled", event ->
+                    button.setForeground(button.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        }
+        Color editableBackground = notesArea.getBackground();
+        notesArea.addPropertyChangeListener("editable", event ->
+                notesArea.setBackground(notesArea.isEditable() ? editableBackground : new Color(231, 229, 223)));
         recordsModel = (DefaultTableModel) obligationsTable.getModel();
         rowSorter = new TableRowSorter<>(recordsModel);
         BorrowersCardPanel.configureTable(obligationsTable, recordsScrollPane, rowSorter,
@@ -45,12 +52,6 @@ public class ObligationsPanel extends javax.swing.JPanel {
         });
 
         filterComboBox.setModel(new DefaultComboBoxModel<>(StatusFilter.values()));
-        filterComboBox.addActionListener(event -> applyFilters());
-        searchField.addActionListener(event -> applyFilters());
-        searchButton.addActionListener(event -> applyFilters());
-        refreshButton.addActionListener(event -> card.refresh());
-        resolveObligationButton.addActionListener(event -> resolveObligation());
-        clearButton.addActionListener(event -> obligationsTable.clearSelection());
         applyFilters();
         showRecord(null);
     }
@@ -122,17 +123,20 @@ public class ObligationsPanel extends javax.swing.JPanel {
     private void applyFilters() {
         String query = searchField.getText().strip().toLowerCase(Locale.ROOT);
         StatusFilter filter = (StatusFilter) filterComboBox.getSelectedItem();
-        Predicate<BorrowingRecord> matches = record ->
-                filter.matches(record) && BorrowersCardPanel.matchesSearch(record, query);
-        if (selectedRecord != null && !matches.test(selectedRecord)) {
+        if (selectedRecord != null && !matchesFilters(selectedRecord, filter, query)) {
             obligationsTable.clearSelection();
         }
         rowSorter.setRowFilter(new RowFilter<>() {
             @Override
             public boolean include(Entry<? extends DefaultTableModel, ? extends Integer> entry) {
-                return matches.test(records.get(entry.getIdentifier()));
+                BorrowingRecord record = records.get(entry.getIdentifier());
+                return matchesFilters(record, filter, query);
             }
         });
+    }
+
+    private static boolean matchesFilters(BorrowingRecord record, StatusFilter filter, String query) {
+        return filter.matches(record) && BorrowersCardPanel.matchesSearch(record, query);
     }
 
     private void showRecord(BorrowingRecord record) {
@@ -446,11 +450,13 @@ public class ObligationsPanel extends javax.swing.JPanel {
         resolveObligationButton.setForeground(new java.awt.Color(255, 255, 255));
         resolveObligationButton.setBackground(new java.awt.Color(26, 112, 107));
         resolveObligationButton.setText("Resolve Obligation");
+        resolveObligationButton.addActionListener(this::resolveObligationButtonActionPerformed);
 
         clearButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         clearButton.setForeground(new java.awt.Color(255, 255, 255));
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
         clearButton.setText("Clear");
+        clearButton.addActionListener(this::clearButtonActionPerformed);
 
         javax.swing.GroupLayout actionsPanelLayout = new javax.swing.GroupLayout(actionsPanel);
         actionsPanel.setLayout(actionsPanelLayout);
@@ -476,19 +482,23 @@ public class ObligationsPanel extends javax.swing.JPanel {
 
         searchField.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
         searchField.setToolTipText("Search by borrow ID, student ID, student name, copy ID, or book title");
+        searchField.addActionListener(this::searchFieldActionPerformed);
 
         filterComboBox.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
         filterComboBox.setToolTipText("Filter obligations by status");
+        filterComboBox.addActionListener(this::filterComboBoxActionPerformed);
 
         searchButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         searchButton.setForeground(new java.awt.Color(255, 255, 255));
         searchButton.setBackground(new java.awt.Color(26, 112, 107));
         searchButton.setText("Search");
+        searchButton.addActionListener(this::searchButtonActionPerformed);
 
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
         refreshButton.setBackground(new java.awt.Color(26, 112, 107));
         refreshButton.setText("Refresh");
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
 
         javax.swing.GroupLayout searchPanelLayout = new javax.swing.GroupLayout(searchPanel);
         searchPanel.setLayout(searchPanelLayout);
@@ -513,6 +523,8 @@ public class ObligationsPanel extends javax.swing.JPanel {
             .addComponent(searchButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
             .addComponent(refreshButton, javax.swing.GroupLayout.PREFERRED_SIZE, 32, javax.swing.GroupLayout.PREFERRED_SIZE)
         );
+
+        recordsScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         obligationsTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         obligationsTable.setFillsViewportHeight(true);
@@ -541,6 +553,14 @@ public class ObligationsPanel extends javax.swing.JPanel {
                 return canEdit [columnIndex];
             }
         });
+        obligationsTable.setBackground(java.awt.Color.WHITE);
+        obligationsTable.setForeground(new java.awt.Color(20, 35, 55));
+        obligationsTable.setGridColor(new java.awt.Color(231, 229, 223));
+        obligationsTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        obligationsTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        obligationsTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        obligationsTable.setShowHorizontalLines(true);
+        obligationsTable.setShowVerticalLines(false);
         recordsScrollPane.setViewportView(obligationsTable);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
@@ -569,6 +589,30 @@ public class ObligationsPanel extends javax.swing.JPanel {
                 .addComponent(recordsScrollPane, 65, 165, Short.MAX_VALUE))
         );
     }// </editor-fold>//GEN-END:initComponents
+
+    private void filterComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_filterComboBoxActionPerformed
+        applyFilters();
+    }//GEN-LAST:event_filterComboBoxActionPerformed
+
+    private void searchFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchFieldActionPerformed
+        applyFilters();
+    }//GEN-LAST:event_searchFieldActionPerformed
+
+    private void searchButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchButtonActionPerformed
+        applyFilters();
+    }//GEN-LAST:event_searchButtonActionPerformed
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        card.refresh();
+    }//GEN-LAST:event_refreshButtonActionPerformed
+
+    private void resolveObligationButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_resolveObligationButtonActionPerformed
+        resolveObligation();
+    }//GEN-LAST:event_resolveObligationButtonActionPerformed
+
+    private void clearButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearButtonActionPerformed
+        obligationsTable.clearSelection();
+    }//GEN-LAST:event_clearButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel actionsPanel;

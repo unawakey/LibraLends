@@ -23,8 +23,8 @@ public final class BookCopy {
         }
         this.copyId = copyId;
         this.book = Objects.requireNonNull(book, "book");
-        this.circulationPolicy = Objects.requireNonNull(circulationPolicy, "circulationPolicy");
-        this.physicalCondition = Objects.requireNonNull(physicalCondition, "physicalCondition");
+        setCirculationPolicy(circulationPolicy);
+        setPhysicalCondition(physicalCondition);
     }
 
     public String getCopyId() {

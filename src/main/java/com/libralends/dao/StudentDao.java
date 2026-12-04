@@ -15,6 +15,7 @@ public final class StudentDao {
 
     private static final String COLUMNS =
             "student_id, first_name, last_name, course, contact_no";
+    private static final String SELECT_BY_ID = "SELECT " + COLUMNS + " FROM student WHERE student_id = ?";
 
     public boolean create(Student student) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
@@ -42,21 +43,23 @@ public final class StudentDao {
     }
 
     public Optional<Student> findById(Connection connection, String studentId) throws SQLException {
-        return readStudentById(connection, studentId, "");
+        return readStudentById(connection, studentId, SELECT_BY_ID);
     }
 
     /** Locks the student row for the duration of the caller's transaction. */
     public Optional<Student> findByIdForUpdate(Connection connection, String studentId) throws SQLException {
-        return readStudentById(connection, studentId, " FOR UPDATE");
+        return readStudentById(connection, studentId, SELECT_BY_ID + " FOR UPDATE");
     }
 
-    private Optional<Student> readStudentById(Connection connection, String studentId, String lockClause)
+    private Optional<Student> readStudentById(Connection connection, String studentId, String sql)
             throws SQLException {
-        String sql = "SELECT " + COLUMNS + " FROM student WHERE student_id = ?" + lockClause;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, studentId);
             try (ResultSet results = statement.executeQuery()) {
-                return results.next() ? Optional.of(mapStudent(results)) : Optional.empty();
+                if (results.next()) {
+                    return Optional.of(mapStudent(results));
+                }
+                return Optional.empty();
             }
         }
     }

@@ -74,7 +74,10 @@ public final class BookDao {
             statement.setInt(1, bookId);
             try (ResultSet results = statement.executeQuery()) {
                 List<Book> books = mapBooks(results);
-                return books.isEmpty() ? Optional.empty() : Optional.of(books.getFirst());
+                if (books.isEmpty()) {
+                    return Optional.empty();
+                }
+                return Optional.of(books.getFirst());
             }
         }
     }
@@ -190,26 +193,19 @@ public final class BookDao {
 
     private static List<Book> mapBooks(ResultSet results) throws SQLException {
         List<Book> books = new ArrayList<>();
-        Book book = null;
-        List<Author> authors = new ArrayList<>();
-
-        // The query puts all rows for each book next to each other.
-        while (results.next()) {
+        boolean hasRow = results.next();
+        while (hasRow) {
             int bookId = results.getInt("book_id");
-            Author author = AuthorDao.mapAuthor(results);
-            if (book == null || bookId != book.getBookId()) {
-                if (book != null) {
-                    book.setAuthors(authors);
-                }
-                book = mapBook(results, author);
-                books.add(book);
-                authors = new ArrayList<>();
-            }
-            authors.add(author);
-        }
-        // There is no next row to finish the last book.
-        if (book != null) {
-            book.setAuthors(authors);
+            String title = results.getString("title");
+            String isbn = results.getString("isbn");
+            String genre = results.getString("genre");
+            List<Author> authors = new ArrayList<>();
+            // The join returns one row per author, with each book's rows together.
+            do {
+                authors.add(AuthorDao.mapAuthor(results));
+                hasRow = results.next();
+            } while (hasRow && results.getInt("book_id") == bookId);
+            books.add(new Book(bookId, title, isbn, genre, authors));
         }
         return books;
     }

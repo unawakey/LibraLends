@@ -13,7 +13,13 @@ import com.libralends.model.Book;
 import com.libralends.model.BookCopy;
 import com.libralends.model.enums.CirculationPolicy;
 import com.libralends.model.enums.PhysicalCondition;
-import com.libralends.ui.UiStyle;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.beans.Beans;
 import java.sql.Connection;
@@ -23,14 +29,25 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.Icon;
+import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
+import javax.swing.RowSorter;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 import javax.swing.table.TableRowSorter;
 
 public class BookCopiesPanel extends javax.swing.JPanel {
@@ -47,8 +64,15 @@ public class BookCopiesPanel extends javax.swing.JPanel {
 
     public BookCopiesPanel() {
         initComponents();
-        UiStyle.buttonContrast(saveButton, updateButton, deleteButton, clearButton, searchButton, refreshButton);
-        UiStyle.readOnlyAppearance(copyIdField);
+        JButton[] actionButtons = {saveButton, updateButton, deleteButton, clearButton, searchButton, refreshButton};
+        for (JButton button : actionButtons) {
+            Color enabledText = button.getForeground();
+            button.addPropertyChangeListener("enabled", event ->
+                    button.setForeground(button.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        }
+        Color editableBackground = copyIdField.getBackground();
+        copyIdField.addPropertyChangeListener("editable", event ->
+                copyIdField.setBackground(copyIdField.isEditable() ? editableBackground : new Color(231, 229, 223)));
         copyTableModel = (DefaultTableModel) copiesTable.getModel();
         rowSorter = new TableRowSorter<>(copyTableModel);
         copiesTable.setRowSorter(rowSorter);
@@ -56,7 +80,7 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         for (int column = 0; column < columnWidths.length; column++) {
             copiesTable.getColumnModel().getColumn(column).setPreferredWidth(columnWidths[column]);
         }
-        UiStyle.table(copiesTable, copiesScrollPane);
+        configureTableHeader();
         copiesTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         copiesTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
@@ -74,21 +98,6 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         policyComboBox.setModel(new DefaultComboBoxModel<>(CirculationPolicy.values()));
         setLabelRenderer(policyComboBox, BookCopiesPanel::label);
         setLabelRenderer(conditionComboBox, BookCopiesPanel::label);
-        bookComboBox.addActionListener(event -> updateControls());
-        policyComboBox.addActionListener(event -> showAvailability());
-        conditionComboBox.addActionListener(event -> showAvailability());
-
-        saveButton.addActionListener(event -> saveCopy(false));
-        updateButton.addActionListener(event -> saveCopy(true));
-        deleteButton.addActionListener(event -> deleteCopy());
-        clearButton.addActionListener(event -> clearForm());
-        searchButton.addActionListener(event -> searchCopies());
-        searchField.addActionListener(event -> searchCopies());
-        refreshButton.addActionListener(event -> {
-            searchField.setText("");
-            searchCopies();
-            refreshCopies();
-        });
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
                     && isShowing() && !Beans.isDesignTime()) {
@@ -96,6 +105,76 @@ public class BookCopiesPanel extends javax.swing.JPanel {
             }
         });
         clearForm();
+    }
+
+    private void configureTableHeader() {
+        JTable table = copiesTable;
+        JScrollPane scrollPane = copiesScrollPane;
+        scrollPane.setColumnHeaderView(table.getTableHeader());
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        Color headerBackground = new Color(14, 52, 83);
+        Border headerPadding = BorderFactory.createEmptyBorder(4, 5, 4, 5);
+        Font headerFont = table.getFont().deriveFont(Font.BOLD);
+        int headerHeight = table.getFontMetrics(headerFont).getHeight() + 8;
+        table.getTableHeader().setPreferredSize(new Dimension(0, headerHeight));
+        table.getTableHeader().setBackground(headerBackground);
+        table.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                setBackground(headerBackground);
+                setForeground(Color.WHITE);
+                setFont(headerFont);
+                setBorder(headerPadding);
+                setIcon(null);
+                setHorizontalTextPosition(LEADING);
+
+                List<? extends RowSorter.SortKey> keys =
+                        table.getRowSorter() == null ? List.of() : table.getRowSorter().getSortKeys();
+                if (!keys.isEmpty() && keys.getFirst().getColumn() == table.convertColumnIndexToModel(column)) {
+                    String iconKey = switch (keys.getFirst().getSortOrder()) {
+                        case ASCENDING -> "Table.ascendingSortIcon";
+                        case DESCENDING -> "Table.descendingSortIcon";
+                        case UNSORTED -> null;
+                    };
+                    Icon icon = iconKey == null ? null : UIManager.getIcon(iconKey);
+                    int width = table.getColumnModel().getColumn(column).getWidth();
+                    if (icon != null && getFontMetrics(headerFont).stringWidth(getText())
+                            + 10 + getIconTextGap() + icon.getIconWidth() <= width) {
+                        setIcon(icon);
+                    }
+                }
+                return this;
+            }
+        });
+
+        // Keep each column wide enough for its heading at the current font size.
+        TableColumnModel columns = table.getColumnModel();
+        FontMetrics metrics = table.getFontMetrics(headerFont);
+        int minimumWidth = 0;
+        for (int index = 0; index < columns.getColumnCount(); index++) {
+            TableColumn column = columns.getColumn(index);
+            int headerWidth = metrics.stringWidth(column.getHeaderValue().toString()) + 12;
+            column.setMinWidth(headerWidth);
+            minimumWidth += column.getMinWidth();
+        }
+
+        // Allow horizontal scrolling when the headings cannot fit.
+        if (table.getAutoResizeMode() != JTable.AUTO_RESIZE_OFF) {
+            int widthForHeaders = minimumWidth;
+            scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent event) {
+                    int mode = scrollPane.getViewport().getWidth() < widthForHeaders
+                            ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
+                    if (table.getAutoResizeMode() != mode) {
+                        table.setAutoResizeMode(mode);
+                    }
+                }
+            });
+        }
     }
 
     private static <T> void setLabelRenderer(JComboBox<T> comboBox, Function<T, String> label) {
@@ -119,11 +198,27 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         };
     }
 
-    private record CopyData(List<InventoryEntry> copies, List<Book> books) {
+    private static final class CopyData {
+        private final List<InventoryEntry> copies;
+        private final List<Book> books;
+
+        CopyData(List<InventoryEntry> copies, List<Book> books) {
+            this.copies = copies;
+            this.books = books;
+        }
+
+        List<InventoryEntry> getCopies() {
+            return copies;
+        }
+
+        List<Book> getBooks() {
+            return books;
+        }
     }
 
     private CopyData loadCopies() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
+            // Read the inventory and book choices from the same database snapshot.
             connection.setReadOnly(true);
             connection.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);
             connection.setAutoCommit(false);
@@ -175,7 +270,7 @@ public class BookCopiesPanel extends javax.swing.JPanel {
     private void showCopies(CopyData data) {
         clearForm();
         copyTableModel.setRowCount(0);
-        copies = data.copies();
+        copies = data.getCopies();
         for (InventoryEntry entry : copies) {
             BookCopy copy = entry.copy();
             copyTableModel.addRow(new Object[] {
@@ -184,7 +279,7 @@ public class BookCopiesPanel extends javax.swing.JPanel {
                         copy.getPhysicalCondition(), entry.activelyBorrowed())
             });
         }
-        bookComboBox.setModel(new DefaultComboBoxModel<>(data.books().toArray(new Book[0])));
+        bookComboBox.setModel(new DefaultComboBoxModel<>(data.getBooks().toArray(new Book[0])));
         clearForm();
     }
 
@@ -251,15 +346,8 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         }
     }
 
-    private void saveCopy(boolean updating) {
-        InventoryEntry entry = selectedCopy();
-        if (busy || updating != (entry != null) || (entry != null && entry.activelyBorrowed())) {
-            return;
-        }
-        CirculationPolicy policy = (CirculationPolicy) policyComboBox.getSelectedItem();
-        PhysicalCondition condition = (PhysicalCondition) conditionComboBox.getSelectedItem();
-        if (updating) {
-            updateInventory(entry.copy(), policy, condition);
+    private void addCopy() {
+        if (busy || selectedCopy() != null) {
             return;
         }
 
@@ -273,8 +361,20 @@ public class BookCopiesPanel extends javax.swing.JPanel {
             showError("Copy ID must be 20 characters or fewer.");
             return;
         }
+        CirculationPolicy policy = (CirculationPolicy) policyComboBox.getSelectedItem();
+        PhysicalCondition condition = (PhysicalCondition) conditionComboBox.getSelectedItem();
         BookCopy copy = new BookCopy(copyId, book, policy, condition);
         saveCopyChange(() -> copyDao.create(copy), "Book copy saved.", "Could not save the book copy.");
+    }
+
+    private void updateCopy() {
+        InventoryEntry entry = selectedCopy();
+        if (busy || entry == null || entry.activelyBorrowed()) {
+            return;
+        }
+        CirculationPolicy policy = (CirculationPolicy) policyComboBox.getSelectedItem();
+        PhysicalCondition condition = (PhysicalCondition) conditionComboBox.getSelectedItem();
+        updateInventory(entry.copy(), policy, condition);
     }
 
     private void updateInventory(BookCopy copy, CirculationPolicy policy, PhysicalCondition condition) {
@@ -396,7 +496,8 @@ public class BookCopiesPanel extends javax.swing.JPanel {
     }
 
     private static String databaseErrorMessage(Throwable cause, String failureMessage) {
-        if (cause instanceof SQLException exception) {
+        if (cause instanceof SQLException) {
+            SQLException exception = (SQLException) cause;
             return switch (exception.getErrorCode()) {
                 case 1062 -> "A book copy with that ID already exists.";
                 case 1451 -> "This copy has borrowing history and cannot be deleted.";
@@ -424,9 +525,15 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         policyComboBox.setEnabled(!busy && !borrowed);
         conditionComboBox.setEnabled(!busy && !borrowed && !lost && !pending);
         policyComboBox.setToolTipText(borrowed ? "This copy is currently borrowed." : null);
-        conditionComboBox.setToolTipText(borrowed ? "This copy is currently borrowed."
-                : lost ? "Lost copies require the loss or recovery workflow."
-                : pending ? "This copy has a pending borrowing obligation." : null);
+        String conditionHelp = null;
+        if (borrowed) {
+            conditionHelp = "This copy is currently borrowed.";
+        } else if (lost) {
+            conditionHelp = "Lost copies require the loss or recovery workflow.";
+        } else if (pending) {
+            conditionHelp = "This copy has a pending borrowing obligation.";
+        }
+        conditionComboBox.setToolTipText(conditionHelp);
         copiesTable.setEnabled(!busy);
         searchField.setEnabled(!busy);
         searchButton.setEnabled(!busy);
@@ -483,14 +590,17 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         bookComboBox.setName("bookComboBox");
         bookComboBox.setFont(new java.awt.Font("Serif", 0, 14));
         bookComboBox.setForeground(new java.awt.Color(20, 35, 55));
+        bookComboBox.addActionListener(this::bookComboBoxActionPerformed);
         policyLabel.setName("policyLabel");
         policyComboBox.setName("policyComboBox");
         policyComboBox.setFont(new java.awt.Font("Serif", 0, 14));
         policyComboBox.setForeground(new java.awt.Color(20, 35, 55));
+        policyComboBox.addActionListener(this::policyComboBoxActionPerformed);
         conditionLabel.setName("conditionLabel");
         conditionComboBox.setName("conditionComboBox");
         conditionComboBox.setFont(new java.awt.Font("Serif", 0, 14));
         conditionComboBox.setForeground(new java.awt.Color(20, 35, 55));
+        conditionComboBox.addActionListener(this::conditionComboBoxActionPerformed);
         availabilityLabel.setName("availabilityLabel");
         availabilityField.setName("availabilityField");
         saveButton.setName("saveButton");
@@ -535,21 +645,25 @@ public class BookCopiesPanel extends javax.swing.JPanel {
         saveButton.setFont(new java.awt.Font("Serif", 1, 13));
         saveButton.setForeground(new java.awt.Color(255, 255, 255));
         saveButton.setText("Save");
+        saveButton.addActionListener(this::saveButtonActionPerformed);
 
         updateButton.setBackground(new java.awt.Color(14, 52, 83));
         updateButton.setFont(new java.awt.Font("Serif", 1, 13));
         updateButton.setForeground(new java.awt.Color(255, 255, 255));
         updateButton.setText("Update");
+        updateButton.addActionListener(this::updateButtonActionPerformed);
 
         deleteButton.setBackground(new java.awt.Color(14, 52, 83));
         deleteButton.setFont(new java.awt.Font("Serif", 1, 13));
         deleteButton.setForeground(new java.awt.Color(255, 255, 255));
         deleteButton.setText("Delete");
+        deleteButton.addActionListener(this::deleteButtonActionPerformed);
 
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
         clearButton.setFont(new java.awt.Font("Serif", 1, 13));
         clearButton.setForeground(new java.awt.Color(255, 255, 255));
         clearButton.setText("Clear");
+        clearButton.addActionListener(this::clearButtonActionPerformed);
 
         javax.swing.GroupLayout copyFormPanelLayout = new javax.swing.GroupLayout(copyFormPanel);
         copyFormPanel.setLayout(copyFormPanelLayout);
@@ -605,16 +719,21 @@ public class BookCopiesPanel extends javax.swing.JPanel {
 
         searchField.setToolTipText("Search by copy ID, book ID, or book title");
         searchField.setFont(new java.awt.Font("Serif", 0, 14));
+        searchField.addActionListener(this::searchFieldActionPerformed);
 
         searchButton.setFont(new java.awt.Font("Serif", 1, 13));
         searchButton.setText("Search");
         searchButton.setBackground(new java.awt.Color(26, 112, 107));
         searchButton.setForeground(new java.awt.Color(255, 255, 255));
+        searchButton.addActionListener(this::searchButtonActionPerformed);
 
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
         refreshButton.setText("Refresh");
         refreshButton.setBackground(new java.awt.Color(26, 112, 107));
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
+
+        copiesScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         copiesTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         copiesTable.setModel(new javax.swing.table.DefaultTableModel(
@@ -633,6 +752,16 @@ public class BookCopiesPanel extends javax.swing.JPanel {
                 return canEdit [columnIndex];
             }
         });
+        copiesTable.setBackground(java.awt.Color.WHITE);
+        copiesTable.setForeground(new java.awt.Color(20, 35, 55));
+        copiesTable.setFillsViewportHeight(true);
+        copiesTable.setGridColor(new java.awt.Color(231, 229, 223));
+        copiesTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        copiesTable.setRowHeight(25);
+        copiesTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        copiesTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        copiesTable.setShowHorizontalLines(true);
+        copiesTable.setShowVerticalLines(false);
         copiesScrollPane.setViewportView(copiesTable);
 
         copyListPanel.setOpaque(false);
@@ -697,6 +826,48 @@ public class BookCopiesPanel extends javax.swing.JPanel {
                 .addGap(10, 10, 10))
         );
     }// </editor-fold>//GEN-END:initComponents
+
+    private void bookComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_bookComboBoxActionPerformed
+        updateControls();
+    }//GEN-LAST:event_bookComboBoxActionPerformed
+
+    private void policyComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_policyComboBoxActionPerformed
+        showAvailability();
+    }//GEN-LAST:event_policyComboBoxActionPerformed
+
+    private void conditionComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_conditionComboBoxActionPerformed
+        showAvailability();
+    }//GEN-LAST:event_conditionComboBoxActionPerformed
+
+    private void saveButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveButtonActionPerformed
+        addCopy();
+    }//GEN-LAST:event_saveButtonActionPerformed
+
+    private void updateButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_updateButtonActionPerformed
+        updateCopy();
+    }//GEN-LAST:event_updateButtonActionPerformed
+
+    private void deleteButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_deleteButtonActionPerformed
+        deleteCopy();
+    }//GEN-LAST:event_deleteButtonActionPerformed
+
+    private void clearButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearButtonActionPerformed
+        clearForm();
+    }//GEN-LAST:event_clearButtonActionPerformed
+
+    private void searchButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchButtonActionPerformed
+        searchCopies();
+    }//GEN-LAST:event_searchButtonActionPerformed
+
+    private void searchFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchFieldActionPerformed
+        searchCopies();
+    }//GEN-LAST:event_searchFieldActionPerformed
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        searchField.setText("");
+        searchCopies();
+        refreshCopies();
+    }//GEN-LAST:event_refreshButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JTextField availabilityField;

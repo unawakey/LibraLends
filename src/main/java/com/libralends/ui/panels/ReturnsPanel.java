@@ -5,15 +5,16 @@ import com.libralends.model.BorrowingRecord;
 import com.libralends.model.Student;
 import com.libralends.model.enums.ReturnCondition;
 import com.libralends.service.BorrowingService;
-import com.libralends.ui.UiStyle;
 import com.libralends.ui.panels.BorrowersCardPanel.TransactionOutcome;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.JButton;
 import javax.swing.RowFilter;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
@@ -32,8 +33,15 @@ public class ReturnsPanel extends javax.swing.JPanel {
 
     public ReturnsPanel() {
         initComponents();
-        UiStyle.buttonContrast(completeButton, clearButton, searchButton, refreshButton);
-        UiStyle.readOnlyAppearance(additionalNotesArea);
+        JButton[] actionButtons = {completeButton, clearButton, searchButton, refreshButton};
+        for (JButton button : actionButtons) {
+            Color enabledText = button.getForeground();
+            button.addPropertyChangeListener("enabled", event ->
+                    button.setForeground(button.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        }
+        Color editableBackground = additionalNotesArea.getBackground();
+        additionalNotesArea.addPropertyChangeListener("editable", event ->
+                additionalNotesArea.setBackground(additionalNotesArea.isEditable() ? editableBackground : new Color(231, 229, 223)));
         outcomeLabel.setLabelFor(outcomeComboBox);
         previousNotesLabel.setLabelFor(previousNotesArea);
         additionalNotesLabel.setLabelFor(additionalNotesArea);
@@ -53,12 +61,6 @@ public class ReturnsPanel extends javax.swing.JPanel {
         outcomeComboBox.setRenderer((list, value, index, selected, focused) ->
                 outcomeRenderer.getListCellRendererComponent(list,
                         value == null ? "Select an outcome" : value.toString(), index, selected, focused));
-        outcomeComboBox.addActionListener(event -> updateControls());
-        searchField.addActionListener(event -> applySearch());
-        searchButton.addActionListener(event -> applySearch());
-        refreshButton.addActionListener(event -> card.refresh());
-        completeButton.addActionListener(event -> completeBorrowing());
-        clearButton.addActionListener(event -> clearSelection());
         clearSelection();
     }
 
@@ -229,6 +231,7 @@ public class ReturnsPanel extends javax.swing.JPanel {
 
         detailsPanel.setBackground(new java.awt.Color(245, 241, 232));
         detailsPanel.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
+        detailsPanel.setPreferredSize(new java.awt.Dimension(340, 195));
 
         detailsHeading.setText("Borrowing Details");
         detailsHeading.setFont(new java.awt.Font("Serif", 1, 16));
@@ -260,9 +263,11 @@ public class ReturnsPanel extends javax.swing.JPanel {
 
         outcomeComboBox.setFont(new java.awt.Font("Serif", 0, 13));
         outcomeComboBox.setToolTipText("Transaction outcome");
+        outcomeComboBox.addActionListener(this::outcomeComboBoxActionPerformed);
 
         transactionNotesPanel.setBackground(new java.awt.Color(245, 241, 232));
         transactionNotesPanel.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
+        transactionNotesPanel.setPreferredSize(new java.awt.Dimension(340, 195));
 
         previousNotesLabel.setText("Previous Notes");
         previousNotesLabel.setFont(new java.awt.Font("Serif", 1, 13));
@@ -295,11 +300,13 @@ public class ReturnsPanel extends javax.swing.JPanel {
         completeButton.setFont(new java.awt.Font("Serif", 1, 13));
         completeButton.setForeground(new java.awt.Color(255, 255, 255));
         completeButton.setBackground(new java.awt.Color(14, 52, 83));
+        completeButton.addActionListener(this::completeButtonActionPerformed);
 
         clearButton.setText("Clear");
         clearButton.setFont(new java.awt.Font("Serif", 1, 13));
         clearButton.setForeground(new java.awt.Color(255, 255, 255));
         clearButton.setBackground(new java.awt.Color(14, 52, 83));
+        clearButton.addActionListener(this::clearButtonActionPerformed);
 
         searchPanel.setBackground(new java.awt.Color(244, 239, 226));
 
@@ -310,18 +317,31 @@ public class ReturnsPanel extends javax.swing.JPanel {
         searchField.setColumns(15);
         searchField.setFont(new java.awt.Font("Serif", 0, 13));
         searchField.setToolTipText("Borrow ID, student, book title, or Copy ID");
+        searchField.addActionListener(this::searchFieldActionPerformed);
 
         searchButton.setText("Search");
         searchButton.setFont(new java.awt.Font("Serif", 1, 13));
         searchButton.setForeground(new java.awt.Color(255, 255, 255));
         searchButton.setBackground(new java.awt.Color(26, 112, 107));
+        searchButton.addActionListener(this::searchButtonActionPerformed);
 
         refreshButton.setText("Refresh");
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
         refreshButton.setBackground(new java.awt.Color(26, 112, 107));
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
 
+        returnsTable.setBackground(java.awt.Color.WHITE);
+        returnsTable.setForeground(new java.awt.Color(20, 35, 55));
+        returnsTable.setGridColor(new java.awt.Color(231, 229, 223));
+        returnsTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        returnsTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        returnsTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        returnsTable.setShowHorizontalLines(true);
+        returnsTable.setShowVerticalLines(false);
         recordsScrollPane.setViewportView(returnsTable);
+        recordsScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
+
         returnsTable.setFont(new java.awt.Font("Serif", 0, 12));
         returnsTable.setFillsViewportHeight(true);
         returnsTable.setAutoResizeMode(0);
@@ -370,8 +390,7 @@ public class ReturnsPanel extends javax.swing.JPanel {
                     .addComponent(previousNotesScrollPane, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(additionalNotesLabel)
                     .addComponent(additionalNotesScrollPane, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addGroup(transactionNotesPanelLayout.createSequentialGroup()
-                        .addGap(0, 0, Short.MAX_VALUE)
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, transactionNotesPanelLayout.createSequentialGroup()
                         .addComponent(completeButton)
                         .addGap(6, 6, 6)
                         .addComponent(clearButton)))
@@ -432,21 +451,45 @@ public class ReturnsPanel extends javax.swing.JPanel {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                 .addGroup(layout.createSequentialGroup()
-                    .addComponent(detailsPanel, 0, 340, Short.MAX_VALUE)
+                    .addComponent(detailsPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addGap(8, 8, 8)
-                    .addComponent(transactionNotesPanel, 0, 340, Short.MAX_VALUE))
+                    .addComponent(transactionNotesPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
                 .addComponent(searchPanel, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(recordsScrollPane, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE));
         layout.setVerticalGroup(
             layout.createSequentialGroup()
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(detailsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 195, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(transactionNotesPanel, javax.swing.GroupLayout.PREFERRED_SIZE, 195, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(detailsPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(transactionNotesPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(8, 8, 8)
                 .addComponent(searchPanel, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(6, 6, 6)
                 .addComponent(recordsScrollPane, 85, 180, Short.MAX_VALUE));
     }// </editor-fold>//GEN-END:initComponents
+
+    private void outcomeComboBoxActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_outcomeComboBoxActionPerformed
+        updateControls();
+    }//GEN-LAST:event_outcomeComboBoxActionPerformed
+
+    private void searchFieldActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchFieldActionPerformed
+        applySearch();
+    }//GEN-LAST:event_searchFieldActionPerformed
+
+    private void searchButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_searchButtonActionPerformed
+        applySearch();
+    }//GEN-LAST:event_searchButtonActionPerformed
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        card.refresh();
+    }//GEN-LAST:event_refreshButtonActionPerformed
+
+    private void completeButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_completeButtonActionPerformed
+        completeBorrowing();
+    }//GEN-LAST:event_completeButtonActionPerformed
+
+    private void clearButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_clearButtonActionPerformed
+        clearSelection();
+    }//GEN-LAST:event_clearButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JTextArea additionalNotesArea;

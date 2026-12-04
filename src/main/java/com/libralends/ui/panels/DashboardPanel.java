@@ -10,7 +10,13 @@ import com.libralends.dao.BorrowingRecordDao;
 import com.libralends.dao.BorrowingRecordDao.ActiveLoanCounts;
 import com.libralends.dao.BorrowingRecordDao.ActiveLoanRow;
 import com.libralends.database.DatabaseConnection;
-import com.libralends.ui.UiStyle;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.HierarchyEvent;
 import java.io.IOException;
 import java.sql.Connection;
@@ -22,8 +28,19 @@ import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
+import javax.swing.JButton;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.RowSorter;
 import javax.swing.SwingWorker;
+import javax.swing.UIManager;
+import javax.swing.border.Border;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.table.TableColumnModel;
 
 /**
  *
@@ -35,6 +52,8 @@ public class DashboardPanel extends javax.swing.JPanel {
     private static final DateTimeFormatter CLOCK_FORMAT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
     private static final DateTimeFormatter DUE_DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
+    private Runnable showBorrowBook;
+    private Runnable showReturns;
     private boolean loading;
     private boolean refreshPending;
 
@@ -43,10 +62,16 @@ public class DashboardPanel extends javax.swing.JPanel {
      */
     public DashboardPanel() {
         initComponents();
-        UiStyle.buttonContrast(refreshButton, newBorrowButton, processReturnsButton);
-        UiStyle.table(borrowingRecordsTable, borrowingRecordsScrollPane);
-        UiStyle.buttonHeight(newBorrowButton, processReturnsButton, refreshButton);
-        refreshButton.addActionListener(event -> refreshDashboard());
+        JButton[] actionButtons = {refreshButton, newBorrowButton, processReturnsButton};
+        for (JButton button : actionButtons) {
+            Color enabledText = button.getForeground();
+            button.addPropertyChangeListener("enabled", event ->
+                    button.setForeground(button.isEnabled() ? enabledText : new Color(71, 78, 86)));
+        }
+        configureTableHeader();
+        for (JButton button : new JButton[] {newBorrowButton, processReturnsButton, refreshButton}) {
+            button.setPreferredSize(new Dimension(button.getPreferredSize().width, 32));
+        }
         addHierarchyListener(event -> {
             if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing()) {
                 refreshDashboard();
@@ -54,9 +79,79 @@ public class DashboardPanel extends javax.swing.JPanel {
         });
     }
 
+    private void configureTableHeader() {
+        JTable table = borrowingRecordsTable;
+        JScrollPane scrollPane = borrowingRecordsScrollPane;
+        scrollPane.setColumnHeaderView(table.getTableHeader());
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        Color headerBackground = new Color(14, 52, 83);
+        Border headerPadding = BorderFactory.createEmptyBorder(4, 5, 4, 5);
+        Font headerFont = table.getFont().deriveFont(Font.BOLD);
+        int headerHeight = table.getFontMetrics(headerFont).getHeight() + 8;
+        table.getTableHeader().setPreferredSize(new Dimension(0, headerHeight));
+        table.getTableHeader().setBackground(headerBackground);
+        table.getTableHeader().setDefaultRenderer(new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                setBackground(headerBackground);
+                setForeground(Color.WHITE);
+                setFont(headerFont);
+                setBorder(headerPadding);
+                setIcon(null);
+                setHorizontalTextPosition(LEADING);
+
+                List<? extends RowSorter.SortKey> keys =
+                        table.getRowSorter() == null ? List.of() : table.getRowSorter().getSortKeys();
+                if (!keys.isEmpty() && keys.getFirst().getColumn() == table.convertColumnIndexToModel(column)) {
+                    String iconKey = switch (keys.getFirst().getSortOrder()) {
+                        case ASCENDING -> "Table.ascendingSortIcon";
+                        case DESCENDING -> "Table.descendingSortIcon";
+                        case UNSORTED -> null;
+                    };
+                    Icon icon = iconKey == null ? null : UIManager.getIcon(iconKey);
+                    int width = table.getColumnModel().getColumn(column).getWidth();
+                    if (icon != null && getFontMetrics(headerFont).stringWidth(getText())
+                            + 10 + getIconTextGap() + icon.getIconWidth() <= width) {
+                        setIcon(icon);
+                    }
+                }
+                return this;
+            }
+        });
+
+        // Keep each column wide enough for its heading at the current font size.
+        TableColumnModel columns = table.getColumnModel();
+        FontMetrics metrics = table.getFontMetrics(headerFont);
+        int minimumWidth = 0;
+        for (int index = 0; index < columns.getColumnCount(); index++) {
+            TableColumn column = columns.getColumn(index);
+            int headerWidth = metrics.stringWidth(column.getHeaderValue().toString()) + 12;
+            column.setMinWidth(headerWidth);
+            minimumWidth += column.getMinWidth();
+        }
+
+        // Allow horizontal scrolling when the headings cannot fit.
+        if (table.getAutoResizeMode() != JTable.AUTO_RESIZE_OFF) {
+            int widthForHeaders = minimumWidth;
+            scrollPane.getViewport().addComponentListener(new ComponentAdapter() {
+                @Override
+                public void componentResized(ComponentEvent event) {
+                    int mode = scrollPane.getViewport().getWidth() < widthForHeaders
+                            ? JTable.AUTO_RESIZE_OFF : JTable.AUTO_RESIZE_SUBSEQUENT_COLUMNS;
+                    if (table.getAutoResizeMode() != mode) {
+                        table.setAutoResizeMode(mode);
+                    }
+                }
+            });
+        }
+    }
+
     public void setCirculationShortcuts(Runnable showBorrowBook, Runnable showReturns) {
-        newBorrowButton.addActionListener(event -> showBorrowBook.run());
-        processReturnsButton.addActionListener(event -> showReturns.run());
+        this.showBorrowBook = showBorrowBook;
+        this.showReturns = showReturns;
     }
 
     private void refreshDashboard() {
@@ -346,12 +441,14 @@ public class DashboardPanel extends javax.swing.JPanel {
         newBorrowButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         newBorrowButton.setForeground(new java.awt.Color(255, 255, 255));
         newBorrowButton.setText("New Borrow Transaction");
+        newBorrowButton.addActionListener(this::newBorrowButtonActionPerformed);
         shortcutsPanel.add(newBorrowButton);
 
         processReturnsButton.setBackground(new java.awt.Color(14, 52, 83));
         processReturnsButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         processReturnsButton.setForeground(new java.awt.Color(255, 255, 255));
         processReturnsButton.setText("Process Book Returns");
+        processReturnsButton.addActionListener(this::processReturnsButtonActionPerformed);
         shortcutsPanel.add(processReturnsButton);
 
         borrowingRecordsPanel.setOpaque(false);
@@ -369,9 +466,12 @@ public class DashboardPanel extends javax.swing.JPanel {
         refreshButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
         refreshButton.setText("Refresh");
+        refreshButton.addActionListener(this::refreshButtonActionPerformed);
         recordsHeaderPanel.add(refreshButton, java.awt.BorderLayout.EAST);
 
         borrowingRecordsPanel.add(recordsHeaderPanel, java.awt.BorderLayout.NORTH);
+
+        borrowingRecordsScrollPane.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(231, 229, 223)));
 
         borrowingRecordsTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         borrowingRecordsTable.setModel(new javax.swing.table.DefaultTableModel(
@@ -390,6 +490,16 @@ public class DashboardPanel extends javax.swing.JPanel {
                 return canEdit [columnIndex];
             }
         });
+        borrowingRecordsTable.setBackground(java.awt.Color.WHITE);
+        borrowingRecordsTable.setForeground(new java.awt.Color(20, 35, 55));
+        borrowingRecordsTable.setFillsViewportHeight(true);
+        borrowingRecordsTable.setGridColor(new java.awt.Color(231, 229, 223));
+        borrowingRecordsTable.setIntercellSpacing(new java.awt.Dimension(0, 1));
+        borrowingRecordsTable.setRowHeight(25);
+        borrowingRecordsTable.setSelectionBackground(new java.awt.Color(14, 52, 83));
+        borrowingRecordsTable.setSelectionForeground(new java.awt.Color(255, 255, 255));
+        borrowingRecordsTable.setShowHorizontalLines(true);
+        borrowingRecordsTable.setShowVerticalLines(false);
         borrowingRecordsScrollPane.setViewportView(borrowingRecordsTable);
 
         borrowingRecordsPanel.add(borrowingRecordsScrollPane, java.awt.BorderLayout.CENTER);
@@ -421,6 +531,22 @@ public class DashboardPanel extends javax.swing.JPanel {
 
         add(dashboardContentPanel, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void refreshButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_refreshButtonActionPerformed
+        refreshDashboard();
+    }//GEN-LAST:event_refreshButtonActionPerformed
+
+    private void newBorrowButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_newBorrowButtonActionPerformed
+        if (showBorrowBook != null) {
+            showBorrowBook.run();
+        }
+    }//GEN-LAST:event_newBorrowButtonActionPerformed
+
+    private void processReturnsButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_processReturnsButtonActionPerformed
+        if (showReturns != null) {
+            showReturns.run();
+        }
+    }//GEN-LAST:event_processReturnsButtonActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JPanel availableCopiesCard;

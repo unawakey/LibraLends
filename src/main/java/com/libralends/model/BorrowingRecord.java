@@ -87,8 +87,10 @@ public final class BorrowingRecord {
         if (borrowingStatus != BorrowingStatus.ACTIVE) {
             throw new IllegalStateException("Only an active borrowing record can be returned");
         }
-        ObligationStatus returnObligation = returnCondition == ReturnCondition.GOOD
-                ? ObligationStatus.RESOLVED : ObligationStatus.PENDING;
+        ObligationStatus returnObligation = ObligationStatus.PENDING;
+        if (returnCondition == ReturnCondition.GOOD) {
+            returnObligation = ObligationStatus.RESOLVED;
+        }
         updateLifecycle(BorrowingStatus.RETURNED, returnDate, returnCondition, returnObligation);
     }
 
@@ -134,6 +136,7 @@ public final class BorrowingRecord {
             }
         }
 
+        // Apply the new state only after checking the dates, condition and obligation together.
         this.borrowingStatus = status;
         this.returnDate = returnDate;
         this.returnCondition = returnCondition;
