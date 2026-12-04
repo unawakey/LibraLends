@@ -92,8 +92,8 @@ public class MainFrame extends javax.swing.JFrame {
         setMinimumSize(new java.awt.Dimension(1024, 600));
 
         sidebarPanel.setBackground(new java.awt.Color(14, 52, 83));
-        sidebarPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(24, 12, 12, 12));
         sidebarPanel.setPreferredSize(new java.awt.Dimension(220, 600));
+        sidebarPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(24, 12, 12, 12));
 
         appNameLabel.setFont(new java.awt.Font("Serif", 0, 28)); // NOI18N
         appNameLabel.setForeground(java.awt.Color.white);
@@ -101,51 +101,46 @@ public class MainFrame extends javax.swing.JFrame {
         appNameLabel.setText("LibraLends");
 
         dashboardButton.setBackground(new java.awt.Color(14, 52, 83));
-        dashboardButton.setFont(new java.awt.Font("Serif", 0, 16));
+        dashboardButton.setFont(new java.awt.Font("Serif", 0, 16)); // NOI18N
         dashboardButton.setForeground(java.awt.Color.white);
         dashboardButton.setText("Dashboard");
         dashboardButton.setBorderPainted(false);
-        dashboardButton.setContentAreaFilled(true);
         dashboardButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         dashboardButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         dashboardButton.addActionListener(this::dashboardButtonActionPerformed);
 
         studentsButton.setBackground(new java.awt.Color(14, 52, 83));
-        studentsButton.setFont(new java.awt.Font("Serif", 0, 16));
+        studentsButton.setFont(new java.awt.Font("Serif", 0, 16)); // NOI18N
         studentsButton.setForeground(java.awt.Color.white);
         studentsButton.setText("Students");
         studentsButton.setBorderPainted(false);
-        studentsButton.setContentAreaFilled(true);
         studentsButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         studentsButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         studentsButton.addActionListener(this::studentsButtonActionPerformed);
 
         booksAndAuthorsButton.setBackground(new java.awt.Color(14, 52, 83));
-        booksAndAuthorsButton.setFont(new java.awt.Font("Serif", 0, 16));
+        booksAndAuthorsButton.setFont(new java.awt.Font("Serif", 0, 16)); // NOI18N
         booksAndAuthorsButton.setForeground(java.awt.Color.white);
         booksAndAuthorsButton.setText("Books & Authors");
         booksAndAuthorsButton.setBorderPainted(false);
-        booksAndAuthorsButton.setContentAreaFilled(true);
         booksAndAuthorsButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         booksAndAuthorsButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         booksAndAuthorsButton.addActionListener(this::booksAndAuthorsButtonActionPerformed);
 
         borrowersCardButton.setBackground(new java.awt.Color(14, 52, 83));
-        borrowersCardButton.setFont(new java.awt.Font("Serif", 0, 16));
+        borrowersCardButton.setFont(new java.awt.Font("Serif", 0, 16)); // NOI18N
         borrowersCardButton.setForeground(java.awt.Color.white);
         borrowersCardButton.setText("Borrowers Card");
         borrowersCardButton.setBorderPainted(false);
-        borrowersCardButton.setContentAreaFilled(true);
         borrowersCardButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         borrowersCardButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         borrowersCardButton.addActionListener(this::borrowersCardButtonActionPerformed);
 
         reportsButton.setBackground(new java.awt.Color(14, 52, 83));
-        reportsButton.setFont(new java.awt.Font("Serif", 0, 16));
+        reportsButton.setFont(new java.awt.Font("Serif", 0, 16)); // NOI18N
         reportsButton.setForeground(java.awt.Color.white);
         reportsButton.setText("Summary Reports");
         reportsButton.setBorderPainted(false);
-        reportsButton.setContentAreaFilled(true);
         reportsButton.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
         reportsButton.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
         reportsButton.addActionListener(this::reportsButtonActionPerformed);
@@ -179,8 +174,8 @@ public class MainFrame extends javax.swing.JFrame {
 
         getContentPane().add(sidebarPanel, java.awt.BorderLayout.LINE_START);
 
-        contentPanel.setLayout(new java.awt.CardLayout());
         contentPanel.setBackground(new java.awt.Color(244, 239, 226));
+        contentPanel.setLayout(new java.awt.CardLayout());
         getContentPane().add(contentPanel, java.awt.BorderLayout.CENTER);
 
         pack();

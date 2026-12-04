@@ -50,12 +50,12 @@
       <Layout>
         <DimensionLayout dim="0">
           <Group type="103" groupAlignment="0" attributes="0">
-              <Component id="appNameLabel" min="0" pref="-1" max="32767" attributes="0"/>
-              <Component id="dashboardButton" min="0" pref="-1" max="32767" attributes="0"/>
-              <Component id="studentsButton" min="0" pref="-1" max="32767" attributes="0"/>
-              <Component id="booksAndAuthorsButton" min="0" pref="-1" max="32767" attributes="0"/>
-              <Component id="borrowersCardButton" min="0" pref="-1" max="32767" attributes="0"/>
-              <Component id="reportsButton" min="0" pref="-1" max="32767" attributes="0"/>
+              <Component id="appNameLabel" min="0" max="32767" attributes="0"/>
+              <Component id="dashboardButton" min="0" max="32767" attributes="0"/>
+              <Component id="studentsButton" min="0" max="32767" attributes="0"/>
+              <Component id="booksAndAuthorsButton" min="0" max="32767" attributes="0"/>
+              <Component id="borrowersCardButton" min="0" max="32767" attributes="0"/>
+              <Component id="reportsButton" min="0" max="32767" attributes="0"/>
           </Group>
         </DimensionLayout>
         <DimensionLayout dim="1">
@@ -102,7 +102,6 @@
             </Property>
             <Property name="text" type="java.lang.String" value="Dashboard"/>
             <Property name="borderPainted" type="boolean" value="false"/>
-            <Property name="contentAreaFilled" type="boolean" value="true"/>
             <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
               <Color id="Hand Cursor"/>
             </Property>
@@ -125,7 +124,6 @@
             </Property>
             <Property name="text" type="java.lang.String" value="Students"/>
             <Property name="borderPainted" type="boolean" value="false"/>
-            <Property name="contentAreaFilled" type="boolean" value="true"/>
             <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
               <Color id="Hand Cursor"/>
             </Property>
@@ -148,7 +146,6 @@
             </Property>
             <Property name="text" type="java.lang.String" value="Books &amp; Authors"/>
             <Property name="borderPainted" type="boolean" value="false"/>
-            <Property name="contentAreaFilled" type="boolean" value="true"/>
             <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
               <Color id="Hand Cursor"/>
             </Property>
@@ -171,7 +168,6 @@
             </Property>
             <Property name="text" type="java.lang.String" value="Borrowers Card"/>
             <Property name="borderPainted" type="boolean" value="false"/>
-            <Property name="contentAreaFilled" type="boolean" value="true"/>
             <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
               <Color id="Hand Cursor"/>
             </Property>
@@ -194,7 +190,6 @@
             </Property>
             <Property name="text" type="java.lang.String" value="Summary Reports"/>
             <Property name="borderPainted" type="boolean" value="false"/>
-            <Property name="contentAreaFilled" type="boolean" value="true"/>
             <Property name="cursor" type="java.awt.Cursor" editor="org.netbeans.modules.form.editors2.CursorEditor">
               <Color id="Hand Cursor"/>
             </Property>

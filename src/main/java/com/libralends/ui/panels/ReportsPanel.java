@@ -188,9 +188,6 @@ public class ReportsPanel extends javax.swing.JPanel {
         clearanceTable = new javax.swing.JTable();
         loadingStatusLabel = new javax.swing.JLabel();
 
-        reportsTabbedPane.setFont(new java.awt.Font("Serif", 1, 14));
-        reportsTabbedPane.setBackground(new java.awt.Color(245, 241, 232));
-        reportsTabbedPane.setForeground(new java.awt.Color(14, 52, 83));
         setBackground(new java.awt.Color(244, 239, 226));
         setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
         setLayout(new java.awt.BorderLayout(0, 12));
@@ -201,14 +198,14 @@ public class ReportsPanel extends javax.swing.JPanel {
         headerPanel.setBackground(new java.awt.Color(14, 52, 83));
         headerPanel.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 21, 14, 21));
 
-        reportsTitleLabel.setFont(new java.awt.Font("Serif", 0, 36));
+        reportsTitleLabel.setFont(new java.awt.Font("Serif", 0, 36)); // NOI18N
         reportsTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
         reportsTitleLabel.setText("Summary Reports");
 
-        refreshButton.setFont(new java.awt.Font("Serif", 1, 13));
-        refreshButton.setText("Refresh");
         refreshButton.setBackground(new java.awt.Color(26, 112, 107));
+        refreshButton.setFont(new java.awt.Font("Serif", 1, 13)); // NOI18N
         refreshButton.setForeground(new java.awt.Color(255, 255, 255));
+        refreshButton.setText("Refresh");
 
         javax.swing.GroupLayout headerPanelLayout = new javax.swing.GroupLayout(headerPanel);
         headerPanel.setLayout(headerPanelLayout);
@@ -230,49 +227,49 @@ public class ReportsPanel extends javax.swing.JPanel {
         statisticsPanel.setOpaque(false);
         statisticsPanel.setLayout(new java.awt.GridLayout(1, 3, 8, 0));
 
-        activeBorrowingsCard.setBackground(new java.awt.Color(14, 52, 83));
+        activeBorrowingsCard.setBackground(new java.awt.Color(224, 225, 246));
         activeBorrowingsCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         activeBorrowingsCard.setLayout(new java.awt.BorderLayout(0, 4));
 
         activeBorrowingsTitleLabel.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
-        activeBorrowingsTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        activeBorrowingsTitleLabel.setForeground(new java.awt.Color(14, 52, 83));
         activeBorrowingsTitleLabel.setText("Active Borrowings");
         activeBorrowingsCard.add(activeBorrowingsTitleLabel, java.awt.BorderLayout.NORTH);
 
         activeBorrowingsValueLabel.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
-        activeBorrowingsValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        activeBorrowingsValueLabel.setForeground(new java.awt.Color(14, 52, 83));
         activeBorrowingsValueLabel.setText("—");
         activeBorrowingsCard.add(activeBorrowingsValueLabel, java.awt.BorderLayout.CENTER);
 
         statisticsPanel.add(activeBorrowingsCard);
 
-        overdueBorrowingsCard.setBackground(new java.awt.Color(14, 52, 83));
+        overdueBorrowingsCard.setBackground(new java.awt.Color(253, 227, 204));
         overdueBorrowingsCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         overdueBorrowingsCard.setLayout(new java.awt.BorderLayout(0, 4));
 
         overdueBorrowingsTitleLabel.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
-        overdueBorrowingsTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        overdueBorrowingsTitleLabel.setForeground(new java.awt.Color(14, 52, 83));
         overdueBorrowingsTitleLabel.setText("Overdue Borrowings");
         overdueBorrowingsCard.add(overdueBorrowingsTitleLabel, java.awt.BorderLayout.NORTH);
 
         overdueBorrowingsValueLabel.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
-        overdueBorrowingsValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        overdueBorrowingsValueLabel.setForeground(new java.awt.Color(14, 52, 83));
         overdueBorrowingsValueLabel.setText("—");
         overdueBorrowingsCard.add(overdueBorrowingsValueLabel, java.awt.BorderLayout.CENTER);
 
         statisticsPanel.add(overdueBorrowingsCard);
 
-        studentsOnHoldCard.setBackground(new java.awt.Color(14, 52, 83));
+        studentsOnHoldCard.setBackground(new java.awt.Color(253, 228, 152));
         studentsOnHoldCard.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         studentsOnHoldCard.setLayout(new java.awt.BorderLayout(0, 4));
 
         studentsOnHoldTitleLabel.setFont(new java.awt.Font("Serif", 0, 14)); // NOI18N
-        studentsOnHoldTitleLabel.setForeground(new java.awt.Color(255, 255, 255));
+        studentsOnHoldTitleLabel.setForeground(new java.awt.Color(14, 52, 83));
         studentsOnHoldTitleLabel.setText("Students on Hold");
         studentsOnHoldCard.add(studentsOnHoldTitleLabel, java.awt.BorderLayout.NORTH);
 
         studentsOnHoldValueLabel.setFont(new java.awt.Font("Serif", 1, 24)); // NOI18N
-        studentsOnHoldValueLabel.setForeground(new java.awt.Color(255, 255, 255));
+        studentsOnHoldValueLabel.setForeground(new java.awt.Color(14, 52, 83));
         studentsOnHoldValueLabel.setText("—");
         studentsOnHoldCard.add(studentsOnHoldValueLabel, java.awt.BorderLayout.CENTER);
 
@@ -281,6 +278,10 @@ public class ReportsPanel extends javax.swing.JPanel {
         summaryPanel.add(statisticsPanel, java.awt.BorderLayout.CENTER);
 
         add(summaryPanel, java.awt.BorderLayout.NORTH);
+
+        reportsTabbedPane.setFont(new java.awt.Font("Serif", 1, 14)); // NOI18N
+        reportsTabbedPane.setBackground(new java.awt.Color(245, 241, 232));
+        reportsTabbedPane.setForeground(new java.awt.Color(14, 52, 83));
 
         activeBorrowingsTable.setFont(new java.awt.Font("Serif", 0, 12)); // NOI18N
         activeBorrowingsTable.setModel(new javax.swing.table.DefaultTableModel(
